@@ -125,7 +125,7 @@ function renderJourneys(result,origin,destination,dateValue){
   result.journeys.forEach((journey,i)=>{
     html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+journey.transfers+' transbordo(s)</strong><span>'+journey.legs.length+' tramo(s) · llegada estimada según GTFS</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(journey.legs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
     journey.legs.forEach((leg,j)=>{
-      html+='<div class="route-leg"><span class="line-dot" style="background:'+esc(leg.color)+'"></span><div class="leg-copy"><strong>'+esc(leg.routeName)+' · dirección '+esc(leg.direction)+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
+      html+='<div class="route-leg"><span class="line-dot" style="background:'+esc(leg.color)+'"></span><div class="leg-copy"><strong>'+esc(leg.routeName)+' · dirección '+esc(leg.direction)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
       if(j<journey.legs.length-1){
         const next=journey.legs[j+1],wait=next.departure-leg.arrival;
         html+='<div class="connection"><span>↳ Transbordo en <strong>'+esc(leg.to)+'</strong></span><span>Espera disponible: <strong>'+Math.floor(wait/60)+' min '+String(wait%60).padStart(2,'0')+' s</strong> · mínimo configurado: '+result.transferMinutes+' min</span></div>';
@@ -154,9 +154,9 @@ function renderLastTrains(){
   let html='<div class="results-heading"><strong>Últimos servicios en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>Última salida</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId);
-    html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(row.direction)+'</td><td class="last-time">'+formatTime(row.departure)+'</td></tr>';
+    html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(row.direction)+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
   });
-  html+='</tbody></table></div><p class="other-routes">Se muestra la última salida programada desde esta estación por línea y dirección, considerando las reglas de calendario del GTFS. No representa confirmación de operación en tiempo real.</p>';
+  html+='</tbody></table></div><p class="other-routes">Se muestra la última salida publicada desde esta estación por línea y dirección. En Tren Nos se estima desde la última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
   box.innerHTML=html;
 }
 function renderSheet(index){

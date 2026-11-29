@@ -39,13 +39,13 @@ function buildIndex(dateValue){
     trip[4].forEach((stopTime,pos)=>{
       const stop=gtfs.stops[stopTime[0]],stationKey=stop[1];
       if(!byStation.has(stationKey))byStation.set(stationKey,[]);
-      const occurrence={tripIndex,pos,arrival:stopTime[1],departure:stopTime[2],pickup:stopTime[3]===1,dropoff:stopTime[4]===1};
+      const occurrence={tripIndex,pos,arrival:stopTime[1],departure:stopTime[2],pickup:stopTime[3]===1,dropoff:stopTime[4]===1,approximate:trip[5]===1,headway:trip[6]||0};
       if(occurrence.pickup)byStation.get(stationKey).push(occurrence);
       if(occurrence.pickup){
         const routeId=trip[0],direction=trip[2],key=routeId+'|'+direction;
         if(!lastByStation.has(stationKey))lastByStation.set(stationKey,new Map());
         const map=lastByStation.get(stationKey),prev=map.get(key);
-        if(!prev||occurrence.departure>prev.departure)map.set(key,{routeId,direction,departure:occurrence.departure,arrival:occurrence.arrival,tripIndex});
+        if(!prev||occurrence.departure>prev.departure)map.set(key,{routeId,direction,departure:occurrence.departure,arrival:occurrence.arrival,tripIndex,approximate:occurrence.approximate,headway:occurrence.headway});
       }
     });
   });
@@ -57,7 +57,7 @@ function buildIndex(dateValue){
 }
 function resolveStation(value){
   const key=norm(value);
-  return gtfs.stations.find(s=>norm(s.name)===key)||null;
+  return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm('Estación '+value)===norm(s.name))||null;
 }
 function stationName(key){
   return stationByKey.get(key)?.name||key;
@@ -101,7 +101,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
         const row=seq[j];if(row[4]!==1)continue;
         const stop=gtfs.stops[row[0]],nextStation=stop[1];
         if(nextStation===state.station||state.visited.includes(nextStation))continue;
-        const leg={routeId,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null};
+        const leg={routeId,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
         const next={station:nextStation,time:row[1],lastRoute:routeId,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg],visited:[...state.visited,nextStation],usedRoutes:state.usedRoutes.includes(routeId)?state.usedRoutes:[...state.usedRoutes,routeId]};
         if(nextStation===target){
           const signature=next.legs.map(l=>l.routeId+':'+l.fromKey+'>'+l.toKey).join('|');

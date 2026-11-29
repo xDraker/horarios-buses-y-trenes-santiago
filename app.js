@@ -201,16 +201,21 @@ function configureRedtsColumns(sheet){
   redtsSearchColumns=[];
   redtsHiddenColumns=new Set();
   redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()};
-  const headerRows=sheet.rows.slice(0,12);
-  headerRows.forEach(row=>{
-    const nonEmpty=[];
-    row.forEach((cell,index)=>{if(String(cell.v??'').trim())nonEmpty.push({index,value:String(cell.v)});});
-    nonEmpty.forEach((entry,pos)=>{
-      const day=redtsDayKey(entry.value);
-      if(!day)return;
-      const next=nonEmpty[pos+1]?.index??row.length;
-      for(let col=entry.index;col<next;col++)redtsDayColumns[day].add(col);
+  const maxColumns=Math.max(0,...sheet.rows.map(row=>row.length));
+  let dayHeaderRow=[];
+  sheet.rows.slice(0,12).forEach(row=>{
+    const starts=[];
+    row.forEach((cell,index)=>{
+      const day=redtsDayKey(cell.v);
+      if(day)starts.push({day,index});
     });
+    if(starts.length>dayHeaderRow.length)dayHeaderRow=starts;
+  });
+  dayHeaderRow.sort((a,b)=>a.index-b.index);
+  dayHeaderRow.forEach((item,pos)=>{
+    const next=dayHeaderRow[pos+1];
+    const end=next?next.index:maxColumns;
+    for(let col=item.index;col<end;col++)redtsDayColumns[item.day].add(col);
   });
   const headers=sheet.rows[headerIndex]||[];
   headers.forEach((cell,index)=>{
@@ -218,12 +223,9 @@ function configureRedtsColumns(sheet){
     if(label.includes('codigo')||label.includes('usuario')||label.includes('servicio'))redtsSearchColumns.push(index);
     if(label.includes('tramohorario')||label.includes('unidaddeservicio')||label.includes('unidadservicio'))redtsHiddenColumns.add(index);
   });
-  const availableDayColumns=Object.values(redtsDayColumns).some(columns=>columns.size);
-  if(availableDayColumns){
-    Object.entries(redtsDayColumns).forEach(([day,columns])=>{
-      if(day!==redtsSelectedDay)columns.forEach(index=>redtsHiddenColumns.add(index));
-    });
-  }
+  Object.entries(redtsDayColumns).forEach(([day,columns])=>{
+    if(day!==redtsSelectedDay)columns.forEach(index=>redtsHiddenColumns.add(index));
+  });
 }
 function renderRedts(){
   const sheet=redts,target=document.getElementById('redtsTableWrap');

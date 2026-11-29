@@ -213,7 +213,7 @@ function activeFrom(calendar,exceptions,dateValue){
 }
 function busMode(){return document.getElementById('busSearchMode').value}
 function busSearchText(){return busNorm(document.getElementById('busSearchInput').value)}
-function busNorm(value){return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'')}
+function busNorm(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'')}
 function busRoute(routeIndex){return busData.r[routeIndex]}
 function busDirection(dirIndex){return busData.d[dirIndex]||'Destino no informado'}
 function busService(serviceIndex){return busData.v[serviceIndex]}

@@ -1,0 +1,50 @@
+name: Build GTFS timetable
+
+on:
+  push:
+    branches:
+      - main
+      - feature/planificador-ultimos-trenes
+    paths:
+      - "tools/build_gtfs.py"
+      - "tools/build_bus_data.py"
+      - ".github/workflows/build-gtfs.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: build-gtfs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-gtfs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Download DTPM GTFS
+        run: |
+          curl --fail --location --retry 3 \
+            "https://www.dtpm.cl/descargas/gtfs/GTFS_20261114_v2.zip" \
+            --output /tmp/gtfs.zip
+      - name: Build compact timetable
+        run: python tools/build_gtfs.py /tmp/gtfs.zip gtfs-data.json
+      - name: Build bus timetable
+        run: python tools/build_bus_data.py /tmp/gtfs.zip bus-data.json.gz
+      - name: Commit generated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gtfs-data.json bus-data.json.gz
+          if ! git diff --cached --quiet; then
+            git commit -m "Build compact GTFS and bus timetables"
+            git push
+          else
+            echo "GTFS data is already up to date"
+          fi

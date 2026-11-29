@@ -1,161 +1,166 @@
-const select=document.getElementById('sheetSelect');
-const title=document.getElementById('sheetTitle');
-const wrap=document.getElementById('tableWrap');
-const search=document.getElementById('searchInput');
-const count=document.getElementById('resultCount');
-const plannerResults=document.getElementById('plannerResults');
-let dataset=null;
-let network=null;
+const $=id=>document.getElementById(id);
+const select=$('sheetSelect'),title=$('sheetTitle'),wrap=$('tableWrap'),search=$('searchInput'),count=$('resultCount');
+let excelData=null,gtfs=null,stationByKey=new Map(),timetableCache=new Map();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TRANSFERS=[
-  ['San Pablo','L1','L5'],['Estación Central','L1','TN'],['Los Héroes','L1','L2'],
-  ['Universidad de Chile','L1','L3'],['Baquedano','L1','L5'],['Los Leones','L1','L6'],
-  ['Tobalaba','L1','L4'],['Puente Cal y Canto','L2','L3'],['Santa Ana','L2','L5'],
-  ['Franklin','L2','L6'],['La Cisterna','L2','L4A'],['Plaza de Armas','L3','L5'],
-  ['Irrarázaval','L3','L5'],['Ñuñoa','L3','L6'],['Plaza Egaña','L3','L4'],
-  ['Vicuña Mackenna','L4','L4A'],['Vicente Valdés','L4','L5'],['Ñuble','L5','L6'],
-  ['Lo Valledor','L6','TN']
-];
-const LINE_SHEETS=[
-  ['L1','Linea 1'],['L2','Linea 2'],['L3','Linea 3'],['L4','Linea 4'],
-  ['L4A','Linea 4A'],['L5','Linea 5'],['L6','Linea 6'],['TN','Tren Nos-Estación Central']
-];
-const LINE_NAMES={L1:'Línea 1',L2:'Línea 2',L3:'Línea 3',L4:'Línea 4',L4A:'Línea 4A',L5:'Línea 5',L6:'Línea 6',TN:'Tren Nos–Estación Central'};
-const LINE_COLORS={L1:'#df3b43',L2:'#d4a900',L3:'#8c55a5',L4:'#1675b9',L4A:'#26a69a',L5:'#16865c',L6:'#7b4b9d',TN:'#34495e'};
-function normalizeStation(value){
-  let key=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  if(key==='irarrazaval'||key==='irrarazaval')key='irrarazaval';
-  return key;
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const ROUTE_FALLBACK={L1:'Línea 1',L2:'Línea 2',L3:'Línea 3',L4:'Línea 4',L4A:'Línea 4A',L5:'Línea 5',L6:'Línea 6',MTN:'Tren Nos'};
+function formatTime(seconds){
+  if(seconds===null||seconds===undefined||!Number.isFinite(seconds))return '—';
+  const day=Math.floor(seconds/86400),within=((seconds%86400)+86400)%86400;
+  const h=Math.floor(within/3600),m=Math.floor((within%3600)/60);
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+(day?' (+'+day+' día)':'');
 }
-function parseMinutes(value){
-  const match=String(value||'').trim().match(/^(\d{1,2}):(\d{2})$/);
-  return match?Number(match[1])*60+Number(match[2]):null;
+function parseTime(value){
+  const m=String(value||'').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):null;
 }
-function formatTime(minutes){
-  if(minutes===null||minutes===undefined)return '—';
-  const h=Math.floor(minutes/60)%24,m=minutes%60;
-  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+function dateISO(){
+  const now=new Date(),local=new Date(now.getTime()-now.getTimezoneOffset()*60000);
+  return local.toISOString().slice(0,10);
 }
-function buildNetwork(data){
-  const lines={};
-  for(const [id,sheetName] of LINE_SHEETS){
-    const sheet=data.sheets.find(s=>s.name===sheetName);
-    if(!sheet)continue;
-    const headerIndex=sheet.rows.findIndex(row=>(row[0]?.v||'').trim()==='Estación:');
-    if(headerIndex<0)continue;
-    const header=sheet.rows[headerIndex],directionCols=[];
-    header.forEach((cell,index)=>{
-      const value=String(cell?.v||'').trim();
-      if(index>=2&&value&&value!=='Cierre Estación:'&&value!=='Cierre Boleterías:'&&value!=='Estación:')directionCols.push({index,name:value});
+function activeServices(dateValue){
+  const date=dateValue.replace(/-/g,'');
+  const weekday=new Date(dateValue+'T12:00:00').getDay();
+  const dayNames=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  const active=new Set();
+  gtfs.calendar.forEach(c=>{if(c.start_date<=date&&c.end_date>=date&&c[dayNames[weekday]]==='1')active.add(c.service_id);});
+  gtfs.exceptions.forEach(e=>{if(e.date===date){if(e.exception_type==='1')active.add(e.service_id);else if(e.exception_type==='2')active.delete(e.service_id);}});
+  return active;
+}
+function dateLabel(dateValue){
+  const d=new Date(dateValue+'T12:00:00');
+  return new Intl.DateTimeFormat('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);
+}
+function buildIndex(dateValue){
+  if(timetableCache.has(dateValue))return timetableCache.get(dateValue);
+  const active=activeServices(dateValue),byStation=new Map(),lastByStation=new Map();
+  gtfs.trips.forEach((trip,tripIndex)=>{
+    if(!active.has(trip[1]))return;
+    trip[4].forEach((stopTime,pos)=>{
+      const stop=gtfs.stops[stopTime[0]],stationKey=stop[1];
+      if(!byStation.has(stationKey))byStation.set(stationKey,[]);
+      const occurrence={tripIndex,pos,arrival:stopTime[1],departure:stopTime[2],pickup:stopTime[3]===1,dropoff:stopTime[4]===1};
+      if(occurrence.pickup)byStation.get(stationKey).push(occurrence);
+      if(occurrence.pickup){
+        const routeId=trip[0],direction=trip[2],key=routeId+'|'+direction;
+        if(!lastByStation.has(stationKey))lastByStation.set(stationKey,new Map());
+        const map=lastByStation.get(stationKey),prev=map.get(key);
+        if(!prev||occurrence.departure>prev.departure)map.set(key,{routeId,direction,departure:occurrence.departure,arrival:occurrence.arrival,tripIndex});
+      }
     });
-    const stations=[];
-    for(const row of sheet.rows.slice(headerIndex+1)){
-      const name=String(row[0]?.v||'').trim();
-      if(!name)continue;
-      const times={};
-      directionCols.forEach(d=>{const value=parseMinutes(row[d.index]?.v);if(value!==null)times[d.name]=value;});
-      stations.push({name,key:normalizeStation(name),times});
-    }
-    lines[id]={id,name:LINE_NAMES[id],directions:directionCols.map(d=>d.name),stations};
-  }
-  const nodes=new Map(),adjacency=new Map(),byStation=new Map();
-  for(const line of Object.values(lines)){
-    line.stations.forEach((station,index)=>{
-      const key=line.id+'|'+index,node={key,lineId:line.id,index,station:station.name,stationKey:station.key};
-      nodes.set(key,node);adjacency.set(key,[]);
-      if(!byStation.has(station.key))byStation.set(station.key,[]);
-      byStation.get(station.key).push(node);
-    });
-    for(let i=0;i<line.stations.length-1;i++){
-      const a=line.id+'|'+i,b=line.id+'|'+(i+1);
-      adjacency.get(a).push({to:b,type:'ride'});adjacency.get(b).push({to:a,type:'ride'});
-    }
-  }
-  for(const [stationName,lineA,lineB] of TRANSFERS){
-    const key=normalizeStation(stationName);
-    const a=byStation.get(key)?.find(n=>n.lineId===lineA),b=byStation.get(key)?.find(n=>n.lineId===lineB);
-    if(a&&b){adjacency.get(a.key).push({to:b.key,type:'transfer'});adjacency.get(b.key).push({to:a.key,type:'transfer'});}
-  }
-  return {lines,nodes,adjacency,byStation};
-}
-function directionFor(line,fromIndex,toIndex){return toIndex>fromIndex?line.directions[0]:line.directions[1];}
-function timeAt(line,index,direction){return line.stations[index]?.times?.[direction]??null;}
-function makeSegments(path,edges){
-  const segments=[];let start=path[0],end=path[0];
-  for(let i=0;i<edges.length;i++){
-    const next=path[i+1];
-    if(edges[i].type==='transfer'){
-      segments.push({lineId:start.lineId,startIndex:start.index,endIndex:end.index,from:start.station,to:end.station});
-      start=next;end=next;
-    }else end=next;
-  }
-  segments.push({lineId:start.lineId,startIndex:start.index,endIndex:end.index,from:start.station,to:end.station});
-  return segments;
-}
-function evaluateSegments(segments){
-  const legs=segments.map(segment=>{
-    const line=network.lines[segment.lineId],direction=directionFor(line,segment.startIndex,segment.endIndex);
-    return {...segment,lineName:line.name,direction,departure:timeAt(line,segment.startIndex,direction),arrival:timeAt(line,segment.endIndex,direction)};
   });
-  const connections=[];
-  for(let i=0;i<legs.length-1;i++){
-    const incoming=legs[i],outgoing=legs[i+1],margin=(outgoing.departure??-Infinity)-(incoming.arrival??Infinity);
-    connections.push({station:incoming.to,arrival:incoming.arrival,departure:outgoing.departure,margin,compatible:margin>0});
-  }
-  return {legs,connections,compatible:connections.every(c=>c.compatible),departure:legs[0]?.departure??null,arrival:legs.at(-1)?.arrival??null,transfers:connections.length,stops:segments.reduce((n,s)=>n+Math.abs(s.endIndex-s.startIndex),0)};
+  byStation.forEach(list=>list.sort((a,b)=>a.departure-b.departure));
+  const result={active,byStation,lastByStation};
+  timetableCache.set(dateValue,result);
+  if(timetableCache.size>8)timetableCache.delete(timetableCache.keys().next().value);
+  return result;
 }
-function findRoutes(origin,destination){
-  const originKey=normalizeStation(origin),destinationKey=normalizeStation(destination);
-  const starts=network.byStation.get(originKey)||[],targets=new Set((network.byStation.get(destinationKey)||[]).map(n=>n.key));
-  if(!starts.length||!targets.size)return {routes:[],found:false};
-  const queue=starts.map(node=>({path:[node],edges:[],transfers:0}));
-  const candidates=[];let cursor=0,expanded=0;
-  while(cursor<queue.length&&expanded<18000&&candidates.length<300){
-    const current=queue[cursor++];expanded++;
-    const last=current.path[current.path.length-1];
-    if(targets.has(last.key)&&current.path.length>1){candidates.push(evaluateSegments(makeSegments(current.path,current.edges)));continue;}
-    for(const edge of network.adjacency.get(last.key)||[]){
-      const transferCount=current.transfers+(edge.type==='transfer'?1:0);
-      if(transferCount>4||current.path.some(node=>node.key===edge.to))continue;
-      queue.push({path:[...current.path,network.nodes.get(edge.to)],edges:[...current.edges,edge],transfers:transferCount});
+function resolveStation(value){
+  const key=norm(value);
+  return gtfs.stations.find(s=>norm(s.name)===key)||null;
+}
+function stationName(key){
+  return stationByKey.get(key)?.name||key;
+}
+function routeMeta(id){
+  return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
+}
+function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes){
+  const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
+  if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
+  if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
+  const index=buildIndex(dateValue);
+  if(!index.active.size)return {error:'No hay servicios programados para esta fecha.'};
+  const target=destination.key,queue=[{station:origin.key,time:departureSeconds,lastRoute:null,transfers:0,legs:[],visited:[origin.key],usedRoutes:[]}];
+  const best=new Map(),found=[],signatures=new Set();let expanded=0;
+  while(queue.length&&expanded<3500&&found.length<3){
+    queue.sort((a,b)=>a.time-b.time);
+    const state=queue.shift();expanded++;
+    if(state.station===target&&state.legs.length){
+      const signature=state.legs.map(l=>l.routeId+':'+l.fromKey+'>'+l.toKey).join('|');
+      if(!signatures.has(signature)){signatures.add(signature);found.push(state);}
+      continue;
+    }
+    const stateKey=state.station+'|'+(state.lastRoute||'-')+'|'+state.transfers;
+    if(best.has(stateKey)&&best.get(stateKey)<state.time)continue;
+    best.set(stateKey,state.time);
+    const occurrences=index.byStation.get(state.station)||[];
+    const seenDirection=new Map();
+    for(const occurrence of occurrences){
+      const trip=gtfs.trips[occurrence.tripIndex],routeId=trip[0],routeChange=state.lastRoute!==null&&state.lastRoute!==routeId;
+      if(routeChange&&state.transfers>=3)continue;
+      if(state.usedRoutes.includes(routeId)&&state.lastRoute!==routeId)continue;
+      const minWait=routeChange?transferMinutes*60:0;
+      if(occurrence.departure<state.time+minWait)continue;
+      const directionKey=routeId+'|'+trip[2];
+      const count=seenDirection.get(directionKey)||0;
+      if(count>=2)continue;
+      seenDirection.set(directionKey,count+1);
+      const seq=trip[4],board=seq[occurrence.pos],boardStop=gtfs.stops[board[0]];
+      for(let j=occurrence.pos+1;j<seq.length;j++){
+        const row=seq[j];if(row[4]!==1)continue;
+        const stop=gtfs.stops[row[0]],nextStation=stop[1];
+        if(nextStation===state.station||state.visited.includes(nextStation))continue;
+        const leg={routeId,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null};
+        const next={station:nextStation,time:row[1],lastRoute:routeId,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg],visited:[...state.visited,nextStation],usedRoutes:state.usedRoutes.includes(routeId)?state.usedRoutes:[...state.usedRoutes,routeId]};
+        if(nextStation===target){
+          const signature=next.legs.map(l=>l.routeId+':'+l.fromKey+'>'+l.toKey).join('|');
+          if(!signatures.has(signature)){signatures.add(signature);found.push(next);}
+        }else{
+          const nextKey=next.station+'|'+next.lastRoute+'|'+next.transfers;
+          if(!best.has(nextKey)||next.time<best.get(nextKey))queue.push(next);
+        }
+      }
     }
   }
-  const unique=new Map();
-  for(const route of candidates){
-    const key=route.legs.map(l=>l.lineId+':'+l.from+'>'+l.to).join('|');
-    if(!unique.has(key))unique.set(key,route);
-  }
-  const all=[...unique.values()].sort((a,b)=>b.departure-a.departure||a.transfers-b.transfers||a.stops-b.stops);
-  return {routes:all.filter(r=>r.compatible).slice(0,5),blocked:all.filter(r=>!r.compatible).slice(0,3),found:all.length>0};
+  return {journeys:found.sort((a,b)=>a.time-b.time),expanded,dateValue,transferMinutes};
 }
-function renderRoutes(result,origin,destination){
-  if(!result.found){
-    plannerResults.innerHTML='<div class="empty-state"><strong>No encontramos un recorrido</strong><span>Revisa los nombres de las estaciones. La red considerada se limita a las líneas y combinaciones incluidas en el Excel.</span></div>';return;
+function renderJourneys(result,origin,destination,dateValue){
+  const box=$('plannerResults');
+  if(result.error){box.innerHTML='<div class="empty-state"><strong>'+esc(result.error)+'</strong><span>Revisa la fecha y las estaciones seleccionadas.</span></div>';return;}
+  if(!result.journeys.length){
+    box.innerHTML='<div class="no-route"><strong>No encontramos una combinación para esos criterios</strong><p>No se encontró una secuencia de servicios que permita llegar desde '+esc(origin)+' hasta '+esc(destination)+' en la fecha y hora seleccionadas.</p><small>Prueba una hora de salida anterior o reduce el margen mínimo de transbordo. La búsqueda considera los viajes publicados en el GTFS, no incidencias ni cambios operacionales en tiempo real.</small></div>';return;
   }
-  if(!result.routes.length){
-    const detail=result.blocked[0],failed=detail?.connections.find(c=>!c.compatible);
-    plannerResults.innerHTML='<div class="no-route"><strong>No se pudo validar una conexión de último tren</strong><p>Encontramos una ruta en la red, pero las horas registradas no permiten confirmar el transbordo de '+esc(failed?.station||'la ruta')+'. '+(failed?('El tren de llegada figura a las '+formatTime(failed.arrival)+' y el de salida a las '+formatTime(failed.departure)+'.'):'')+'</p><small>Esto no descarta que un tren anterior permita conectar: el Excel no contiene frecuencias ni horarios de todos los servicios.</small></div>';return;
-  }
-  let html='<div class="results-heading"><strong>'+result.routes.length+' alternativa'+(result.routes.length===1?'':'s')+' con compatibilidad horaria</strong><span>'+esc(origin)+' → '+esc(destination)+'</span></div>';
-  result.routes.forEach((route,index)=>{
-    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(index+1)+'</span><div class="route-summary"><strong>'+route.transfers+' transbordo'+(route.transfers===1?'':'s')+'</strong><span>'+route.stops+' estaciones de recorrido</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(route.departure)+'</strong><span>Llegada</span><strong>'+formatTime(route.arrival)+'</strong></div></div><div class="route-legs">';
-    route.legs.forEach((leg,i)=>{
-      html+='<div class="route-leg"><span class="line-dot" style="background:'+LINE_COLORS[leg.lineId]+'"></span><div class="leg-copy"><strong>'+esc(leg.lineName)+' · dirección '+esc(leg.direction)+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
-      if(i<route.connections.length){const c=route.connections[i];html+='<div class="connection"><span>↳ Transbordo en <strong>'+esc(c.station)+'</strong></span><span>Margen horario: <strong>'+c.margin+' min</strong> ('+formatTime(c.arrival)+' → '+formatTime(c.departure)+')</span></div>';}
+  let html='<div class="results-heading"><strong>'+result.journeys.length+' itinerario(s) encontrado(s)</strong><span>'+esc(dateLabel(dateValue))+'</span></div>';
+  result.journeys.forEach((journey,i)=>{
+    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+journey.transfers+' transbordo(s)</strong><span>'+journey.legs.length+' tramo(s) · llegada estimada según GTFS</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(journey.legs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
+    journey.legs.forEach((leg,j)=>{
+      html+='<div class="route-leg"><span class="line-dot" style="background:'+esc(leg.color)+'"></span><div class="leg-copy"><strong>'+esc(leg.routeName)+' · dirección '+esc(leg.direction)+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
+      if(j<journey.legs.length-1){
+        const next=journey.legs[j+1],wait=next.departure-leg.arrival;
+        html+='<div class="connection"><span>↳ Transbordo en <strong>'+esc(leg.to)+'</strong></span><span>Espera disponible: <strong>'+Math.floor(wait/60)+' min '+String(wait%60).padStart(2,'0')+' s</strong> · mínimo configurado: '+result.transferMinutes+' min</span></div>';
+      }
     });
     html+='</div></article>';
   });
-  if(result.blocked.length)html+='<p class="other-routes">Hay otras rutas posibles en la red que no superan la comparación de horarios de conexión.</p>';
-  plannerResults.innerHTML=html;
+  html+='<p class="other-routes">La búsqueda usa horarios programados por viaje. Los tiempos de transbordo se aplican como margen mínimo configurable; no son una medición en tiempo real del desplazamiento dentro de la estación.</p>';
+  box.innerHTML=html;
 }
 function runPlanner(){
-  const origin=document.getElementById('originInput').value.trim(),destination=document.getElementById('destinationInput').value.trim();
-  if(!origin||!destination){plannerResults.innerHTML='<div class="empty-state"><strong>Completa ambas estaciones</strong><span>Indica dónde comienza y termina tu recorrido.</span></div>';return;}
-  if(normalizeStation(origin)===normalizeStation(destination)){plannerResults.innerHTML='<div class="empty-state"><strong>El origen y el destino son iguales</strong><span>Selecciona dos estaciones diferentes.</span></div>';return;}
-  renderRoutes(findRoutes(origin,destination),origin,destination);
+  if(!gtfs)return;
+  const origin=$('originInput').value.trim(),destination=$('destinationInput').value.trim(),date=$('plannerDate').value,time=parseTime($('plannerTime').value),transfer=Number($('transferMinutes').value);
+  if(!date||time===null){$('plannerResults').innerHTML='<div class="empty-state"><strong>Completa fecha y hora</strong><span>Selecciona cuándo deseas iniciar el viaje.</span></div>';return;}
+  if(date<gtfs.feedStart||date>gtfs.feedEnd){$('plannerResults').innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>Este archivo cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
+  renderJourneys(findJourneys(origin,destination,date,time,transfer),origin,destination,date);
+}
+function renderLastTrains(){
+  if(!gtfs)return;
+  const station=resolveStation($('lastStationInput').value.trim()),date=$('lastDate').value,box=$('lastTrainResults');
+  if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
+  if(!date||date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
+  const index=buildIndex(date),map=index.lastByStation.get(station.key);
+  if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.</span></div>';return;}
+  const rows=[...map.values()].sort((a,b)=>b.departure-a.departure);
+  let html='<div class="results-heading"><strong>Últimos servicios en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>Última salida</th></tr></thead><tbody>';
+  rows.forEach(row=>{
+    const meta=routeMeta(row.routeId);
+    html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(row.direction)+'</td><td class="last-time">'+formatTime(row.departure)+'</td></tr>';
+  });
+  html+='</tbody></table></div><p class="other-routes">Se muestra la última salida programada desde esta estación por línea y dirección, considerando las reglas de calendario del GTFS. No representa confirmación de operación en tiempo real.</p>';
+  box.innerHTML=html;
 }
 function renderSheet(index){
-  const sheet=dataset.sheets[index];title.textContent=sheet.name;search.value='';
+  const sheet=excelData.sheets[index];title.textContent=sheet.name;search.value='';
   let html='<table class="excel"><tbody>';
   sheet.rows.forEach((row,ri)=>{
     html+='<tr data-row="'+ri+'">';
@@ -177,24 +182,35 @@ function applySearch(){
   count.textContent=q?shown+' de '+rows.length+' filas':'';
 }
 function setMode(mode){
-  const planner=mode==='planner';document.getElementById('plannerPanel').hidden=!planner;document.getElementById('sheetsPanel').hidden=planner;
+  ['planner','last','sheets'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
-fetch('data.json').then(response=>{if(!response.ok)throw new Error('No se pudo cargar data.json');return response.json();}).then(data=>{
-  dataset=data;network=buildNetwork(data);
-  dataset.sheets.forEach((sheet,index)=>{const option=document.createElement('option');option.value=index;option.textContent=sheet.name;select.appendChild(option);});
+function setDateLimits(){
+  ['plannerDate','lastDate'].forEach(id=>{const el=$(id);el.min=gtfs.feedStart;el.max=gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
+}
+Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar data.json');return r.json();}),fetch('gtfs-data.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar gtfs-data.json');return r.json();})]).then(([excel,feed])=>{
+  excelData=excel;gtfs=feed;gtfs.routeMap=Object.fromEntries(gtfs.routes.map(r=>[r.id,r]));stationByKey=new Map(gtfs.stations.map(s=>[s.key,s]));
+  excelData.sheets.forEach((sheet,index)=>{const option=document.createElement('option');option.value=index;option.textContent=sheet.name;select.appendChild(option);});
   renderSheet(0);
-  const stationNames=[...new Set(Object.values(network.lines).flatMap(line=>line.stations.map(s=>s.name)))].sort((a,b)=>a.localeCompare(b,'es'));
-  const datalist=document.getElementById('stationOptions');stationNames.forEach(name=>{const option=document.createElement('option');option.value=name;datalist.appendChild(option);});
-  document.getElementById('searchRoute').disabled=false;
+  const names=gtfs.stations.map(s=>s.name).sort((a,b)=>a.localeCompare(b,'es'));
+  ['stationOptions','lastStationOptions'].forEach(id=>{const list=$(id);names.forEach(name=>{const option=document.createElement('option');option.value=name;list.appendChild(option);});});
+  setDateLimits();
+  $('gtfsSource').textContent='GTFS '+gtfs.version+' · '+gtfs.feedStart+' a '+gtfs.feedEnd;
+  $('searchRoute').disabled=false;$('showLastTrains').disabled=false;
+  $('plannerStatus').textContent='Servicios programados cargados: '+gtfs.trips.length.toLocaleString('es-CL')+' viajes de Metro y Tren Nos.';
+  $('lastStatus').textContent='Selecciona estación y fecha para consultar el último servicio por línea y sentido.';
 }).catch(error=>{
-  plannerResults.innerHTML='<div class="empty-state"><strong>No fue posible cargar los horarios</strong><span>'+esc(error.message)+'</span></div>';
-  wrap.innerHTML='<div class="loading">No fue posible cargar los datos.</div>';
+  $('plannerResults').innerHTML='<div class="no-route"><strong>No fue posible cargar el GTFS</strong><p>'+esc(error.message)+'</p><small>La pestaña Excel sigue disponible. Si este mensaje persiste, comprueba que gtfs-data.json se encuentre en la raíz del proyecto.</small></div>';
+  $('lastTrainResults').innerHTML='<div class="empty-state"><strong>Datos GTFS no disponibles</strong><span>'+esc(error.message)+'</span></div>';
+  fetch('data.json').then(r=>r.json()).then(data=>{excelData=data;excelData.sheets.forEach((sheet,index)=>{const option=document.createElement('option');option.value=index;option.textContent=sheet.name;select.appendChild(option);});renderSheet(0);}).catch(()=>{wrap.innerHTML='<div class="loading">No fue posible cargar los datos Excel.</div>';});
 });
 select.addEventListener('change',()=>renderSheet(Number(select.value)));
 search.addEventListener('input',applySearch);
-document.getElementById('clearSearch').addEventListener('click',()=>{search.value='';applySearch();search.focus();});
+$('clearSearch').addEventListener('click',()=>{search.value='';applySearch();search.focus();});
 document.querySelectorAll('.mode-button').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.mode)));
-document.getElementById('searchRoute').addEventListener('click',runPlanner);
-document.getElementById('swapStations').addEventListener('click',()=>{const a=document.getElementById('originInput'),b=document.getElementById('destinationInput');[a.value,b.value]=[b.value,a.value];});
-['originInput','destinationInput'].forEach(id=>document.getElementById(id).addEventListener('keydown',event=>{if(event.key==='Enter')runPlanner();}));
+$('searchRoute').addEventListener('click',runPlanner);
+$('showLastTrains').addEventListener('click',renderLastTrains);
+$('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')renderLastTrains();});
+$('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())renderLastTrains();});
+$('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
+['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));

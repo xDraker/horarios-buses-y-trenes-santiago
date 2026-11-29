@@ -181,25 +181,51 @@ function applySearch(){
   rows.forEach(row=>{const match=!q||row.textContent.toLocaleLowerCase('es').includes(q);row.hidden=!match;if(match)shown++;});
   count.textContent=q?shown+' de '+rows.length+' filas':'';
 }
+let redtsSearchColumns=[],redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0;
+function redtsNorm(value){return String(value??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'');}
+function configureRedtsColumns(sheet){
+  let headerIndex=0,bestScore=-1;
+  sheet.rows.slice(0,12).forEach((row,index)=>{
+    const labels=row.map(cell=>redtsNorm(cell.v));
+    const score=['codigo','usuario','servicio'].reduce((n,key)=>n+(labels.some(label=>label.includes(key))?1:0),0);
+    if(score>bestScore){bestScore=score;headerIndex=index;}
+  });
+  redtsHeaderRowIndex=headerIndex;
+  const headers=sheet.rows[headerIndex]||[];
+  redtsSearchColumns=[];
+  redtsHiddenColumns=new Set();
+  headers.forEach((cell,index)=>{
+    const label=redtsNorm(cell.v);
+    if(label.includes('codigo')||label.includes('usuario')||label.includes('servicio'))redtsSearchColumns.push(index);
+    if(label.includes('tramohorario')||label.includes('unidaddeservicio'))redtsHiddenColumns.add(index);
+  });
+}
 function renderRedts(){
   const sheet=redts,target=document.getElementById('redtsTableWrap');
+  configureRedtsColumns(sheet);
   document.getElementById('redtsSheetTitle').textContent=sheet.name;
   let html='<table class="excel redts-excel"><tbody>';
   sheet.rows.forEach((row,ri)=>{html+='<tr data-row="'+ri+'">';row.forEach((cell,ci)=>{
+    if(redtsHiddenColumns.has(ci))return;
     const st=cell.s||{},css=[];
     if(st.bg)css.push('background:'+st.bg);if(st.color)css.push('color:'+st.color);
     if(st.fontSize)css.push('font-size:'+st.fontSize+'pt');if(st.align)css.push('text-align:'+st.align);
     if(st.valign)css.push('vertical-align:'+st.valign);
     const letter=colLetter(ci+1),w=sheet.widths&&sheet.widths[letter];if(w)css.push('min-width:'+Math.max(45,Math.round(w*7))+'px');
     const classes=[st.bold?'bold':'',st.italic?'italic':'',st.wrap?'wrap':''].filter(Boolean).join(' ');
-    html+='<td class="'+classes+'" style="'+css.join(';')+'">'+esc(cell.v)+'</td>';
+    html+='<td data-col="'+ci+'" class="'+classes+'" style="'+css.join(';')+'">'+esc(cell.v)+'</td>';
   });html+='</tr>'});html+='</tbody></table>';target.innerHTML=html;applyRedtsSearch();
 }
 function applyRedtsSearch(){
-  const q=document.getElementById('redtsSearchInput').value.trim().toLocaleLowerCase('es');
-  const rows=[...document.querySelectorAll('#redtsTableWrap tbody tr')];let shown=0;
-  rows.forEach(row=>{const match=!q||row.textContent.toLocaleLowerCase('es').includes(q);row.hidden=!match;if(match)shown++});
-  document.getElementById('redtsResultCount').textContent=q?shown+' de '+rows.length+' filas':'1.984 filas';
+  const q=redtsNorm(document.getElementById('redtsSearchInput').value);
+  const rows=[...document.querySelectorAll('#redtsTableWrap tbody tr')];let shown=0,total=0;
+  rows.forEach((row,index)=>{
+    if(index===redtsHeaderRowIndex){row.hidden=false;return;}
+    total++;
+    const match=!q||[...row.cells].some(cell=>redtsSearchColumns.includes(Number(cell.dataset.col))&&redtsNorm(cell.textContent).includes(q));
+    row.hidden=!match;if(match)shown++;
+  });
+  document.getElementById('redtsResultCount').textContent=q?shown+' de '+total+' filas':'1.984 filas';
 }
 function loadRedts(){return fetch('redts-data.json.gz.b64').then(r=>{if(!r.ok)throw Error('No se pudo cargar redts-data.json.gz.b64');return r.text()}).then(async b64=>{const bytes=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()})}
 function busDateKey(value){return value.replaceAll('-','');}

@@ -4,37 +4,78 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#142b4a">
+<meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Últimos buses y trenes | Santiago</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="mark">M</span><div><strong>Últimos buses y trenes</strong><small>RED Movilidad · Metro · TrenCentral</small></div></div>
-  <span class="source">GTFS · NOVIEMBRE 2026</span>
+  <a class="brand" href="#inicio" aria-label="Inicio">
+    <span class="mark">M</span><span><strong>Últimos buses y trenes</strong><small>RED Movilidad · Metro · Tren Nos</small></span>
+  </a>
+  <span class="source">HORARIOS PROGRAMADOS GTFS</span>
 </header>
-<main>
+<main id="inicio">
   <section class="intro">
     <p class="eyebrow">CONSULTA DE HORARIOS</p>
-    <h1>Últimos buses y trenes</h1>
-    <p class="sub">Consulta las últimas salidas programadas de RED Movilidad, Metro y TrenCentral, además de las tablas Excel.</p>
+    <h1>Últimos buses y trenes de Santiago</h1>
+    <p class="sub">Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tablas Excel.</p>
   </section>
-  <nav class="tabs" aria-label="Secciones">
-    <button class="tab active" id="tabGtfs" type="button">Últimos trenes</button>
-    <button class="tab" id="tabBus" type="button">Últimas salidas buses</button>
-    <button class="tab" id="tabExcelMetro" type="button">Tablas Excel Metro</button>
-    <button class="tab" id="tabExcelRedts" type="button">Tablas Excel RED-TS</button>
+  <nav class="mode-switch" aria-label="Modo de consulta">
+    <button type="button" class="mode-button active" data-mode="planner" aria-pressed="true">Planificador</button>
+    <button type="button" class="mode-button" data-mode="last" aria-pressed="false">Últimos trenes</button>
+    <button type="button" class="mode-button" data-mode="bus" aria-pressed="false">Últimas salidas buses</button>
+    <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false">Tablas Excel Metro</button>
+    <button type="button" class="mode-button" data-mode="redts" aria-pressed="false">Tablas Excel RED-TS</button>
   </nav>
-  <section id="gtfsPanel" class="gtfs-panel">
-    <div class="gtfs-controls">
-      <div class="field"><label for="stationSelect">Estación</label><select id="stationSelect"></select></div>
-      <div class="field"><label for="serviceDate">Fecha de consulta</label><input id="serviceDate" type="date" min="2026-11-14" max="2026-12-31"></div>
+  <section id="plannerPanel" class="planner-panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">PLANIFICADOR DE RECORRIDOS</p><h2>¿Cómo llego en tren?</h2></div>
+      <span class="source-chip" id="gtfsSource">Cargando GTFS…</span>
     </div>
-    <div class="calendar-note" id="calendarNote">Cargando calendario de servicios…</div>
-    <div class="sheet-head gtfs-head"><div><span class="sheet-label">RESULTADO POR LÍNEA</span><h2 id="stationTitle">Cargando estación…</h2></div><span id="gtfsCount" class="count"></span></div>
-    <div id="lineResults" class="line-results" aria-live="polite"><div class="loading">Cargando datos GTFS…</div></div>
-    <p class="footnote">Si una línea presta servicio en la estación, siempre se muestra. Cuando el calendario seleccionado no contiene viajes de esa línea, se informa expresamente que no hay salidas programadas. Fuente: GTFS proporcionado, vigente del 14 de noviembre al 31 de diciembre de 2026.</p>
+    <div class="planner-form">
+      <div class="field">
+        <label for="originInput">Estación de origen</label>
+        <input id="originInput" list="stationOptions" autocomplete="off" placeholder="Ej. Los Dominicos">
+      </div>
+      <button id="swapStations" class="swap-button" type="button" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino">⇅</button>
+      <div class="field">
+        <label for="destinationInput">Estación de destino</label>
+        <input id="destinationInput" list="stationOptions" autocomplete="off" placeholder="Ej. Plaza de Maipú">
+      </div>
+      <datalist id="stationOptions"></datalist>
+      <button id="searchRoute" class="primary-button" type="button" disabled>Buscar recorrido</button>
+    </div>
+    <div class="planner-options">
+      <div class="field"><label for="plannerDate">Fecha del viaje</label><input id="plannerDate" type="date"></div>
+      <div class="field"><label for="plannerTime">Hora de salida</label><input id="plannerTime" type="time" value="20:00"></div>
+      <div class="field"><label for="transferMinutes">Margen mínimo por transbordo</label><select id="transferMinutes"><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="3" selected>3 minutos</option><option value="4">4 minutos</option><option value="5">5 minutos</option></select></div>
+    </div>
+    <p class="planner-hint" id="plannerStatus">Cargando itinerarios programados…</p>
+    <div id="plannerResults" class="planner-results" aria-live="polite">
+      <div class="empty-state"><strong>Tu recorrido aparecerá aquí</strong><span>Elige origen, destino, fecha y hora para consultar los itinerarios.</span></div>
+    </div>
+    <aside class="method-note">
+      <strong>Cómo se calculan las conexiones</strong>
+      <p>Se utilizan los horarios de cada viaje publicados en el GTFS y el calendario correspondiente a la fecha elegida. El motor respeta las reglas de subida y bajada del feed (pickup_type y drop_off_type), por lo que no cuenta trenes que pasan por una estación sin permitir abordar. Metro tiene horarios por viaje; Tren Nos publica ventanas de frecuencia, por lo que sus salidas se muestran como estimaciones. El margen de transbordo es configurable, no un tiempo peatonal medido. No se reflejan retrasos ni cambios en tiempo real.</p>
+    </aside>
   </section>
-  <section id="busPanel" class="gtfs-panel" hidden>
+  <section id="lastPanel" class="planner-panel" hidden>
+    <div class="panel-heading">
+      <div><p class="eyebrow">CONSULTA POR ESTACIÓN</p><h2>¿A qué hora pasa el último tren?</h2></div>
+      <span class="source-chip">Metro + Tren Nos</span>
+    </div>
+    <div class="last-form">
+      <div class="field"><label for="lastStationInput">Estación</label><input id="lastStationInput" list="lastStationOptions" autocomplete="off" placeholder="Ej. Los Héroes"></div>
+      <datalist id="lastStationOptions"></datalist>
+      <div class="field"><label for="lastDate">Fecha de servicio</label><input id="lastDate" type="date"></div>
+      <button id="showLastTrains" class="primary-button" type="button" disabled>Consultar últimos trenes</button>
+    </div>
+    <p class="planner-hint" id="lastStatus">Cargando horarios…</p>
+    <div id="lastTrainResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Selecciona una estación</strong><span>Se mostrará el último servicio por línea y sentido.</span></div></div>
+    <aside class="method-note"><strong>Importante</strong><p>El último tren se calcula como la última salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada.</p></aside>
+  </section>
+  <section id="busPanel" class="planner-panel" hidden>
     <div class="gtfs-controls bus-controls">
       <div class="field"><label for="busSearchMode">Buscar por</label><select id="busSearchMode"><option value="stop">Código de parada</option><option value="service">Servicio</option></select></div>
       <div class="field"><label for="busDate">Fecha de consulta</label><input id="busDate" type="date" min="2026-11-14" max="2026-12-31"></div>
@@ -45,36 +86,33 @@
     <div id="busResults" class="line-results" aria-live="polite"><div class="loading">Cargando horarios de buses…</div></div>
     <p class="footnote">Los códigos principales de parada corresponden a <code>stop_id</code> del GTFS (por ejemplo, PA1). El campo <code>stop_code</code> oficial solo viene informado para algunas paradas. Este feed usa frecuencias con <code>exact_times=0</code>, por lo que la última hora se estima desde el intervalo de frecuencia y no representa una hora exacta de paso.</p>
   </section>
-  <section id="excelMetroPanel" hidden>
-  <section class="controls">
-    <label for="sheetSelect">Seleccionar hoja</label>
-    <div class="select-wrap">
-      <select id="sheetSelect" aria-label="Seleccionar hoja"></select>
-      <span aria-hidden="true">⌄</span>
+  <section id="sheetsPanel" class="sheets-panel" hidden>
+    <div class="controls">
+      <label for="sheetSelect">Seleccionar hoja</label>
+      <div class="select-wrap"><select id="sheetSelect" aria-label="Seleccionar hoja"></select><span aria-hidden="true">⌄</span></div>
+      <div class="tools">
+        <input id="searchInput" type="search" placeholder="Buscar estación o texto en esta hoja…" aria-label="Buscar en la hoja">
+        <button id="clearSearch" type="button" title="Limpiar búsqueda">Limpiar</button>
+      </div>
     </div>
-    <div class="tools">
-      <input id="searchInput" type="search" placeholder="Buscar estación o texto en esta hoja…" aria-label="Buscar en la hoja">
-      <button id="clearSearch" type="button" title="Limpiar búsqueda">Limpiar</button>
-    </div>
+    <section class="sheet-head">
+      <div><span class="sheet-label">HOJA SELECCIONADA</span><h2 id="sheetTitle">Cargando…</h2></div>
+      <span id="resultCount" class="count"></span>
+    </section>
+    <div id="tableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando horarios…</div></div>
   </section>
-  <section class="sheet-head">
-    <div><span class="sheet-label">HOJA SELECCIONADA</span><h2 id="sheetTitle">Cargando…</h2></div>
-    <span id="resultCount" class="count"></span>
-  </section>
-  <div id="tableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando horarios…</div></div>
-  <p class="footnote">Información reproducida desde el archivo Excel oficial de Metro. Se conservan sus 15 hojas.</p>
-  </section>
-  <section id="excelRedtsPanel" class="gtfs-panel" hidden>
-    <section class="controls">
+  <section id="redtsPanel" class="sheets-panel" hidden>
+    <div class="controls">
       <label for="redtsSearchInput">Buscar en la tabla RED-TS</label>
       <div class="tools"><input id="redtsSearchInput" type="search" placeholder="Buscar unidad, servicio, sentido u horario…" aria-label="Buscar en la tabla RED-TS"><button id="redtsClearSearch" type="button">Limpiar</button></div>
-    </section>
+    </div>
     <section class="sheet-head"><div><span class="sheet-label">EXCEL RED-TS · ACTUALIZADO AL 29-11-2026</span><h2 id="redtsSheetTitle">Horarios de Operación RED Movilidad</h2></div><span id="redtsResultCount" class="count"></span></section>
     <div id="redtsTableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando tabla RED-TS…</div></div>
-    <p class="footnote">Tabla incorporada desde “Horarios RED-TS actualizado al 29-11-2026.xlsx”. Se conserva la hoja visible con sus 1.984 filas, columnas, estilos y valores.</p>
+    <p class="footnote">Tabla incorporada desde “Horarios RED-TS actualizado al 29-11-2026.xlsx”. Se conserva la hoja visible con sus 1.984 filas, 7 columnas, estilos y valores.</p>
   </section>
+  <p class="footnote">GTFS DTPM, versión V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Se conservan las 15 hojas de Metro y la tabla RED-TS actualizada al 29-11-2026.</p>
 </main>
-<footer>Consulta informativa · Datos de origen: diciembre de 2024</footer>
+<footer>Consulta informativa · Horarios programados, no seguimiento en tiempo real</footer>
 <script src="app.js"></script>
 </body>
 </html>

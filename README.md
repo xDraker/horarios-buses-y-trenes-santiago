@@ -17,6 +17,7 @@ El flujo de GitHub Actions \`.github/workflows/build-gtfs.yml\` descarga el ZIP 
 ## Criterios y limitaciones
 
 - Los servicios activos se determinan con \`calendar.txt\` y \`calendar_dates.txt\` para la fecha elegida.
+- Metro utiliza horarios programados por viaje. Tren Nos utiliza ventanas de frecuencia (`frequencies.txt`) con `exact_times=0`; sus salidas se expanden según el intervalo publicado y se identifican como estimaciones, no como horarios exactos.
 - Los horarios corresponden a viajes programados; no son datos de operación en tiempo real.
 - El margen mínimo de transbordo es configurable. Es un umbral conservador aplicado por la aplicación, no una medición exacta del recorrido peatonal entre andenes.
 - La pestaña Excel mantiene el contenido original de diciembre de 2024 y se presenta como referencia histórica complementaria.

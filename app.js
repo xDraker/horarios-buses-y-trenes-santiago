@@ -127,7 +127,7 @@ function renderJourneys(result,origin,destination,dateValue){
     const displayLegs=[];
     journey.legs.forEach(leg=>{
       const prev=displayLegs[displayLegs.length-1];
-      if(prev&&prev.routeId===leg.routeId&&prev.direction===leg.direction&&prev.toKey===leg.fromKey){
+      if(prev&&prev.routeId===leg.routeId&&prev.direction===leg.direction&&stationName(prev.toKey)===stationName(leg.fromKey)){
         prev.toKey=leg.toKey;prev.to=leg.to;prev.arrival=leg.arrival;
         prev.approximate=prev.approximate||leg.approximate;
       }else displayLegs.push({...leg});

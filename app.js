@@ -181,8 +181,15 @@ function applySearch(){
   rows.forEach(row=>{const match=!q||row.textContent.toLocaleLowerCase('es').includes(q);row.hidden=!match;if(match)shown++;});
   count.textContent=q?shown+' de '+rows.length+' filas':'';
 }
-let redtsSearchColumns=[],redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0;
+let redtsSearchColumns=[],redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0,redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()},redtsSelectedDay='laboral';
 function redtsNorm(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'');}
+function redtsDayKey(value){
+  const label=redtsNorm(value);
+  if(label.includes('laboral')||label.includes('dln'))return 'laboral';
+  if(label.includes('sabado'))return 'sabado';
+  if(label.includes('domingo'))return 'domingo';
+  return null;
+}
 function configureRedtsColumns(sheet){
   let headerIndex=0,bestScore=-1;
   sheet.rows.slice(0,12).forEach((row,index)=>{
@@ -191,14 +198,32 @@ function configureRedtsColumns(sheet){
     if(score>bestScore){bestScore=score;headerIndex=index;}
   });
   redtsHeaderRowIndex=headerIndex;
-  const headers=sheet.rows[headerIndex]||[];
   redtsSearchColumns=[];
   redtsHiddenColumns=new Set();
+  redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()};
+  const headerRows=sheet.rows.slice(0,12);
+  headerRows.forEach(row=>{
+    const nonEmpty=[];
+    row.forEach((cell,index)=>{if(String(cell.v??'').trim())nonEmpty.push({index,value:String(cell.v)});});
+    nonEmpty.forEach((entry,pos)=>{
+      const day=redtsDayKey(entry.value);
+      if(!day)return;
+      const next=nonEmpty[pos+1]?.index??row.length;
+      for(let col=entry.index;col<next;col++)redtsDayColumns[day].add(col);
+    });
+  });
+  const headers=sheet.rows[headerIndex]||[];
   headers.forEach((cell,index)=>{
     const label=redtsNorm(cell.v);
     if(label.includes('codigo')||label.includes('usuario')||label.includes('servicio'))redtsSearchColumns.push(index);
-    if(label.includes('tramohorario')||(label.includes('unidaddeservicio')||label.includes('unidadservicio')))redtsHiddenColumns.add(index);
+    if(label.includes('tramohorario')||label.includes('unidaddeservicio')||label.includes('unidadservicio'))redtsHiddenColumns.add(index);
   });
+  const availableDayColumns=Object.values(redtsDayColumns).some(columns=>columns.size);
+  if(availableDayColumns){
+    Object.entries(redtsDayColumns).forEach(([day,columns])=>{
+      if(day!==redtsSelectedDay)columns.forEach(index=>redtsHiddenColumns.add(index));
+    });
+  }
 }
 function renderRedts(){
   const sheet=redts,target=document.getElementById('redtsTableWrap');
@@ -322,6 +347,6 @@ $('showLastTrains').addEventListener('click',renderLastTrains);
 $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')renderLastTrains();});
 $('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())renderLastTrains();});
 $('busSearchInput').addEventListener('input',renderBus);$('busSearchMode').addEventListener('change',()=>{$('busSearchInput').value='';renderBus();});$('busDate').addEventListener('change',renderBus);
-$('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
+$('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));

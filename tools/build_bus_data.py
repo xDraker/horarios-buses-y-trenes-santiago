@@ -42,6 +42,7 @@ def main(source, destination):
         if row["trip_id"] in bus_trips:
             windows[row["trip_id"]].append(row)
 
+    first = {}
     latest = {}
     for trip_id, trip in bus_trips.items():
         sequence = sequences.get(trip_id, [])
@@ -54,14 +55,19 @@ def main(source, destination):
                 continue
             start, end = seconds(window["start_time"]), seconds(window["end_time"])
             final_start = start + ((end - 1 - start) // headway) * headway
-            shift = final_start - base_departure
+            first_shift = start - base_departure
+            last_shift = final_start - base_departure
             for _, stop_id, departure in sequence:
                 key = (stop_id, route_index[trip["route_id"]], direction_index[trip["trip_headsign"]], service_index[trip["service_id"]])
-                latest[key] = max(latest.get(key, 0), departure + shift)
+                first_time = departure + first_shift
+                last_time = departure + last_shift
+                first[key] = min(first.get(key, first_time), first_time)
+                latest[key] = max(latest.get(key, last_time), last_time)
 
     by_stop = defaultdict(list)
-    for (stop_id, route_i, direction_i, service_i), departure in latest.items():
-        by_stop[stop_id].append([route_i, direction_i, service_i, departure])
+    for (stop_id, route_i, direction_i, service_i), last_departure in latest.items():
+        key = (stop_id, route_i, direction_i, service_i)
+        by_stop[stop_id].append([route_i, direction_i, service_i, first[key], last_departure])
 
     stop_rows = []
     for stop in stops:

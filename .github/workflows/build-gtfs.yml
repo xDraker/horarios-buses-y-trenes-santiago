@@ -8,6 +8,7 @@ on:
     paths:
       - "tools/build_gtfs.py"
       - "tools/build_bus_data.py"
+      - "redts-first-departures.json.gz.b64"
       - ".github/workflows/build-gtfs.yml"
   workflow_dispatch:
 

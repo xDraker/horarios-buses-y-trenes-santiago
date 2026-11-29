@@ -319,6 +319,27 @@ function renderBus(){
   if(!busData){target.innerHTML='<div class="empty-state">Los datos de buses aún no están disponibles.</div>';return}
   const active=busActive(date),rows=[],stopMatches=[];
   const routeMatches=busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0]+' '+x.r[1]).includes(q));
+  const destinationField=document.getElementById('busDestinationField'),destinationSelect=document.getElementById('busDestinationSelect');
+  let selectedDestination=destinationSelect.value;
+  const oneService=mode==='service'&&q&&routeMatches.length===1?routeMatches[0]:null;
+  let destinations=[];
+  if(oneService&&!busNorm(oneService.r[0]+' '+oneService.r[1]).includes('circunvalar')){
+    const ids=new Set();
+    busData.s.forEach(stop=>stop[5].forEach(dep=>{if(dep[0]===oneService.i&&active.has(busService(dep[2])))ids.add(dep[1]);}));
+    destinations=[...ids].map(id=>({id,name:busDirection(id)})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  }
+  if(destinations.length>1){
+    destinationField.hidden=false;
+    destinationSelect.innerHTML='<option value="">Todos los destinos</option>'+destinations.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('');
+    if(destinations.some(d=>String(d.id)===selectedDestination))destinationSelect.value=selectedDestination;
+    else destinationSelect.value='';
+  }else{
+    destinationField.hidden=true;
+    destinationSelect.innerHTML='<option value="">Todos los destinos</option>';
+    destinationSelect.value='';
+    selectedDestination='';
+  }
+  selectedDestination=destinationSelect.value;
   if(q&&mode==='stop'){
     busData.s.forEach(stop=>{if([stop[0],stop[1],stop[2]||''].some(v=>busNorm(v).includes(q)))stopMatches.push(stop)});
   }
@@ -326,7 +347,7 @@ function renderBus(){
   busData.s.forEach(stop=>{
     const stopMatch=!q||(mode==='stop'&&stopMatches.includes(stop));
     busTimeForStop(stop,active,date).forEach(e=>{
-      if(!q||(mode==='stop'?stopMatch:routeIndexes.has(e.routeIndex)))rows.push({stop,e});
+      if(!q||(mode==='stop'?stopMatch:routeIndexes.has(e.routeIndex))){if(!selectedDestination||String(e.dirIndex)===selectedDestination)rows.push({stop,e});}
     });
   });
   const first=busDepartureField()===3;
@@ -373,7 +394,7 @@ $('searchRoute').addEventListener('click',runPlanner);
 $('showLastTrains').addEventListener('click',renderLastTrains);
 $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')renderLastTrains();});
 $('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())renderLastTrains();});
-$('busSearchInput').addEventListener('input',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=busDepartureField()===3;document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
+$('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';renderBus();});$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=busDepartureField()===3;document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));

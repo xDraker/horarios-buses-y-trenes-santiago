@@ -197,7 +197,8 @@ Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw new Error('No se pudo ca
   setDateLimits();
   $('gtfsSource').textContent='GTFS '+gtfs.version+' · '+gtfs.feedStart+' a '+gtfs.feedEnd;
   $('searchRoute').disabled=false;$('showLastTrains').disabled=false;
-  $('plannerStatus').textContent='Servicios programados cargados: '+gtfs.trips.length.toLocaleString('es-CL')+' viajes de Metro y Tren Nos.';
+  const exactCount=gtfs.trips.filter(t=>t[5]===0).length,estimatedCount=gtfs.trips.filter(t=>t[5]===1).length;
+  $('plannerStatus').textContent=exactCount.toLocaleString('es-CL')+' viajes con horario exacto de Metro · '+estimatedCount.toLocaleString('es-CL')+' salidas estimadas por frecuencia de Tren Nos.';
   $('lastStatus').textContent='Selecciona estación y fecha para consultar el último servicio por línea y sentido.';
 }).catch(error=>{
   $('plannerResults').innerHTML='<div class="no-route"><strong>No fue posible cargar el GTFS</strong><p>'+esc(error.message)+'</p><small>La pestaña Excel sigue disponible. Si este mensaje persiste, comprueba que gtfs-data.json se encuentre en la raíz del proyecto.</small></div>';

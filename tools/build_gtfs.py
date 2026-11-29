@@ -47,7 +47,7 @@ def main(source, destination):
     route_ids = {r["route_id"] for r in routes}
     route_map = {}
     for row in routes:
-        name = row["route_long_name"] if row["route_id"] == "MTN" else (row["route_short_name"] or row["route_long_name"])
+        name = row["route_long_name"] if row["route_id"] == "MTN" else ("Línea " + row["route_short_name"][1:] if row["route_short_name"].startswith("L") else (row["route_short_name"] or row["route_long_name"]))
         route_map[row["route_id"]] = {
             "id": row["route_id"],
             "name": name,

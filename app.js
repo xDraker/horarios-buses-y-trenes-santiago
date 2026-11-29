@@ -294,11 +294,11 @@ function renderBus(){
     const matches=busData.s.filter(s=>[s[0],s[1],s[2]||''].some(v=>busNorm(v)===q));
     const found=matches.length?matches:busData.s.filter(s=>[s[0],s[1],s[2]||''].some(v=>busNorm(v).includes(q))).slice(0,30);
     found.forEach(stop=>busTimeForStop(stop,active).forEach(e=>rows.push({stop,e})));
-    rows.sort((a,b)=>b.e.time-a.e.time||busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es'));
+    rows.sort((a,b)=>(busDepartureField()===3?a.e.time-b.e.time:b.e.time-a.e.time)||busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es'));
     document.getElementById('busResultsTitle').textContent=found.length===1?found[0][1]+' · '+found[0][0]:'Paradas coincidentes';
     document.getElementById('busCount').textContent=rows.length+' combinación(es) servicio/destino';
     if(!found.length){target.innerHTML='<div class="empty-state">No se encontró una parada con ese código o nombre. Prueba con PA1, PB2 o una parte del nombre, por ejemplo «Pque. Isidora».</div>';return}
-    target.innerHTML='<div class="bus-table-wrap"><table class="bus-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Última salida</th><th>Código GTFS</th><th>Parada</th></tr></thead><tbody>'+rows.map(x=>busRow(x.stop,x.e)).join('')+'</tbody></table></div>';
+    target.innerHTML='<div class="bus-table-wrap"><table class="bus-table"><thead><tr><th>Servicio</th><th>Destino</th><th>'+busDepartureLabel()+'</th><th>Código GTFS</th><th>Parada</th></tr></thead><tbody>'+rows.map(x=>busRow(x.stop,x.e)).join('')+'</tbody></table></div>';
     if(!rows.length)target.innerHTML='<div class="empty-state">No hay salidas programadas para esta parada en la fecha seleccionada.</div>';
   }else{
     const routeMatches=busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0])===q);
@@ -309,7 +309,7 @@ function renderBus(){
     document.getElementById('busResultsTitle').textContent=found.length===1?'Servicio '+found[0].r[0]+' · '+found[0].r[1]:'Servicios coincidentes';
     document.getElementById('busCount').textContent=rows.length+' paradas con horario';
     if(!found.length){target.innerHTML='<div class="empty-state">No se encontró ese servicio. Busca por número o nombre, por ejemplo 506 o Maipú.</div>';return}
-    target.innerHTML='<div class="bus-table-wrap"><table class="bus-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Última salida</th><th>Código GTFS</th><th>Parada</th></tr></thead><tbody>'+rows.map(x=>busRow(x.stop,x.e)).join('')+'</tbody></table></div>';
+    target.innerHTML='<div class="bus-table-wrap"><table class="bus-table"><thead><tr><th>Servicio</th><th>Destino</th><th>'+busDepartureLabel()+'</th><th>Código GTFS</th><th>Parada</th></tr></thead><tbody>'+rows.map(x=>busRow(x.stop,x.e)).join('')+'</tbody></table></div>';
     if(!rows.length)target.innerHTML='<div class="empty-state">No hay salidas programadas para estos servicios en la fecha seleccionada.</div>';
   }
   document.getElementById('busCalendarNote').textContent='Calendarios GTFS aplicados para '+busDayLabel(date)+' '+date.split('-').reverse().join('-')+'. Las horas son estimaciones derivadas de frecuencias, no horarios exactos de paso.';

@@ -181,7 +181,7 @@ function applySearch(){
   rows.forEach(row=>{const match=!q||row.textContent.toLocaleLowerCase('es').includes(q);row.hidden=!match;if(match)shown++;});
   count.textContent=q?shown+' de '+rows.length+' filas':'';
 }
-let redtsSearchColumns=[],redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0,redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()},redtsSelectedDay='laboral';
+let redtsSearchColumns=[],redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0,redtsTypeDayColumn=-1,redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()},redtsSelectedDay='laboral';
 function redtsNorm(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'');}
 function redtsDayKey(value){
   const label=redtsNorm(value);
@@ -227,6 +227,7 @@ function configureRedtsColumns(sheet){
     });
   }
   const headers=sheet.rows[headerIndex]||[];
+  redtsTypeDayColumn=headers.findIndex(cell=>redtsNorm(cell.v).includes('tipodia'));
   headers.forEach((cell,index)=>{
     const label=redtsNorm(cell.v);
     if(label.includes('codigo')||label.includes('usuario')||label.includes('servicio'))redtsSearchColumns.push(index);
@@ -241,7 +242,9 @@ function renderRedts(){
   configureRedtsColumns(sheet);
   document.getElementById('redtsSheetTitle').textContent=sheet.name;
   let html='<table class="excel redts-excel"><tbody>';
-  sheet.rows.forEach((row,ri)=>{html+='<tr data-row="'+ri+'">';row.forEach((cell,ci)=>{
+  sheet.rows.forEach((row,ri)=>{
+    if(ri!==redtsHeaderRowIndex&&redtsTypeDayColumn>=0&&redtsDayKey(row[redtsTypeDayColumn]?.v)!==redtsSelectedDay)return;
+    html+='<tr data-row="'+ri+'">';row.forEach((cell,ci)=>{
     if(redtsHiddenColumns.has(ci))return;
     const st=cell.s||{},css=[];
     if(st.bg)css.push('background:'+st.bg);if(st.color)css.push('color:'+st.color);
@@ -256,12 +259,13 @@ function applyRedtsSearch(){
   const q=redtsNorm(document.getElementById('redtsSearchInput').value);
   const rows=[...document.querySelectorAll('#redtsTableWrap tbody tr')];let shown=0,total=0;
   rows.forEach((row,index)=>{
-    if(index===redtsHeaderRowIndex){row.hidden=false;return;}
+    if(Number(row.dataset.row)===redtsHeaderRowIndex){row.hidden=false;return;}
     total++;
     const match=!q||[...row.cells].some(cell=>redtsSearchColumns.includes(Number(cell.dataset.col))&&redtsNorm(cell.textContent).includes(q));
     row.hidden=!match;if(match)shown++;
   });
-  document.getElementById('redtsResultCount').textContent=q?shown+' de '+total+' filas':'1.984 filas';
+  const dayLabel={laboral:'Laboral (DLN)',sabado:'Sábado',domingo:'Domingo'}[redtsSelectedDay];
+  document.getElementById('redtsResultCount').textContent=q?shown+' de '+total+' filas':shown.toLocaleString('es-CL')+' filas · '+dayLabel;
 }
 function loadRedts(){return fetch('redts-data.json.gz.b64').then(r=>{if(!r.ok)throw Error('No se pudo cargar redts-data.json.gz.b64');return r.text()}).then(async b64=>{const bytes=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()})}
 function busDateKey(value){return value.replaceAll('-','');}

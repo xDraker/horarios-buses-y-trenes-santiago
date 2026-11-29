@@ -135,7 +135,7 @@ Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar
   dataset=data;gtfs=gtfsData;redts=redtsData;busData=busDataFile;renderRedts();renderBus();
   dataset.sheets.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.name;select.appendChild(o)});renderSheet(0);
   const stationSelect=document.getElementById('stationSelect');Object.entries(gtfs.stations).sort((a,b)=>a[1].name.localeCompare(b[1].name,'es')).forEach(([id,s])=>{const o=document.createElement('option');o.value=id;o.textContent=s.name;stationSelect.appendChild(o)});
-  const date=document.getElementById('serviceDate');date.value=localISODate();if(date.value<date.min)date.value=date.min;if(date.value>date.max)date.value=date.max;
+  const date=document.getElementById('serviceDate');date.value=localISODate();if(date.value<date.min)date.value=date.min;if(date.value>date.max)date.value=date.max;document.getElementById('busDate').value=date.value;renderBus();
   const sanPablo=Object.entries(gtfs.stations).find(([,s])=>s.name==='San Pablo');if(sanPablo)stationSelect.value=sanPablo[0];renderGTFS();
 }).catch(err=>{document.getElementById('lineResults').innerHTML='<div class="loading">No fue posible cargar los horarios GTFS. '+esc(err.message)+'</div>';wrap.innerHTML='<div class="loading">No fue posible cargar los datos del Excel. '+esc(err.message)+'</div>'});
 select.addEventListener('change',()=>renderSheet(Number(select.value)));search.addEventListener('input',applySearch);document.getElementById('clearSearch').addEventListener('click',()=>{search.value='';applySearch();search.focus()});

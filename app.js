@@ -46,7 +46,8 @@ function renderGTFS(){
   document.getElementById('lineResults').innerHTML=html||'<div class="empty-state">No hay líneas ferroviarias registradas para esta estación.</div>';
 }
 function switchTab(which){const isGtfs=which==='gtfs';document.getElementById('gtfsPanel').hidden=!isGtfs;document.getElementById('excelPanel').hidden=isGtfs;document.getElementById('tabGtfs').classList.toggle('active',isGtfs);document.getElementById('tabExcel').classList.toggle('active',!isGtfs)}
-Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar data.json');return r.json()}),fetch('gtfs-data.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar gtfs-data.json');return r.json()})]).then(([data,gtfsData])=>{
+const loadGtfs=()=>fetch('gtfs-data.json.gz.b64').then(r=>{if(!r.ok)throw Error('No se pudo cargar gtfs-data.json.gz.b64');return r.text()}).then(async b64=>{const bytes=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()});
+Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar data.json');return r.json()}),loadGtfs()]).then(([data,gtfsData])=>{
   dataset=data;gtfs=gtfsData;
   dataset.sheets.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.name;select.appendChild(o)});renderSheet(0);
   const stationSelect=document.getElementById('stationSelect');Object.entries(gtfs.stations).sort((a,b)=>a[1].name.localeCompare(b[1].name,'es')).forEach(([id,s])=>{const o=document.createElement('option');o.value=id;o.textContent=s.name;stationSelect.appendChild(o)});

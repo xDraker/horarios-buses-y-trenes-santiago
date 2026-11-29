@@ -1,20 +1,23 @@
-# Últimos trenes, Metro y RED-TS
+# Últimos buses y trenes de Santiago
 
-Sitio estático para GitHub Pages con consulta de últimas salidas GTFS y dos tablas Excel independientes.
+Aplicación estática para GitHub Pages que reúne el planificador ferroviario, últimas salidas de Metro/Tren Nos y buses RED Movilidad, además de los libros Excel de referencia.
 
 ## Secciones
-- **Últimas salidas GTFS:** selector de estación y fecha; aplica `calendar.txt` y `calendar_dates.txt`.
-- **Tablas Excel Metro:** mantiene el libro de Metro con sus 15 hojas, búsqueda y formato.
-- **Tablas Excel RED-TS:** incorpora la hoja visible del archivo “Horarios RED-TS actualizado al 29-11-2026.xlsx”, con sus 1.984 filas, 7 columnas, estilos, anchos y búsqueda.
+- **Planificador:** itinerarios de Metro y Tren Nos por fecha y hora, con reglas de abordaje/bajada y margen de transbordo configurable.
+- **Últimos trenes:** última salida por estación, línea y sentido.
+- **Últimas salidas buses:** búsqueda por código GTFS de parada o por servicio, con calendario por fecha.
+- **Tablas Excel Metro:** mantiene las 15 hojas del libro original.
+- **Tablas Excel RED-TS:** hoja visible con 1.984 filas y 7 columnas, actualizada al 29-11-2026.
 
 ## Datos
-- `data.json`: Excel Metro original.
-- `gtfs-data.json.gz.b64`: resumen de últimas salidas del GTFS.
-- `redts-data.json.gz.b64`: tabla RED-TS extraída del Excel actualizado al 29-11-2026 y comprimida para su carga en el navegador.
+- `data.json`: libro Excel Metro.
+- `gtfs-data.json`: datos completos compactos para planificador y últimas salidas ferroviarias.
+- `redts-data.json.gz.b64`: tabla RED-TS comprimida.
+- `bus-data.json.gz`: resumen de paradas, servicios y últimas salidas de buses generado desde el GTFS.
+- `tools/build_gtfs.py` y `tools/build_bus_data.py`: conversores de datos.
+- `.github/workflows/build-gtfs.yml`: reconstruye ambos datasets desde el ZIP GTFS de DTPM y actualiza los archivos generados.
 
-El libro RED-TS adjunto contiene además dos hojas ocultas (“Control actualización” y “Cambios”); se conserva ese estado y se muestra la hoja principal visible, igual que en Excel.
+## Vigencia y criterios
+El feed GTFS integrado es V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Metro usa horarios por viaje; Tren Nos y los buses se publican mediante frecuencias con `exact_times=0`, por lo que esas salidas se presentan como estimaciones derivadas de los intervalos, no como horas exactas de paso. La aplicación no muestra operación en tiempo real.
 
-## Últimas salidas de buses
-- **Últimas salidas buses:** búsqueda por código GTFS de parada (`stop_id`, por ejemplo PA1) o por servicio (por ejemplo 506), con selector de fecha y aplicación de `calendar.txt` y `calendar_dates.txt`.
-- Datos preparados desde el GTFS del 14-11-2026: 416 servicios de bus, 12.181 paradas y 111.003 combinaciones de última salida por parada/servicio/calendario.
-- `bus-data.json.gz`: resumen comprimido para la consulta de buses. Todas las entradas de `frequencies.txt` del feed tienen `exact_times=0`; por eso las últimas horas se presentan como estimaciones derivadas de frecuencias, no como pasos exactos.
+La consulta de buses considera los calendarios y excepciones del GTFS. La búsqueda acepta el identificador de parada `stop_id` (por ejemplo PA1) o el código/nombre de servicio (por ejemplo 506).

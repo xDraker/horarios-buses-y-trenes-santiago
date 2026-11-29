@@ -71,32 +71,50 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
   if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
   const index=buildIndex(dateValue);
   if(!index.active.size)return {error:'No hay servicios programados para esta fecha.'};
-  const target=destination.key,queue=[{station:origin.key,time:departureSeconds,lastRoute:null,transfers:0,legs:[],visited:[origin.key],usedRoutes:[]}];
-  const best=new Map(),found=[],signatures=new Set();let expanded=0;
+  const target=destination.key,queue=[],best=new Map(),found=[],signatures=new Set();
+  const stateKey=state=>state.station+'|'+(state.lastRoute||'-')+'|'+state.transfers;
+  const push=state=>{
+    let i=queue.length;queue.push(state);
+    while(i>0){const p=(i-1)>>1;if(queue[p].time<=state.time)break;queue[i]=queue[p];i=p;}
+    queue[i]=state;
+  };
+  const pop=()=>{
+    const first=queue[0],last=queue.pop();
+    if(queue.length){
+      let i=0;
+      while(true){
+        let child=i*2+1;if(child>=queue.length)break;
+        if(child+1<queue.length&&queue[child+1].time<queue[child].time)child++;
+        if(queue[child].time>=last.time)break;
+        queue[i]=queue[child];i=child;
+      }
+      queue[i]=last;
+    }
+    return first;
+  };
+  const initial={station:origin.key,time:departureSeconds,lastRoute:null,transfers:0,legs:[],visited:[origin.key],usedRoutes:[]};
+  push(initial);best.set(stateKey(initial),departureSeconds);
+  let expanded=0;
   while(queue.length&&expanded<3500&&found.length<3){
-    queue.sort((a,b)=>a.time-b.time);
-    const state=queue.shift();expanded++;
+    const state=pop(),currentKey=stateKey(state);
+    if(state.time>best.get(currentKey))continue;
+    expanded++;
     if(state.station===target&&state.legs.length){
       const signature=state.legs.map(l=>l.routeId+':'+l.fromKey+'>'+l.toKey).join('|');
       if(!signatures.has(signature)){signatures.add(signature);found.push(state);}
       continue;
     }
-    const stateKey=state.station+'|'+(state.lastRoute||'-')+'|'+state.transfers;
-    if(best.has(stateKey)&&best.get(stateKey)<state.time)continue;
-    best.set(stateKey,state.time);
-    const occurrences=index.byStation.get(state.station)||[];
-    const seenDirection=new Map();
+    const occurrences=index.byStation.get(state.station)||[],seenDirection=new Map();
     for(const occurrence of occurrences){
       const trip=gtfs.trips[occurrence.tripIndex],routeId=trip[0],routeChange=state.lastRoute!==null&&state.lastRoute!==routeId;
       if(routeChange&&state.transfers>=3)continue;
       if(state.usedRoutes.includes(routeId)&&state.lastRoute!==routeId)continue;
       const minWait=routeChange?transferMinutes*60:0;
       if(occurrence.departure<state.time+minWait)continue;
-      const directionKey=routeId+'|'+trip[2];
-      const count=seenDirection.get(directionKey)||0;
+      const directionKey=routeId+'|'+trip[2],count=seenDirection.get(directionKey)||0;
       if(count>=2)continue;
       seenDirection.set(directionKey,count+1);
-      const seq=trip[4],board=seq[occurrence.pos],boardStop=gtfs.stops[board[0]];
+      const seq=trip[4];
       for(let j=occurrence.pos+1;j<seq.length;j++){
         const row=seq[j];if(row[4]!==1)continue;
         const stop=gtfs.stops[row[0]],nextStation=stop[1];
@@ -107,8 +125,8 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
           const signature=next.legs.map(l=>l.routeId+':'+l.fromKey+'>'+l.toKey).join('|');
           if(!signatures.has(signature)){signatures.add(signature);found.push(next);}
         }else{
-          const nextKey=next.station+'|'+next.lastRoute+'|'+next.transfers;
-          if(!best.has(nextKey)||next.time<best.get(nextKey))queue.push(next);
+          const nextKey=stateKey(next),known=best.get(nextKey);
+          if(known===undefined||next.time<known){best.set(nextKey,next.time);push(next);}
         }
       }
     }

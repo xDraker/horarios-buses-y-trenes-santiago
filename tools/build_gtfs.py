@@ -37,7 +37,7 @@ def main(source, destination):
         exceptions = read_csv(archive, "calendar_dates.txt")
         feed_info = read_csv(archive, "feed_info.txt")
 
-    metro_agencies = {row["agency_id"] for row in agencies if "Metro" in row["agency_name"]}
+    metro_agencies = {row["agency_id"] for row in agencies if row["agency_id"] == "M"}
     routes = [r for r in routes_all if r["agency_id"] in metro_agencies or r["route_id"] == "MTN"]
     route_ids = {r["route_id"] for r in routes}
     route_map = {}

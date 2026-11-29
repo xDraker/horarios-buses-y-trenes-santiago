@@ -7,6 +7,7 @@ on:
       - feature/planificador-ultimos-trenes
     paths:
       - "tools/build_gtfs.py"
+      - "tools/build_bus_data.py"
       - ".github/workflows/build-gtfs.yml"
   workflow_dispatch:
 
@@ -23,7 +24,6 @@ jobs:
     steps:
       - name: Checkout branch
         uses: actions/checkout@v4
-        with:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

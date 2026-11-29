@@ -1,16 +1,29 @@
-# Últimos trenes Metro y TrenCentral
+# Últimos trenes Metro y Tren Nos
 
-Aplicación estática para GitHub Pages basada en el Excel oficial de diciembre de 2024.
+Aplicación estática para GitHub Pages con dos fuentes de horarios: GTFS DTPM y el Excel oficial de diciembre de 2024.
 
 ## Funcionalidades
-- **Planificador:** busca recorridos entre estaciones, encuentra alternativas sobre las líneas y transbordos identificados en las hojas de combinaciones, y compara las horas registradas para cada conexión.
-- **Tablas Excel:** mantiene disponibles las 15 hojas originales en formato tabular, con menú desplegable y búsqueda de texto.
+
+- **Planificador:** consulta itinerarios por fecha y hora, usando viajes y horarios de paso del GTFS.
+- **Últimos trenes:** muestra la última salida programada por estación, línea y dirección para la fecha seleccionada.
+- **Tablas Excel:** conserva las 15 hojas originales del archivo Excel de diciembre de 2024, con búsqueda y formato tabular.
+
+## Datos GTFS
+
+El archivo \`gtfs-data.json\` se genera desde el feed GTFS de DTPM. La versión integrada es V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Incluye las líneas L1, L2, L3, L4, L4A, L5, L6 y el servicio Tren Nos (MTN). No se incorpora Tren Rancagua (MTR).
+
+El flujo de GitHub Actions \`.github/workflows/build-gtfs.yml\` descarga el ZIP configurado y ejecuta \`tools/build_gtfs.py\` para reconstruir \`gtfs-data.json\`. Para actualizar el feed, cambia la URL del ZIP en ese workflow y ejecútalo nuevamente.
+
+## Criterios y limitaciones
+
+- Los servicios activos se determinan con \`calendar.txt\` y \`calendar_dates.txt\` para la fecha elegida.
+- Los horarios corresponden a viajes programados; no son datos de operación en tiempo real.
+- El margen mínimo de transbordo es configurable. Es un umbral conservador aplicado por la aplicación, no una medición exacta del recorrido peatonal entre andenes.
+- La pestaña Excel mantiene el contenido original de diciembre de 2024 y se presenta como referencia histórica complementaria.
 
 ## Publicación
+
 1. En GitHub, abre **Settings → Pages**.
 2. Selecciona **Deploy from a branch**.
 3. Selecciona la rama que quieras publicar y la carpeta **/(root)**.
 4. Guarda y espera la URL de Pages.
-
-## Alcance y precisión
-Los datos provienen del archivo “Listado Horario de Últimos Trenes Metro y TrenCentral - Oficial Dic 2024”. No se actualizan automáticamente. El planificador compara las horas del último tren en cada estación de combinación; el Excel no proporciona tiempos de caminata entre andenes ni frecuencias de servicios anteriores. Por ello, una conexión marcada como compatible es una compatibilidad horaria teórica, no una garantía de transbordo realizable ni de horario vigente.

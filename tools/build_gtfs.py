@@ -44,7 +44,7 @@ def main(source, destination):
     for row in routes:
         route_map[row["route_id"]] = {
             "id": row["route_id"],
-            "name": row["route_short_name"] or row["route_long_name"],
+            "name": row["route_long_name"] if row["route_id"] == "MTN" else (row["route_short_name"] or row["route_long_name"]),
             "color": "#" + (row["route_color"] or "52677d")
         }
 
@@ -112,8 +112,8 @@ def main(source, destination):
     info = feed_info[0] if feed_info else {}
     result = {
         "version": info.get("feed_version") or "GTFS",
-        "feedStart": info.get("feed_start_date", ""),
-        "feedEnd": info.get("feed_end_date", ""),
+        "feedStart": (info.get("feed_start_date", "")[:4] + "-" + info.get("feed_start_date", "")[4:6] + "-" + info.get("feed_start_date", "")[6:8]) if info.get("feed_start_date") else "",
+        "feedEnd": (info.get("feed_end_date", "")[:4] + "-" + info.get("feed_end_date", "")[4:6] + "-" + info.get("feed_end_date", "")[6:8]) if info.get("feed_end_date") else "",
         "routes": list(route_map.values()),
         "stops": stop_defs,
         "stations": station_rows,

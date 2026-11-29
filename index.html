@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142b4a">
+<title>Últimos trenes | Metro y TrenCentral</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">M</span><div><strong>Últimos trenes</strong><small>Metro de Santiago · TrenCentral</small></div></div>
+  <span class="source">OFICIAL · DICIEMBRE 2024</span>
+</header>
+<main>
+  <section class="intro">
+    <p class="eyebrow">CONSULTA DE HORARIOS</p>
+    <h1>Listado de últimos trenes</h1>
+    <p class="sub">Consulta los horarios de cada línea y sus combinaciones.</p>
+  </section>
+  <section class="controls">
+    <label for="sheetSelect">Seleccionar hoja</label>
+    <div class="select-wrap">
+      <select id="sheetSelect" aria-label="Seleccionar hoja"></select>
+      <span aria-hidden="true">⌄</span>
+    </div>
+    <div class="tools">
+      <input id="searchInput" type="search" placeholder="Buscar estación o texto en esta hoja…" aria-label="Buscar en la hoja">
+      <button id="clearSearch" type="button" title="Limpiar búsqueda">Limpiar</button>
+    </div>
+  </section>
+  <section class="sheet-head">
+    <div><span class="sheet-label">HOJA SELECCIONADA</span><h2 id="sheetTitle">Cargando…</h2></div>
+    <span id="resultCount" class="count"></span>
+  </section>
+  <div id="tableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando horarios…</div></div>
+  <p class="footnote">Información reproducida desde el archivo Excel adjunto. Los horarios corresponden a la versión oficial indicada en el documento.</p>
+</main>
+<footer>Consulta informativa · Datos de origen: diciembre de 2024</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#142b4a">
-<meta name="description" content="Consulta los últimos trenes del Metro de Santiago y Tren Nos según el archivo oficial de diciembre de 2024.">
-<title>Últimos trenes | Metro y TrenCentral</title>
+<meta name="description" content="Planificador de itinerarios y últimos trenes de Metro de Santiago y Tren Nos con horarios GTFS, más las tablas Excel originales.">
+<title>Últimos trenes | Metro y Tren Nos</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -13,22 +13,23 @@
   <a class="brand" href="#inicio" aria-label="Inicio">
     <span class="mark">M</span><span><strong>Últimos trenes</strong><small>Metro de Santiago · Tren Nos</small></span>
   </a>
-  <span class="source">OFICIAL · DICIEMBRE 2024</span>
+  <span class="source">HORARIOS PROGRAMADOS GTFS</span>
 </header>
 <main id="inicio">
   <section class="intro">
     <p class="eyebrow">CONSULTA DE HORARIOS</p>
     <h1>Últimos trenes de Santiago</h1>
-    <p class="sub">Planifica tu recorrido o consulta las tablas originales de horarios y combinaciones.</p>
+    <p class="sub">Planifica recorridos con horarios programados y consulta el último servicio por estación, línea y sentido.</p>
   </section>
   <nav class="mode-switch" aria-label="Modo de consulta">
     <button type="button" class="mode-button active" data-mode="planner" aria-pressed="true">Planificador</button>
+    <button type="button" class="mode-button" data-mode="last" aria-pressed="false">Últimos trenes</button>
     <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false">Tablas Excel</button>
   </nav>
   <section id="plannerPanel" class="planner-panel">
     <div class="panel-heading">
-      <div><p class="eyebrow">PLANIFICADOR DE RECORRIDOS</p><h2>¿Cómo llego en el último tren?</h2></div>
-      <span class="source-chip">Datos: dic. 2024</span>
+      <div><p class="eyebrow">PLANIFICADOR DE RECORRIDOS</p><h2>¿Cómo llego en tren?</h2></div>
+      <span class="source-chip" id="gtfsSource">Cargando GTFS…</span>
     </div>
     <div class="planner-form">
       <div class="field">
@@ -41,16 +42,36 @@
         <input id="destinationInput" list="stationOptions" autocomplete="off" placeholder="Ej. Plaza de Maipú">
       </div>
       <datalist id="stationOptions"></datalist>
-      <button id="searchRoute" class="primary-button" type="button">Buscar recorrido</button>
+      <button id="searchRoute" class="primary-button" type="button" disabled>Buscar recorrido</button>
     </div>
-    <p class="planner-hint">Selecciona estaciones del listado. El planificador revisa los tramos y las horas registradas en las combinaciones del Excel.</p>
+    <div class="planner-options">
+      <div class="field"><label for="plannerDate">Fecha del viaje</label><input id="plannerDate" type="date"></div>
+      <div class="field"><label for="plannerTime">Hora de salida</label><input id="plannerTime" type="time" value="20:00"></div>
+      <div class="field"><label for="transferMinutes">Margen mínimo por transbordo</label><select id="transferMinutes"><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="3" selected>3 minutos</option><option value="4">4 minutos</option><option value="5">5 minutos</option></select></div>
+    </div>
+    <p class="planner-hint" id="plannerStatus">Cargando itinerarios programados…</p>
     <div id="plannerResults" class="planner-results" aria-live="polite">
-      <div class="empty-state"><span class="empty-icon">↗</span><strong>Tu recorrido aparecerá aquí</strong><span>Elige origen y destino para consultar las alternativas.</span></div>
+      <div class="empty-state"><strong>Tu recorrido aparecerá aquí</strong><span>Elige origen, destino, fecha y hora para consultar los itinerarios.</span></div>
     </div>
     <aside class="method-note">
-      <strong>Importante sobre el cálculo</strong>
-      <p>La compatibilidad de una combinación se estima comparando la hora del último tren en la estación de transbordo. El Excel no especifica tiempos de caminata entre andenes; por eso, una conexión compatible por horario no garantiza que el transbordo pueda realizarse en la práctica. Los datos corresponden a diciembre de 2024 y no representan horarios vigentes confirmados.</p>
+      <strong>Cómo se calculan las conexiones</strong>
+      <p>Se utilizan los horarios de cada viaje publicados en el GTFS y el calendario correspondiente a la fecha elegida. El margen de transbordo es un mínimo configurable, no un tiempo peatonal medido. Los resultados son horarios programados y no reflejan retrasos, cierres ni cambios operacionales en tiempo real.</p>
     </aside>
+  </section>
+  <section id="lastPanel" class="planner-panel" hidden>
+    <div class="panel-heading">
+      <div><p class="eyebrow">CONSULTA POR ESTACIÓN</p><h2>¿A qué hora pasa el último tren?</h2></div>
+      <span class="source-chip">Metro + Tren Nos</span>
+    </div>
+    <div class="last-form">
+      <div class="field"><label for="lastStationInput">Estación</label><input id="lastStationInput" list="lastStationOptions" autocomplete="off" placeholder="Ej. Los Héroes"></div>
+      <datalist id="lastStationOptions"></datalist>
+      <div class="field"><label for="lastDate">Fecha de servicio</label><input id="lastDate" type="date"></div>
+      <button id="showLastTrains" class="primary-button" type="button" disabled>Consultar últimos trenes</button>
+    </div>
+    <p class="planner-hint" id="lastStatus">Cargando horarios…</p>
+    <div id="lastTrainResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Selecciona una estación</strong><span>Se mostrará el último servicio por línea y sentido.</span></div></div>
+    <aside class="method-note"><strong>Importante</strong><p>El último tren se calcula como la última salida programada desde la estación para cada línea y dirección, según los servicios activos en la fecha elegida. No equivale a una confirmación de operación en tiempo real.</p></aside>
   </section>
   <section id="sheetsPanel" class="sheets-panel" hidden>
     <div class="controls">
@@ -67,9 +88,9 @@
     </section>
     <div id="tableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando horarios…</div></div>
   </section>
-  <p class="footnote">Fuente: “Listado Horario de Últimos Trenes Metro y TrenCentral - Oficial Dic 2024”. Se conservan las hojas originales para consulta.</p>
+  <p class="footnote">GTFS DTPM, versión V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. La pestaña Excel conserva las 15 hojas del documento oficial de diciembre de 2024.</p>
 </main>
-<footer>Consulta informativa · Datos de origen: diciembre de 2024</footer>
+<footer>Consulta informativa · Horarios programados, no seguimiento en tiempo real</footer>
 <script src="app.js"></script>
 </body>
 </html>

@@ -288,7 +288,7 @@ function renderBus(){
   const target=document.getElementById('busResults'),date=document.getElementById('busDate').value,q=busSearchText();
   if(!date)return;
   if(!busData){target.innerHTML='<div class="empty-state">Los datos de buses están preparados, pero falta incorporar <strong>bus-data.json.gz</strong> al repositorio. Descarga el archivo desde el enlace que te entregaré y súbelo a la carpeta principal del sitio.</div>';return}
-  if(!q){target.innerHTML='<div class="empty-state">Ingresa un código de parada (por ejemplo, PA1) o un servicio (por ejemplo, 506) para consultar sus últimas salidas.</div>';document.getElementById('busCount').textContent='';return}
+  if(!q){target.innerHTML='<div class="empty-state">Ingresa un código de parada (por ejemplo, PA1) o un servicio (por ejemplo, 506) para consultar sus primeras o últimas salidas.</div>';document.getElementById('busCount').textContent='';return}
   const active=busActive(date),mode=busMode(),rows=[];
   if(mode==='stop'){
     const matches=busData.s.filter(s=>[s[0],s[1],s[2]||''].some(v=>busNorm(v)===q));
@@ -305,7 +305,7 @@ function renderBus(){
     const found=routeMatches.length?routeMatches:busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0]+' '+x.r[1]).includes(q)).slice(0,12);
     const indexes=new Set(found.map(x=>x.i));
     busData.s.forEach(stop=>busTimeForStop(stop,active).forEach(e=>{if(indexes.has(e.routeIndex))rows.push({stop,e})}));
-    rows.sort((a,b)=>busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es')||busDirection(a.e.dirIndex).localeCompare(busDirection(b.e.dirIndex),'es')||b.e.time-a.e.time);
+    rows.sort((a,b)=>busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es')||busDirection(a.e.dirIndex).localeCompare(busDirection(b.e.dirIndex),'es')||(busDepartureField()===3?a.e.time-b.e.time:b.e.time-a.e.time));
     document.getElementById('busResultsTitle').textContent=found.length===1?'Servicio '+found[0].r[0]+' · '+found[0].r[1]:'Servicios coincidentes';
     document.getElementById('busCount').textContent=rows.length+' paradas con horario';
     if(!found.length){target.innerHTML='<div class="empty-state">No se encontró ese servicio. Busca por número o nombre, por ejemplo 506 o Maipú.</div>';return}

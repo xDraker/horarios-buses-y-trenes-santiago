@@ -341,7 +341,7 @@ function renderBus(){
     target.innerHTML='<div class="bus-table-wrap"><table class="bus-table"><thead><tr><th>Servicio</th><th>Destino</th><th>'+busDepartureLabel()+'</th><th>Código GTFS</th><th>Parada</th></tr></thead><tbody>'+rows.map(x=>busRow(x.stop,x.e)).join('')+'</tbody></table></div>';
     if(!rows.length)target.innerHTML='<div class="empty-state">No hay salidas programadas para estos servicios en la fecha seleccionada.</div>';
   }
-  document.getElementById('busCalendarNote').textContent='Calendarios GTFS aplicados para '+busDayLabel(date)+' '+date.split('-').reverse().join('-')+'. Las horas son estimaciones derivadas de frecuencias, no horarios exactos de paso.';
+  document.getElementById('busCalendarNote').textContent='Calendarios GTFS aplicados para '+busDayLabel(date)+' '+date.split('-').reverse().join('-')+'. Primeras salidas: Hora Inicio Servicio RED-TS ajustada a la frecuencia GTFS; últimas salidas: estimación GTFS. No son horas exactas de paso.';
 }
 const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('No se pudo cargar bus-data.json.gz');return r.arrayBuffer()}).then(async bytes=>{const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()});
 function setMode(mode){

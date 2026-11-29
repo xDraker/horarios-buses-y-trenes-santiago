@@ -151,7 +151,7 @@ function renderLastTrains(){
   const index=buildIndex(date),map=index.lastByStation.get(station.key);
   if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>b.departure-a.departure);
-  let html='<div class="results-heading"><strong>Últimos servicios en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+busDepartureLabel()+'</th></tr></thead><tbody>';
+  let html='<div class="results-heading"><strong>Últimos servicios en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>Última salida</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId);
     html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(row.direction)+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';

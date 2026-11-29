@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convierte un GTFS DTPM en un JSON compacto para el planificador estático."""
+"""Convierte el GTFS DTPM en un JSON compacto para el planificador estático."""
 import csv
 import json
 import re
@@ -26,6 +26,10 @@ def seconds(value):
     return parts[0] * 3600 + parts[1] * 60 + (parts[2] if len(parts) > 2 else 0)
 
 
+def iso_date(value):
+    return value[:4] + "-" + value[4:6] + "-" + value[6:8] if value else ""
+
+
 def main(source, destination):
     with zipfile.ZipFile(source) as archive:
         agencies = read_csv(archive, "agency.txt")
@@ -35,6 +39,7 @@ def main(source, destination):
         stops_all = read_csv(archive, "stops.txt")
         calendar = read_csv(archive, "calendar.txt")
         exceptions = read_csv(archive, "calendar_dates.txt")
+        frequencies_all = read_csv(archive, "frequencies.txt")
         feed_info = read_csv(archive, "feed_info.txt")
 
     metro_agencies = {row["agency_id"] for row in agencies if row["agency_id"] == "M"}
@@ -42,9 +47,10 @@ def main(source, destination):
     route_ids = {r["route_id"] for r in routes}
     route_map = {}
     for row in routes:
+        name = row["route_long_name"] if row["route_id"] == "MTN" else (row["route_short_name"] or row["route_long_name"])
         route_map[row["route_id"]] = {
             "id": row["route_id"],
-            "name": row["route_long_name"] if row["route_id"] == "MTN" else (row["route_short_name"] or row["route_long_name"]),
+            "name": name,
             "color": "#" + (row["route_color"] or "52677d")
         }
 
@@ -53,8 +59,12 @@ def main(source, destination):
     stop_times = [s for s in stop_times_all if s["trip_id"] in trip_map]
     stop_times.sort(key=lambda row: (row["trip_id"], int(row["stop_sequence"])))
     stops = {s["stop_id"]: s for s in stops_all}
-    stop_ids = sorted({s["stop_id"] for s in stop_times})
+    frequencies = defaultdict(list)
+    for row in frequencies_all:
+        if row["trip_id"] in trip_map:
+            frequencies[row["trip_id"]].append(row)
 
+    stop_ids = sorted({s["stop_id"] for s in stop_times})
     metro_name_keys = {}
     for stop_id in stop_ids:
         stop = stops[stop_id]
@@ -83,17 +93,10 @@ def main(source, destination):
         stop_defs.append([stop_id, station_key, name])
         station_meta.setdefault(station_key, {"key": station_key, "name": name, "routes": set()})
 
-    trip_rows = []
-    current_trip = None
-    current_sequence = []
+    base_sequences = defaultdict(list)
     for row in stop_times:
-        if current_trip is not None and row["trip_id"] != current_trip:
-            trip = trip_map[current_trip]
-            trip_rows.append([trip["route_id"], trip["service_id"], trip["trip_headsign"], trip["direction_id"], current_sequence])
-            current_sequence = []
-        current_trip = row["trip_id"]
         idx = stop_index[row["stop_id"]]
-        current_sequence.append([
+        base_sequences[row["trip_id"]].append([
             idx,
             seconds(row["arrival_time"]),
             seconds(row["departure_time"]),
@@ -101,10 +104,35 @@ def main(source, destination):
             0 if row["drop_off_type"] == "1" else 1
         ])
         station_meta[stop_defs[idx][1]]["routes"].add(trip_map[row["trip_id"]]["route_id"])
-    if current_trip is not None:
-        trip = trip_map[current_trip]
-        trip_rows.append([trip["route_id"], trip["service_id"], trip["trip_headsign"], trip["direction_id"], current_sequence])
 
+    trip_rows = []
+    for trip_id, trip in trip_map.items():
+        sequence = base_sequences.get(trip_id, [])
+        if not sequence:
+            continue
+        if trip["route_id"] == "MTN":
+            base_start = sequence[0][2]
+            for window in frequencies.get(trip_id, []):
+                start = seconds(window["start_time"])
+                end = seconds(window["end_time"])
+                headway = int(window["headway_secs"] or 0)
+                if headway <= 0:
+                    continue
+                approximate = 0 if window["exact_times"] == "1" else 1
+                for departure in range(start, end, headway):
+                    shift = departure - base_start
+                    shifted = [[row[0], row[1] + shift, row[2] + shift, row[3], row[4]] for row in sequence]
+                    trip_rows.append([
+                        trip["route_id"], trip["service_id"], trip["trip_headsign"],
+                        trip["direction_id"], shifted, approximate, headway if approximate else 0
+                    ])
+        else:
+            trip_rows.append([
+                trip["route_id"], trip["service_id"], trip["trip_headsign"],
+                trip["direction_id"], sequence, 0, 0
+            ])
+
+    trip_rows.sort(key=lambda row: (row[0], row[1], row[2], row[4][0][2]))
     station_rows = sorted(
         [{"key": key, "name": value["name"], "routes": sorted(value["routes"])} for key, value in station_meta.items()],
         key=lambda row: row["name"].lower()
@@ -112,8 +140,8 @@ def main(source, destination):
     info = feed_info[0] if feed_info else {}
     result = {
         "version": info.get("feed_version") or "GTFS",
-        "feedStart": (info.get("feed_start_date", "")[:4] + "-" + info.get("feed_start_date", "")[4:6] + "-" + info.get("feed_start_date", "")[6:8]) if info.get("feed_start_date") else "",
-        "feedEnd": (info.get("feed_end_date", "")[:4] + "-" + info.get("feed_end_date", "")[4:6] + "-" + info.get("feed_end_date", "")[6:8]) if info.get("feed_end_date") else "",
+        "feedStart": iso_date(info.get("feed_start_date", "")),
+        "feedEnd": iso_date(info.get("feed_end_date", "")),
         "routes": list(route_map.values()),
         "stops": stop_defs,
         "stations": station_rows,
@@ -123,7 +151,9 @@ def main(source, destination):
     }
     with open(destination, "w", encoding="utf-8") as output:
         json.dump(result, output, ensure_ascii=False, separators=(",", ":"))
-    print("GTFS convertido:", len(trip_rows), "viajes;", len(stop_defs), "paradas;", len(station_rows), "estaciones")
+    exact = sum(1 for row in trip_rows if row[5] == 0)
+    estimated = len(trip_rows) - exact
+    print("GTFS convertido:", len(trip_rows), "salidas/viajes;", len(stop_defs), "paradas;", len(station_rows), "estaciones;", exact, "exactos;", estimated, "estimados por frecuencia")
 
 
 if __name__ == "__main__":

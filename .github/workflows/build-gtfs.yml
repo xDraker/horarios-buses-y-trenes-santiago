@@ -9,6 +9,10 @@ on:
       - ".github/workflows/build-gtfs.yml"
   workflow_dispatch:
 
+concurrency:
+  group: build-gtfs-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 

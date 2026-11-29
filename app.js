@@ -182,7 +182,7 @@ function applySearch(){
   count.textContent=q?shown+' de '+rows.length+' filas':'';
 }
 let redtsSearchColumns=[],redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0;
-function redtsNorm(value){return String(value??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'');}
+function redtsNorm(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'');}
 function configureRedtsColumns(sheet){
   let headerIndex=0,bestScore=-1;
   sheet.rows.slice(0,12).forEach((row,index)=>{
@@ -197,7 +197,7 @@ function configureRedtsColumns(sheet){
   headers.forEach((cell,index)=>{
     const label=redtsNorm(cell.v);
     if(label.includes('codigo')||label.includes('usuario')||label.includes('servicio'))redtsSearchColumns.push(index);
-    if(label.includes('tramohorario')||label.includes('unidaddeservicio'))redtsHiddenColumns.add(index);
+    if(label.includes('tramohorario')||(label.includes('unidaddeservicio')||label.includes('unidadservicio')))redtsHiddenColumns.add(index);
   });
 }
 function renderRedts(){

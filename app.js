@@ -123,11 +123,21 @@ function renderJourneys(result,origin,destination,dateValue){
   }
   let html='<div class="results-heading"><strong>'+result.journeys.length+' itinerario(s) encontrado(s)</strong><span>'+esc(dateLabel(dateValue))+'</span></div>';
   result.journeys.forEach((journey,i)=>{
-    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+journey.transfers+' transbordo(s)</strong><span>'+journey.legs.length+' tramo(s) · '+(journey.legs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado GTFS')+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(journey.legs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
-    journey.legs.forEach((leg,j)=>{
+    // Une segmentos consecutivos de la misma línea y dirección: no son transbordos.
+    const displayLegs=[];
+    journey.legs.forEach(leg=>{
+      const prev=displayLegs[displayLegs.length-1];
+      if(prev&&prev.routeId===leg.routeId&&prev.direction===leg.direction&&prev.toKey===leg.fromKey){
+        prev.toKey=leg.toKey;prev.to=leg.to;prev.arrival=leg.arrival;
+        prev.approximate=prev.approximate||leg.approximate;
+      }else displayLegs.push({...leg});
+    });
+    const displayTransfers=displayLegs.slice(1).filter((leg,j)=>leg.routeId!==displayLegs[j].routeId).length;
+    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado GTFS')+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
+    displayLegs.forEach((leg,j)=>{
       html+='<div class="route-leg"><span class="line-dot" style="background:'+esc(leg.color)+'"></span><div class="leg-copy"><strong>'+esc(leg.routeName)+' · dirección '+esc(leg.direction)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
-      if(j<journey.legs.length-1){
-        const next=journey.legs[j+1],wait=next.departure-leg.arrival;
+      if(j<displayLegs.length-1&&displayLegs[j+1].routeId!==leg.routeId){
+        const next=displayLegs[j+1],wait=next.departure-leg.arrival;
         html+='<div class="connection"><span>↳ Transbordo en <strong>'+esc(leg.to)+'</strong></span><span>Espera disponible: <strong>'+Math.floor(wait/60)+' min '+String(wait%60).padStart(2,'0')+' s</strong> · mínimo configurado: '+result.transferMinutes+' min</span></div>';
       }
     });

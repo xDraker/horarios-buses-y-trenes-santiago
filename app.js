@@ -3,7 +3,7 @@ const title=document.getElementById('sheetTitle');
 const wrap=document.getElementById('tableWrap');
 const search=document.getElementById('searchInput');
 const count=document.getElementById('resultCount');
-let dataset=null, gtfs=null;
+let dataset=null, gtfs=null, redts=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderSheet(index){
   const sheet=dataset.sheets[index]; title.textContent=sheet.name; search.value='';
@@ -16,6 +16,27 @@ function renderSheet(index){
 }
 function colLetter(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
 function applySearch(){const q=search.value.trim().toLocaleLowerCase('es'),rows=[...wrap.querySelectorAll('tbody tr')];let shown=0;rows.forEach(row=>{const match=!q||row.textContent.toLocaleLowerCase('es').includes(q);row.hidden=!match;if(match)shown++});count.textContent=q?shown+' de '+rows.length+' filas':''}
+function renderRedts(){
+  const sheet=redts,target=document.getElementById('redtsTableWrap');
+  document.getElementById('redtsSheetTitle').textContent=sheet.name;
+  let html='<table class="excel redts-excel"><tbody>';
+  sheet.rows.forEach((row,ri)=>{html+='<tr data-row="'+ri+'">';row.forEach((cell,ci)=>{
+    const st=cell.s||{},css=[];
+    if(st.bg)css.push('background:'+st.bg);if(st.color)css.push('color:'+st.color);
+    if(st.fontSize)css.push('font-size:'+st.fontSize+'pt');if(st.align)css.push('text-align:'+st.align);
+    if(st.valign)css.push('vertical-align:'+st.valign);
+    const letter=colLetter(ci+1),w=sheet.widths&&sheet.widths[letter];if(w)css.push('min-width:'+Math.max(45,Math.round(w*7))+'px');
+    const classes=[st.bold?'bold':'',st.italic?'italic':'',st.wrap?'wrap':''].filter(Boolean).join(' ');
+    html+='<td class="'+classes+'" style="'+css.join(';')+'">'+esc(cell.v)+'</td>';
+  });html+='</tr>'});html+='</tbody></table>';target.innerHTML=html;applyRedtsSearch();
+}
+function applyRedtsSearch(){
+  const q=document.getElementById('redtsSearchInput').value.trim().toLocaleLowerCase('es');
+  const rows=[...document.querySelectorAll('#redtsTableWrap tbody tr')];let shown=0;
+  rows.forEach(row=>{const match=!q||row.textContent.toLocaleLowerCase('es').includes(q);row.hidden=!match;if(match)shown++});
+  document.getElementById('redtsResultCount').textContent=q?shown+' de '+rows.length+' filas':'1.984 filas';
+}
+function loadRedts(){return fetch('redts-data.json.gz.b64').then(r=>{if(!r.ok)throw Error('No se pudo cargar redts-data.json.gz.b64');return r.text()}).then(async b64=>{const bytes=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()})}
 function localISODate(){const d=new Date(),off=d.getTimezoneOffset();return new Date(d.getTime()-off*60000).toISOString().slice(0,10)}
 function dateKey(value){return value.replaceAll('-','')}
 function activeServices(dateValue){
@@ -45,10 +66,16 @@ function renderGTFS(){
   }).join('');
   document.getElementById('lineResults').innerHTML=html||'<div class="empty-state">No hay líneas ferroviarias registradas para esta estación.</div>';
 }
-function switchTab(which){const isGtfs=which==='gtfs';document.getElementById('gtfsPanel').hidden=!isGtfs;document.getElementById('excelPanel').hidden=isGtfs;document.getElementById('tabGtfs').classList.toggle('active',isGtfs);document.getElementById('tabExcel').classList.toggle('active',!isGtfs)}
+function switchTab(which){
+  const panels={gtfs:'gtfsPanel',metro:'excelMetroPanel',redts:'excelRedtsPanel'};
+  Object.entries(panels).forEach(([key,id])=>{document.getElementById(id).hidden=key!==which});
+  document.getElementById('tabGtfs').classList.toggle('active',which==='gtfs');
+  document.getElementById('tabExcelMetro').classList.toggle('active',which==='metro');
+  document.getElementById('tabExcelRedts').classList.toggle('active',which==='redts');
+}
 const loadGtfs=()=>fetch('gtfs-data.json.gz.b64').then(r=>{if(!r.ok)throw Error('No se pudo cargar gtfs-data.json.gz.b64');return r.text()}).then(async b64=>{const bytes=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()});
-Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar data.json');return r.json()}),loadGtfs()]).then(([data,gtfsData])=>{
-  dataset=data;gtfs=gtfsData;
+Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar data.json');return r.json()}),loadGtfs(),loadRedts()]).then(([data,gtfsData,redtsData])=>{
+  dataset=data;gtfs=gtfsData;redts=redtsData;renderRedts();
   dataset.sheets.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.name;select.appendChild(o)});renderSheet(0);
   const stationSelect=document.getElementById('stationSelect');Object.entries(gtfs.stations).sort((a,b)=>a[1].name.localeCompare(b[1].name,'es')).forEach(([id,s])=>{const o=document.createElement('option');o.value=id;o.textContent=s.name;stationSelect.appendChild(o)});
   const date=document.getElementById('serviceDate');date.value=localISODate();if(date.value<date.min)date.value=date.min;if(date.value>date.max)date.value=date.max;
@@ -56,4 +83,5 @@ Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar
 }).catch(err=>{document.getElementById('lineResults').innerHTML='<div class="loading">No fue posible cargar los horarios GTFS. '+esc(err.message)+'</div>';wrap.innerHTML='<div class="loading">No fue posible cargar los datos del Excel. '+esc(err.message)+'</div>'});
 select.addEventListener('change',()=>renderSheet(Number(select.value)));search.addEventListener('input',applySearch);document.getElementById('clearSearch').addEventListener('click',()=>{search.value='';applySearch();search.focus()});
 document.getElementById('stationSelect').addEventListener('change',renderGTFS);document.getElementById('serviceDate').addEventListener('change',renderGTFS);
-document.getElementById('tabGtfs').addEventListener('click',()=>switchTab('gtfs'));document.getElementById('tabExcel').addEventListener('click',()=>switchTab('excel'));
+document.getElementById('tabGtfs').addEventListener('click',()=>switchTab('gtfs'));document.getElementById('tabExcelMetro').addEventListener('click',()=>switchTab('metro'));document.getElementById('tabExcelRedts').addEventListener('click',()=>switchTab('redts'));
+document.getElementById('redtsSearchInput').addEventListener('input',applyRedtsSearch);document.getElementById('redtsClearSearch').addEventListener('click',()=>{document.getElementById('redtsSearchInput').value='';applyRedtsSearch()});

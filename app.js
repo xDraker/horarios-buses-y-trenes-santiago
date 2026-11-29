@@ -3,51 +3,56 @@ const title=document.getElementById('sheetTitle');
 const wrap=document.getElementById('tableWrap');
 const search=document.getElementById('searchInput');
 const count=document.getElementById('resultCount');
-let dataset=null;
+let dataset=null, gtfs=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderSheet(index){
-  const sheet=dataset.sheets[index];
-  title.textContent=sheet.name;
-  search.value='';
+  const sheet=dataset.sheets[index]; title.textContent=sheet.name; search.value='';
   let html='<table class="excel"><tbody>';
-  sheet.rows.forEach((row,ri)=>{
-    html+='<tr data-row="'+ri+'">';
-    row.forEach((cell,ci)=>{
-      const st=cell.s||{}, css=[];
-      if(st.bg)css.push('background:'+st.bg);
-      if(st.color)css.push('color:'+st.color);
-      if(st.fontSize)css.push('font-size:'+st.fontSize+'pt');
-      if(st.align)css.push('text-align:'+st.align);
-      if(st.valign)css.push('vertical-align:'+st.valign);
-      if(sheet.widths){
-        const letter=colLetter(ci+1), w=sheet.widths[letter];
-        if(w)css.push('min-width:'+Math.max(45,Math.round(w*7))+'px');
-      }
-      const classes=[st.bold?'bold':'',st.italic?'italic':'',st.wrap?'wrap':''].filter(Boolean).join(' ');
-      html+='<td class="'+classes+'" style="'+css.join(';')+'">'+esc(cell.v)+'</td>';
-    });
-    html+='</tr>';
-  });
-  html+='</tbody></table>';
-  wrap.innerHTML=html;
-  applySearch();
+  sheet.rows.forEach((row,ri)=>{html+='<tr data-row="'+ri+'">';row.forEach((cell,ci)=>{
+    const st=cell.s||{},css=[];if(st.bg)css.push('background:'+st.bg);if(st.color)css.push('color:'+st.color);if(st.fontSize)css.push('font-size:'+st.fontSize+'pt');if(st.align)css.push('text-align:'+st.align);if(st.valign)css.push('vertical-align:'+st.valign);
+    if(sheet.widths){const letter=colLetter(ci+1),w=sheet.widths[letter];if(w)css.push('min-width:'+Math.max(45,Math.round(w*7))+'px')}
+    const classes=[st.bold?'bold':'',st.italic?'italic':'',st.wrap?'wrap':''].filter(Boolean).join(' ');html+='<td class="'+classes+'" style="'+css.join(';')+'">'+esc(cell.v)+'</td>';
+  });html+='</tr>'});html+='</tbody></table>';wrap.innerHTML=html;applySearch();
 }
 function colLetter(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
-function applySearch(){
-  const q=search.value.trim().toLocaleLowerCase('es');
-  const rows=[...wrap.querySelectorAll('tbody tr')];
-  let shown=0;
-  rows.forEach(row=>{
-    const match=!q||row.textContent.toLocaleLowerCase('es').includes(q);
-    row.hidden=!match;if(match)shown++;
-  });
-  count.textContent=q?shown+' de '+rows.length+' filas':'';
+function applySearch(){const q=search.value.trim().toLocaleLowerCase('es'),rows=[...wrap.querySelectorAll('tbody tr')];let shown=0;rows.forEach(row=>{const match=!q||row.textContent.toLocaleLowerCase('es').includes(q);row.hidden=!match;if(match)shown++});count.textContent=q?shown+' de '+rows.length+' filas':''}
+function localISODate(){const d=new Date(),off=d.getTimezoneOffset();return new Date(d.getTime()-off*60000).toISOString().slice(0,10)}
+function dateKey(value){return value.replaceAll('-','')}
+function activeServices(dateValue){
+  const key=dateKey(dateValue),d=new Date(dateValue+'T12:00:00'),day=(d.getDay()+6)%7,active=new Set();
+  Object.entries(gtfs.calendar).forEach(([id,c])=>{if(key>=c.start&&key<=c.end&&c.days[day])active.add(id)});
+  Object.entries(gtfs.exceptions[key]||{}).forEach(([id,type])=>{if(type===1)active.add(id);else active.delete(id)});
+  return active;
 }
-fetch('data.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar data.json');return r.json()}).then(data=>{
-  dataset=data;
-  dataset.sheets.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.name;select.appendChild(o)});
-  renderSheet(0);
-}).catch(err=>{wrap.innerHTML='<div class="loading">No fue posible cargar los datos. '+esc(err.message)+'</div>'});
-select.addEventListener('change',()=>renderSheet(Number(select.value)));
-search.addEventListener('input',applySearch);
-document.getElementById('clearSearch').addEventListener('click',()=>{search.value='';applySearch();search.focus()});
+function fmtTime(sec){return String(Math.floor(sec/3600)).padStart(2,'0')+':'+String(Math.floor(sec%3600/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
+function dayLabel(v){return ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][(new Date(v+'T12:00:00').getDay()+6)%7]}
+function renderGTFS(){
+  if(!gtfs)return;
+  const id=document.getElementById('stationSelect').value,date=document.getElementById('serviceDate').value,station=gtfs.stations[id];
+  if(!station||!date)return;
+  const active=activeServices(date),note=document.getElementById('calendarNote');
+  note.textContent='Servicio para '+dayLabel(date)+' '+date.split('-').reverse().join('-')+'. Calendarios activos: '+(active.size?[...active].sort().join(', '):'ninguno')+'.';
+  document.getElementById('stationTitle').textContent=station.name;
+  const lineNames=Object.keys(station.lines).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+  document.getElementById('gtfsCount').textContent=lineNames.length+' línea(s) identificada(s)';
+  const html=lineNames.map(line=>{
+    const dirs=station.lines[line],departures=dirs.map(dir=>{
+      let latest=null;Object.entries(dir.services).forEach(([service,time])=>{if(active.has(service)&&(!latest||time>latest.time))latest={time,service}});
+      return {direction:dir.direction,latest};
+    });
+    const has=departures.some(x=>x.latest);
+    return '<article class="line-card"><div class="line-top"><span class="line-pill '+esc(line.toLowerCase())+'">'+esc(line)+'</span><strong>Línea '+esc(line.slice(1))+'</strong><span class="line-state '+(has?'available':'none')+'">'+(has?'Con servicio':'Sin servicio')+'</span></div><div class="directions">'+departures.map(x=>'<div class="direction-row"><div class="direction-name">Hacia '+esc(x.direction)+'</div>'+(x.latest?'<div class="last-time">'+fmtTime(x.latest.time)+'</div><div class="service-tag">Última salida · '+esc(x.latest.service)+'</div>':'<div class="no-service">Sin salidas programadas para esta fecha</div>')+'</div>').join('')+'</div></article>';
+  }).join('');
+  document.getElementById('lineResults').innerHTML=html||'<div class="empty-state">No hay líneas ferroviarias registradas para esta estación.</div>';
+}
+function switchTab(which){const isGtfs=which==='gtfs';document.getElementById('gtfsPanel').hidden=!isGtfs;document.getElementById('excelPanel').hidden=isGtfs;document.getElementById('tabGtfs').classList.toggle('active',isGtfs);document.getElementById('tabExcel').classList.toggle('active',!isGtfs)}
+Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar data.json');return r.json()}),fetch('gtfs-data.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar gtfs-data.json');return r.json()})]).then(([data,gtfsData])=>{
+  dataset=data;gtfs=gtfsData;
+  dataset.sheets.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.name;select.appendChild(o)});renderSheet(0);
+  const stationSelect=document.getElementById('stationSelect');Object.entries(gtfs.stations).sort((a,b)=>a[1].name.localeCompare(b[1].name,'es')).forEach(([id,s])=>{const o=document.createElement('option');o.value=id;o.textContent=s.name;stationSelect.appendChild(o)});
+  const date=document.getElementById('serviceDate');date.value=localISODate();if(date.value<date.min)date.value=date.min;if(date.value>date.max)date.value=date.max;
+  const sanPablo=Object.entries(gtfs.stations).find(([,s])=>s.name==='San Pablo');if(sanPablo)stationSelect.value=sanPablo[0];renderGTFS();
+}).catch(err=>{document.getElementById('lineResults').innerHTML='<div class="loading">No fue posible cargar los horarios GTFS. '+esc(err.message)+'</div>';wrap.innerHTML='<div class="loading">No fue posible cargar los datos del Excel. '+esc(err.message)+'</div>'});
+select.addEventListener('change',()=>renderSheet(Number(select.value)));search.addEventListener('input',applySearch);document.getElementById('clearSearch').addEventListener('click',()=>{search.value='';applySearch();search.focus()});
+document.getElementById('stationSelect').addEventListener('change',renderGTFS);document.getElementById('serviceDate').addEventListener('change',renderGTFS);
+document.getElementById('tabGtfs').addEventListener('click',()=>switchTab('gtfs'));document.getElementById('tabExcel').addEventListener('click',()=>switchTab('excel'));

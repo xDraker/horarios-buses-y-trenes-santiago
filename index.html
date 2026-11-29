@@ -55,7 +55,7 @@
     </div>
     <aside class="method-note">
       <strong>Cómo se calculan las conexiones</strong>
-      <p>Se utilizan los horarios de cada viaje publicados en el GTFS y el calendario correspondiente a la fecha elegida. Metro tiene horarios por viaje; Tren Nos publica ventanas de frecuencia, por lo que sus salidas se muestran como estimaciones. El margen de transbordo es configurable, no un tiempo peatonal medido. No se reflejan retrasos ni cambios en tiempo real.</p>
+      <p>Se utilizan los horarios de cada viaje publicados en el GTFS y el calendario correspondiente a la fecha elegida. El motor respeta las reglas de subida y bajada del feed (pickup_type y drop_off_type), por lo que no cuenta trenes que pasan por una estación sin permitir abordar. Metro tiene horarios por viaje; Tren Nos publica ventanas de frecuencia, por lo que sus salidas se muestran como estimaciones. El margen de transbordo es configurable, no un tiempo peatonal medido. No se reflejan retrasos ni cambios en tiempo real.</p>
     </aside>
   </section>
   <section id="lastPanel" class="planner-panel" hidden>
@@ -71,7 +71,7 @@
     </div>
     <p class="planner-hint" id="lastStatus">Cargando horarios…</p>
     <div id="lastTrainResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Selecciona una estación</strong><span>Se mostrará el último servicio por línea y sentido.</span></div></div>
-    <aside class="method-note"><strong>Importante</strong><p>El último tren se calcula como la última salida publicada por línea y dirección. En Tren Nos se estima desde la última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada.</p></aside>
+    <aside class="method-note"><strong>Importante</strong><p>El último tren se calcula como la última salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada.</p></aside>
   </section>
   <section id="sheetsPanel" class="sheets-panel" hidden>
     <div class="controls">

@@ -296,12 +296,16 @@ function busService(serviceIndex){return busData.v[serviceIndex]}
 function busActive(date){return activeFrom(busData.c,busData.e,date)}
 function busDepartureField(){return document.getElementById('busDepartureMode').value==='first'?3:4}
 function busDepartureLabel(){return document.getElementById('busDepartureMode').value==='first'?'Primera salida':'Última salida'}
-function busTimeForStop(stop,active){
-  const grouped=new Map(),field=busDepartureField();
+function busDayTypeIndex(dateValue){const day=new Date(dateValue+'T12:00:00').getDay();return day===6?1:day===0?2:0;}
+function busTimeForStop(stop,active,dateValue){
+  const grouped=new Map(),field=busDepartureField(),dayType=busDayTypeIndex(dateValue);
   stop[5].forEach(dep=>{
     if(!active.has(busService(dep[2])))return;
+    let time=field===3?dep[dayType===0?3:dayType===1?5:6]:dep[4];
+    if(field===3&&time===undefined)time=dep[3];
+    if(time===null||time===undefined)return;
     const key=dep[0]+'|'+dep[1],old=grouped.get(key);
-    if(!old||(field===3?dep[field]<old.time:dep[field]>old.time))grouped.set(key,{routeIndex:dep[0],dirIndex:dep[1],time:dep[field]});
+    if(!old||(field===3?time<old.time:time>old.time))grouped.set(key,{routeIndex:dep[0],dirIndex:dep[1],time});
   });
   return [...grouped.values()];
 }
@@ -318,7 +322,7 @@ function renderBus(){
   if(mode==='stop'){
     const matches=busData.s.filter(s=>[s[0],s[1],s[2]||''].some(v=>busNorm(v)===q));
     const found=matches.length?matches:busData.s.filter(s=>[s[0],s[1],s[2]||''].some(v=>busNorm(v).includes(q))).slice(0,30);
-    found.forEach(stop=>busTimeForStop(stop,active).forEach(e=>rows.push({stop,e})));
+    found.forEach(stop=>busTimeForStop(stop,active,date).forEach(e=>rows.push({stop,e})));
     rows.sort((a,b)=>(busDepartureField()===3?a.e.time-b.e.time:b.e.time-a.e.time)||busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es'));
     document.getElementById('busResultsTitle').textContent=found.length===1?found[0][1]+' · '+found[0][0]:'Paradas coincidentes';
     document.getElementById('busCount').textContent=rows.length+' combinación(es) servicio/destino';
@@ -329,7 +333,7 @@ function renderBus(){
     const routeMatches=busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0])===q);
     const found=routeMatches.length?routeMatches:busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0]+' '+x.r[1]).includes(q)).slice(0,12);
     const indexes=new Set(found.map(x=>x.i));
-    busData.s.forEach(stop=>busTimeForStop(stop,active).forEach(e=>{if(indexes.has(e.routeIndex))rows.push({stop,e})}));
+    busData.s.forEach(stop=>busTimeForStop(stop,active,date).forEach(e=>{if(indexes.has(e.routeIndex))rows.push({stop,e})}));
     rows.sort((a,b)=>busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es')||busDirection(a.e.dirIndex).localeCompare(busDirection(b.e.dirIndex),'es')||(busDepartureField()===3?a.e.time-b.e.time:b.e.time-a.e.time));
     document.getElementById('busResultsTitle').textContent=found.length===1?'Servicio '+found[0].r[0]+' · '+found[0].r[1]:'Servicios coincidentes';
     document.getElementById('busCount').textContent=rows.length+' paradas con horario';

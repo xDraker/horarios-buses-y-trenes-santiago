@@ -204,7 +204,7 @@ function applyRedtsSearch(){
 function loadRedts(){return fetch('redts-data.json.gz.b64').then(r=>{if(!r.ok)throw Error('No se pudo cargar redts-data.json.gz.b64');return r.text()}).then(async b64=>{const bytes=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()})}
 function busDateKey(value){return value.replaceAll('-','');}
 function busDayLabel(v){return ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][(new Date(v+'T12:00:00').getDay()+6)%7];}
-function busFmtTime(sec){return String(Math.floor(sec/3600)).padStart(2,'0')+':'+String(Math.floor(sec%3600/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+function busFmtTime(sec){const day=Math.floor(sec/86400),within=((sec%86400)+86400)%86400;const h=Math.floor(within/3600),m=Math.floor(within%3600/60),s=within%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+(day?' (+'+day+' día'+(day===1?'':'s')+')':'');}
 function activeFrom(calendar,exceptions,dateValue){
   const key=busDateKey(dateValue),d=new Date(dateValue+'T12:00:00'),day=(d.getDay()+6)%7,active=new Set();
   Object.entries(calendar).forEach(([id,c])=>{if(key>=c.start&&key<=c.end&&c.days[day])active.add(id)});
@@ -212,7 +212,8 @@ function activeFrom(calendar,exceptions,dateValue){
   return active;
 }
 function busMode(){return document.getElementById('busSearchMode').value}
-function busSearchText(){return document.getElementById('busSearchInput').value.trim().toLocaleLowerCase('es')}
+function busSearchText(){return busNorm(document.getElementById('busSearchInput').value)}
+function busNorm(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'')}
 function busRoute(routeIndex){return busData.r[routeIndex]}
 function busDirection(dirIndex){return busData.d[dirIndex]||'Destino no informado'}
 function busService(serviceIndex){return busData.v[serviceIndex]}
@@ -237,18 +238,18 @@ function renderBus(){
   if(!q){target.innerHTML='<div class="empty-state">Ingresa un código de parada (por ejemplo, PA1) o un servicio (por ejemplo, 506) para consultar sus últimas salidas.</div>';document.getElementById('busCount').textContent='';return}
   const active=busActive(date),mode=busMode(),rows=[];
   if(mode==='stop'){
-    const matches=busData.s.filter(s=>[s[0],s[2]||''].some(v=>v.toLocaleLowerCase('es')===q));
-    const found=matches.length?matches:busData.s.filter(s=>[s[0],s[2]||''].some(v=>v.toLocaleLowerCase('es').includes(q))).slice(0,15);
+    const matches=busData.s.filter(s=>[s[0],s[1],s[2]||''].some(v=>busNorm(v)===q));
+    const found=matches.length?matches:busData.s.filter(s=>[s[0],s[1],s[2]||''].some(v=>busNorm(v).includes(q))).slice(0,30);
     found.forEach(stop=>busTimeForStop(stop,active).forEach(e=>rows.push({stop,e})));
     rows.sort((a,b)=>b.e.time-a.e.time||busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es'));
     document.getElementById('busResultsTitle').textContent=found.length===1?found[0][1]+' · '+found[0][0]:'Paradas coincidentes';
     document.getElementById('busCount').textContent=rows.length+' combinación(es) servicio/destino';
-    if(!found.length){target.innerHTML='<div class="empty-state">No se encontró una parada con ese código. Prueba con el identificador GTFS, por ejemplo PA1 o PB2.</div>';return}
+    if(!found.length){target.innerHTML='<div class="empty-state">No se encontró una parada con ese código o nombre. Prueba con PA1, PB2 o una parte del nombre, por ejemplo «Pque. Isidora».</div>';return}
     target.innerHTML='<div class="bus-table-wrap"><table class="bus-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Última salida</th><th>Código GTFS</th><th>Parada</th></tr></thead><tbody>'+rows.map(x=>busRow(x.stop,x.e)).join('')+'</tbody></table></div>';
     if(!rows.length)target.innerHTML='<div class="empty-state">No hay salidas programadas para esta parada en la fecha seleccionada.</div>';
   }else{
-    const routeMatches=busData.r.map((r,i)=>({r,i})).filter(x=>x.r[0].toLocaleLowerCase('es')===q);
-    const found=routeMatches.length?routeMatches:busData.r.map((r,i)=>({r,i})).filter(x=>(x.r[0]+' '+x.r[1]).toLocaleLowerCase('es').includes(q)).slice(0,12);
+    const routeMatches=busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0])===q);
+    const found=routeMatches.length?routeMatches:busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0]+' '+x.r[1]).includes(q)).slice(0,12);
     const indexes=new Set(found.map(x=>x.i));
     busData.s.forEach(stop=>busTimeForStop(stop,active).forEach(e=>{if(indexes.has(e.routeIndex))rows.push({stop,e})}));
     rows.sort((a,b)=>busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es')||busDirection(a.e.dirIndex).localeCompare(busDirection(b.e.dirIndex),'es')||b.e.time-a.e.time);

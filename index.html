@@ -4,37 +4,70 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#142b4a">
+<meta name="description" content="Consulta los últimos trenes del Metro de Santiago y Tren Nos según el archivo oficial de diciembre de 2024.">
 <title>Últimos trenes | Metro y TrenCentral</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="mark">M</span><div><strong>Últimos trenes</strong><small>Metro de Santiago · TrenCentral</small></div></div>
+  <a class="brand" href="#inicio" aria-label="Inicio">
+    <span class="mark">M</span><span><strong>Últimos trenes</strong><small>Metro de Santiago · Tren Nos</small></span>
+  </a>
   <span class="source">OFICIAL · DICIEMBRE 2024</span>
 </header>
-<main>
+<main id="inicio">
   <section class="intro">
     <p class="eyebrow">CONSULTA DE HORARIOS</p>
-    <h1>Listado de últimos trenes</h1>
-    <p class="sub">Consulta los horarios de cada línea y sus combinaciones.</p>
+    <h1>Últimos trenes de Santiago</h1>
+    <p class="sub">Planifica tu recorrido o consulta las tablas originales de horarios y combinaciones.</p>
   </section>
-  <section class="controls">
-    <label for="sheetSelect">Seleccionar hoja</label>
-    <div class="select-wrap">
-      <select id="sheetSelect" aria-label="Seleccionar hoja"></select>
-      <span aria-hidden="true">⌄</span>
+  <nav class="mode-switch" aria-label="Modo de consulta">
+    <button type="button" class="mode-button active" data-mode="planner" aria-pressed="true">Planificador</button>
+    <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false">Tablas Excel</button>
+  </nav>
+  <section id="plannerPanel" class="planner-panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">PLANIFICADOR DE RECORRIDOS</p><h2>¿Cómo llego en el último tren?</h2></div>
+      <span class="source-chip">Datos: dic. 2024</span>
     </div>
-    <div class="tools">
-      <input id="searchInput" type="search" placeholder="Buscar estación o texto en esta hoja…" aria-label="Buscar en la hoja">
-      <button id="clearSearch" type="button" title="Limpiar búsqueda">Limpiar</button>
+    <div class="planner-form">
+      <div class="field">
+        <label for="originInput">Estación de origen</label>
+        <input id="originInput" list="stationOptions" autocomplete="off" placeholder="Ej. Los Dominicos">
+      </div>
+      <button id="swapStations" class="swap-button" type="button" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino">⇅</button>
+      <div class="field">
+        <label for="destinationInput">Estación de destino</label>
+        <input id="destinationInput" list="stationOptions" autocomplete="off" placeholder="Ej. Plaza de Maipú">
+      </div>
+      <datalist id="stationOptions"></datalist>
+      <button id="searchRoute" class="primary-button" type="button">Buscar recorrido</button>
     </div>
+    <p class="planner-hint">Selecciona estaciones del listado. El planificador revisa los tramos y las horas registradas en las combinaciones del Excel.</p>
+    <div id="plannerResults" class="planner-results" aria-live="polite">
+      <div class="empty-state"><span class="empty-icon">↗</span><strong>Tu recorrido aparecerá aquí</strong><span>Elige origen y destino para consultar las alternativas.</span></div>
+    </div>
+    <aside class="method-note">
+      <strong>Importante sobre el cálculo</strong>
+      <p>La compatibilidad de una combinación se estima comparando la hora del último tren en la estación de transbordo. El Excel no especifica tiempos de caminata entre andenes; por eso, una conexión compatible por horario no garantiza que el transbordo pueda realizarse en la práctica. Los datos corresponden a diciembre de 2024 y no representan horarios vigentes confirmados.</p>
+    </aside>
   </section>
-  <section class="sheet-head">
-    <div><span class="sheet-label">HOJA SELECCIONADA</span><h2 id="sheetTitle">Cargando…</h2></div>
-    <span id="resultCount" class="count"></span>
+  <section id="sheetsPanel" class="sheets-panel" hidden>
+    <div class="controls">
+      <label for="sheetSelect">Seleccionar hoja</label>
+      <div class="select-wrap"><select id="sheetSelect" aria-label="Seleccionar hoja"></select><span aria-hidden="true">⌄</span></div>
+      <div class="tools">
+        <input id="searchInput" type="search" placeholder="Buscar estación o texto en esta hoja…" aria-label="Buscar en la hoja">
+        <button id="clearSearch" type="button" title="Limpiar búsqueda">Limpiar</button>
+      </div>
+    </div>
+    <section class="sheet-head">
+      <div><span class="sheet-label">HOJA SELECCIONADA</span><h2 id="sheetTitle">Cargando…</h2></div>
+      <span id="resultCount" class="count"></span>
+    </section>
+    <div id="tableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando horarios…</div></div>
   </section>
-  <div id="tableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando horarios…</div></div>
-  <p class="footnote">Información reproducida desde el archivo Excel adjunto. Los horarios corresponden a la versión oficial indicada en el documento.</p>
+  <p class="footnote">Fuente: “Listado Horario de Últimos Trenes Metro y TrenCentral - Oficial Dic 2024”. Se conservan las hojas originales para consulta.</p>
 </main>
 <footer>Consulta informativa · Datos de origen: diciembre de 2024</footer>
 <script src="app.js"></script>

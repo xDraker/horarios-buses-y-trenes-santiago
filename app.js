@@ -330,7 +330,7 @@ function renderBus(){
     });
   });
   const first=busDepartureField()===3;
-  rows.sort((a,b)=>(first?a.e.time-b.e.time:b.e.time-a.e.time)||busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es'));
+  rows.sort((a,b)=>a.e.time-b.e.time||busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es'));
   const limit=500,shown=rows.slice(0,limit);
   document.getElementById('busResultsTitle').textContent=q?(mode==='stop'?'Resultados por paradero':'Resultados por servicio'):'Todas las salidas de buses';
   document.getElementById('busCount').textContent=q?rows.length+' resultados':rows.length+' resultados · mostrando '+shown.length+' primeros';

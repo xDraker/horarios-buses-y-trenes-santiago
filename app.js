@@ -202,17 +202,18 @@ function configureRedtsColumns(sheet){
   redtsHiddenColumns=new Set();
   redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()};
   const maxColumns=Math.max(0,...sheet.rows.map(row=>row.length));
-  const dayStarts=[];
+  let dayHeaderRow=[];
   sheet.rows.slice(0,12).forEach(row=>{
+    const starts=[];
     row.forEach((cell,index)=>{
       const day=redtsDayKey(cell.v);
-      if(day)dayStarts.push({day,index});
+      if(day)starts.push({day,index});
     });
+    if(starts.length>dayHeaderRow.length)dayHeaderRow=starts;
   });
-  const uniqueStarts=[...new Map(dayStarts.map(item=>[item.day+'|'+item.index,item])).values()]
-    .sort((a,b)=>a.index-b.index);
-  uniqueStarts.forEach((item,pos)=>{
-    const next=uniqueStarts.slice(pos+1).find(next=>next.index>item.index);
+  dayHeaderRow.sort((a,b)=>a.index-b.index);
+  dayHeaderRow.forEach((item,pos)=>{
+    const next=dayHeaderRow[pos+1];
     const end=next?next.index:maxColumns;
     for(let col=item.index;col<end;col++)redtsDayColumns[item.day].add(col);
   });

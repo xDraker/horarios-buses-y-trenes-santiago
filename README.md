@@ -1,16 +1,16 @@
 # Últimos trenes Metro y TrenCentral
 
-Sitio estático preparado para GitHub Pages. Reproduce las 15 hojas del Excel original mediante un menú desplegable y permite buscar texto/estaciones dentro de la hoja seleccionada.
+Aplicación estática para GitHub Pages basada en el Excel oficial de diciembre de 2024.
 
-## Publicar en GitHub Pages
-1. Crea un repositorio en GitHub.
-2. Sube `index.html`, `styles.css`, `app.js` y `data.json` a la raíz del repositorio.
-3. En **Settings → Pages**, selecciona **Deploy from a branch**.
-4. Selecciona la rama `main` y la carpeta `/ (root)`, y guarda.
-5. Espera la publicación y abre la URL que entrega GitHub Pages.
+## Funcionalidades
+- **Planificador:** busca recorridos entre estaciones, encuentra alternativas sobre las líneas y transbordos identificados en las hojas de combinaciones, y compara las horas registradas para cada conexión.
+- **Tablas Excel:** mantiene disponibles las 15 hojas originales en formato tabular, con menú desplegable y búsqueda de texto.
 
-## Datos
-Los valores se exportaron desde el archivo Excel adjunto usando los valores calculados almacenados en el libro. No se actualizaron horarios. Fuente indicada en el documento: Oficial Dic 2024.
+## Publicación
+1. En GitHub, abre **Settings → Pages**.
+2. Selecciona **Deploy from a branch**.
+3. Selecciona la rama que quieras publicar y la carpeta **/(root)**.
+4. Guarda y espera la URL de Pages.
 
-## Nota
-Esta primera versión conserva la distribución tabular y estilos de celdas detectables (colores, negritas, cursivas, alineación y anchos aproximados). No ejecuta fórmulas de Excel en el navegador: muestra sus valores calculados guardados en el archivo.
+## Alcance y precisión
+Los datos provienen del archivo “Listado Horario de Últimos Trenes Metro y TrenCentral - Oficial Dic 2024”. No se actualizan automáticamente. El planificador compara las horas del último tren en cada estación de combinación; el Excel no proporciona tiempos de caminata entre andenes ni frecuencias de servicios anteriores. Por ello, una conexión marcada como compatible es una compatibilidad horaria teórica, no una garantía de transbordo realizable ni de horario vigente.

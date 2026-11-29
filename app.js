@@ -185,7 +185,7 @@ let redtsSearchColumns=[],redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0,red
 function redtsNorm(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'');}
 function redtsDayKey(value){
   const label=redtsNorm(value);
-  if(label.includes('laboral')||label.includes('dln'))return 'laboral';
+  if(label.includes('laboral')||label.includes('laborable')||label.includes('dln')||label.includes('habil')||label.includes('lunesaviernes'))return 'laboral';
   if(label.includes('sabado'))return 'sabado';
   if(label.includes('domingo'))return 'domingo';
   return null;
@@ -203,20 +203,29 @@ function configureRedtsColumns(sheet){
   redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()};
   const maxColumns=Math.max(0,...sheet.rows.map(row=>row.length));
   let dayHeaderRow=[];
-  sheet.rows.slice(0,12).forEach(row=>{
+  let bestDayHeaderScore=0;
+  // Los encabezados de día no siempre están dentro de las primeras filas:
+  // recorrer toda la hoja y elegir la fila con más etiquetas reconocibles.
+  sheet.rows.forEach(row=>{
     const starts=[];
     row.forEach((cell,index)=>{
       const day=redtsDayKey(cell.v);
       if(day)starts.push({day,index});
     });
-    if(starts.length>dayHeaderRow.length)dayHeaderRow=starts;
+    if(starts.length>bestDayHeaderScore){
+      bestDayHeaderScore=starts.length;
+      dayHeaderRow=starts;
+    }
   });
   dayHeaderRow.sort((a,b)=>a.index-b.index);
-  dayHeaderRow.forEach((item,pos)=>{
-    const next=dayHeaderRow[pos+1];
-    const end=next?next.index:maxColumns;
-    for(let col=item.index;col<end;col++)redtsDayColumns[item.day].add(col);
-  });
+  // Solo aplicar el recorte cuando se identifican al menos dos bloques.
+  if(dayHeaderRow.length>=2){
+    dayHeaderRow.forEach((item,pos)=>{
+      const next=dayHeaderRow[pos+1];
+      const end=next?next.index:maxColumns;
+      for(let col=item.index;col<end;col++)redtsDayColumns[item.day].add(col);
+    });
+  }
   const headers=sheet.rows[headerIndex]||[];
   headers.forEach((cell,index)=>{
     const label=redtsNorm(cell.v);

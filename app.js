@@ -288,6 +288,7 @@ function activeFrom(calendar,exceptions,dateValue){
   return active;
 }
 function busSearchText(){return busNorm(document.getElementById('busSearchInput').value)}
+function busSearchMode(){return document.getElementById('busSearchMode').value}
 function busNorm(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'')}
 function busRoute(routeIndex){return busData.r[routeIndex]}
 function busDirection(dirIndex){return busData.d[dirIndex]||'Destino no informado'}
@@ -313,30 +314,27 @@ function busRow(stop,entry){
   return '<tr><td><strong>'+esc(route[0])+'</strong><small>'+esc(route[1])+'</small></td><td>'+esc(busDirection(entry.dirIndex))+'</td><td><strong class="bus-time">'+busFmtTime(entry.time)+'</strong><small>'+label+' estimada</small></td><td>'+esc(stop[0])+'</td><td>'+esc(stop[1])+'</td></tr>';
 }
 function renderBus(){
-  const target=document.getElementById('busResults'),date=document.getElementById('busDate').value,q=busSearchText();
+  const target=document.getElementById('busResults'),date=document.getElementById('busDate').value,q=busSearchText(),mode=busSearchMode();
   if(!date)return;
   if(!busData){target.innerHTML='<div class="empty-state">Los datos de buses aún no están disponibles.</div>';return}
-  const active=busActive(date),rows=[],stopMatches=[],routeMatches=[];
-  const routes=busData.r.map((r,i)=>({r,i}));
-  if(q){
-    busData.s.forEach(stop=>{
-      if([stop[0],stop[1],stop[2]||''].some(v=>busNorm(v).includes(q)))stopMatches.push(stop);
-    });
-    routes.forEach(x=>{if(busNorm(x.r[0]+' '+x.r[1]).includes(q))routeMatches.push(x)});
+  const active=busActive(date),rows=[],stopMatches=[];
+  const routeMatches=busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0]+' '+x.r[1]).includes(q));
+  if(q&&mode==='stop'){
+    busData.s.forEach(stop=>{if([stop[0],stop[1],stop[2]||''].some(v=>busNorm(v).includes(q)))stopMatches.push(stop)});
   }
-  const routeIndexes=q?new Set(routeMatches.map(x=>x.i)):null;
+  const routeIndexes=q&&mode==='service'?new Set(routeMatches.map(x=>x.i)):null;
   busData.s.forEach(stop=>{
-    const stopMatch=!q||stopMatches.includes(stop);
+    const stopMatch=!q||(mode==='stop'&&stopMatches.includes(stop));
     busTimeForStop(stop,active,date).forEach(e=>{
-      if(!q||(stopMatch||routeIndexes.has(e.routeIndex)))rows.push({stop,e});
+      if(!q||(mode==='stop'?stopMatch:routeIndexes.has(e.routeIndex)))rows.push({stop,e});
     });
   });
   const first=busDepartureField()===3;
   rows.sort((a,b)=>(first?a.e.time-b.e.time:b.e.time-a.e.time)||busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es'));
   const limit=500,shown=rows.slice(0,limit);
-  document.getElementById('busResultsTitle').textContent=q?'Resultados de búsqueda':'Todas las salidas de buses';
+  document.getElementById('busResultsTitle').textContent=q?(mode==='stop'?'Resultados por paradero':'Resultados por servicio'):'Todas las salidas de buses';
   document.getElementById('busCount').textContent=q?rows.length+' resultados':rows.length+' resultados · mostrando '+shown.length+' primeros';
-  const empty=q?'No encontramos coincidencias. Prueba con un servicio (506), código (PA1) o parte del nombre de una parada.':'No hay salidas programadas para la fecha seleccionada.';
+  const empty=q?'No encontramos coincidencias. Prueba con '+(mode==='stop'?'un código (PA1) o parte del nombre del paradero.':'un número o nombre de servicio (506).'):'No hay salidas programadas para la fecha seleccionada.';
   if(!shown.length){target.innerHTML='<div class="empty-state">'+empty+'</div>';return}
   target.innerHTML='<div class="bus-table-wrap"><table class="bus-table"><thead><tr><th>Servicio</th><th>Destino</th><th>'+busDepartureLabel()+'</th><th>Código GTFS</th><th>Parada</th></tr></thead><tbody>'+shown.map(x=>busRow(x.stop,x.e)).join('')+'</tbody></table></div>'+(rows.length>limit?'<p class="footnote">Se muestran los primeros '+limit+' resultados ordenados por hora. Escribe un servicio o paradero para acotar la búsqueda.</p>':'');
   document.getElementById('busCalendarNote').textContent='Calendarios GTFS aplicados para '+busDayLabel(date)+' '+date.split('-').reverse().join('-')+'. Primeras salidas: Hora Inicio Servicio RED-TS ajustada a la frecuencia GTFS; últimas salidas: estimación GTFS. No son horas exactas de paso.';
@@ -375,7 +373,7 @@ $('searchRoute').addEventListener('click',runPlanner);
 $('showLastTrains').addEventListener('click',renderLastTrains);
 $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')renderLastTrains();});
 $('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())renderLastTrains();});
-$('busSearchInput').addEventListener('input',renderBus);$('busDepartureMode').addEventListener('change',()=>{const first=busDepartureField()===3;document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
+$('busSearchInput').addEventListener('input',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=busDepartureField()===3;document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));

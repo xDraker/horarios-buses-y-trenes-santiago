@@ -345,11 +345,13 @@ function renderBus(){
   const routeMatches=busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0]+' '+x.r[1]).includes(q));
   const destinationField=document.getElementById('busDestinationField'),destinationSelect=document.getElementById('busDestinationSelect');
   let selectedDestination=destinationSelect.value;
-  const oneService=mode==='service'&&q&&routeMatches.length===1?routeMatches[0]:null;
+  // Un mismo número comercial puede estar repartido en varios route_id del GTFS.
+  // Agrupar todos los route_id coincidentes permite ofrecer sus sentidos en un solo selector.
+  const matchedRouteIndexes=new Set(routeMatches.map(x=>x.i));
   let destinations=[];
-  if(oneService&&!busNorm(oneService.r[0]+' '+oneService.r[1]).includes('circunvalar')){
+  if(mode==='service'&&q&&routeMatches.length&&!routeMatches.some(x=>busNorm(x.r[0]+' '+x.r[1]).includes('circunvalar'))){
     const ids=new Set();
-    busData.s.forEach(stop=>stop[5].forEach(dep=>{if(dep[0]===oneService.i&&active.has(busService(dep[2])))ids.add(dep[1]);}));
+    busData.s.forEach(stop=>stop[5].forEach(dep=>{if(matchedRouteIndexes.has(dep[0])&&active.has(busService(dep[2])))ids.add(dep[1]);}));
     destinations=[...ids].map(id=>({id,name:busDirection(id)})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
   }
   if(destinations.length>1){
@@ -367,7 +369,7 @@ function renderBus(){
   if(q&&mode==='stop'){
     busData.s.forEach(stop=>{if([stop[0],stop[1],stop[2]||''].some(v=>busNorm(v).includes(q)))stopMatches.push(stop)});
   }
-  const routeIndexes=q&&mode==='service'?new Set(routeMatches.map(x=>x.i)):null;
+  const routeIndexes=q&&mode==='service'?matchedRouteIndexes:null;
   busData.s.forEach(stop=>{
     const stopMatch=!q||(mode==='stop'&&stopMatches.includes(stop));
     busTimeForStop(stop,active,date).forEach(e=>{

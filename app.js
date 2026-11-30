@@ -312,11 +312,15 @@ function busRoute(routeIndex){return busData.r[routeIndex]}
 function busDirection(dirIndex){return busData.d[dirIndex]||'Destino no informado'}
 function busService(serviceIndex){return busData.v[serviceIndex]}
 function busActive(date){return activeFrom(busData.c,busData.e,date)}
-function busDepartureField(){return document.getElementById('busDepartureMode').value==='first'?3:4}
+function busDepartureField(dateValue){
+  const dayType=busDayTypeIndex(dateValue);
+  if(document.getElementById('busDepartureMode').value==='first')return [3,5,6][dayType];
+  return [4,7,8][dayType];
+}
 function busDepartureLabel(){return document.getElementById('busDepartureMode').value==='first'?'Primera salida':'Última salida'}
 function busDayTypeIndex(dateValue){const day=new Date(dateValue+'T12:00:00').getDay();return day===6?1:day===0?2:0;}
 function busTimeForStop(stop,active,dateValue){
-  const grouped=new Map(),field=busDepartureField(),dayType=busDayTypeIndex(dateValue);
+  const grouped=new Map(),field=busDepartureField(dateValue);
   stop[5].forEach(dep=>{
     if(!active.has(busService(dep[2])))return;
     let time=field===3?dep[dayType===0?3:dayType===1?5:6]:dep[4];
@@ -368,7 +372,7 @@ function renderBus(){
       if(!q||(mode==='stop'?stopMatch:routeIndexes.has(e.routeIndex))){if(!selectedDestination||String(e.dirIndex)===selectedDestination)rows.push({stop,e});}
     });
   });
-  const first=busDepartureField()===3;
+  const first=document.getElementById('busDepartureMode').value==='first';
   rows.sort((a,b)=>a.e.time-b.e.time||busRoute(a.e.routeIndex)[0].localeCompare(busRoute(b.e.routeIndex)[0],'es'));
   const limit=500,shown=rows.slice(0,limit);
   document.getElementById('busResultsTitle').textContent=q?(mode==='stop'?'Resultados por paradero':'Resultados por servicio'):'Todas las salidas de buses';
@@ -376,7 +380,7 @@ function renderBus(){
   const empty=q?'No encontramos coincidencias. Prueba con '+(mode==='stop'?'un código (PA1) o parte del nombre del paradero.':'un número o nombre de servicio (506).'):'No hay salidas programadas para la fecha seleccionada.';
   if(!shown.length){target.innerHTML='<div class="empty-state">'+empty+'</div>';return}
   target.innerHTML='<div class="bus-table-wrap"><table class="bus-table"><thead><tr><th>Servicio</th><th>Destino</th><th>'+busDepartureLabel()+'</th><th>Código GTFS</th><th>Parada</th></tr></thead><tbody>'+shown.map(x=>busRow(x.stop,x.e)).join('')+'</tbody></table></div>'+(rows.length>limit?'<p class="footnote">Se muestran los primeros '+limit+' resultados ordenados por hora. Escribe un servicio o paradero para acotar la búsqueda.</p>':'');
-  document.getElementById('busCalendarNote').textContent='Calendarios GTFS aplicados para '+busDayLabel(date)+' '+date.split('-').reverse().join('-')+'. Primeras salidas: Hora Inicio Servicio RED-TS ajustada a la frecuencia GTFS; últimas salidas: estimación GTFS. No son horas exactas de paso.';
+  document.getElementById('busCalendarNote').textContent='Calendario aplicado: '+busDayLabel(date)+' '+date.split('-').reverse().join('-')+'. RED-TS (Anexo 1, basado en itinerarios del Anexo 8) define la primera y última salida desde el primer paradero de cada sentido. Los horarios de los paraderos siguientes se calculan sumando los tiempos de recorrido del GTFS; las frecuencias intermedias siguen siendo estimadas.';
 }
 const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('No se pudo cargar bus-data.json.gz');return r.arrayBuffer()}).then(async bytes=>{const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()});
 function setMode(mode){

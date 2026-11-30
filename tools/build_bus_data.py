@@ -38,23 +38,52 @@ def load_redts_rules():
     data = json.loads(payload.decode("utf-8"))
     sheet = data.get("sheets", [{}])[0]
     rows = sheet.get("rows", [])
-    header = [norm_code(cell.get("v", "")) for cell in (rows[1] if len(rows) > 1 else [])]
-    required = ("codigousuarioservicio", "sentido", "tipodia", "horainicioservicio", "horaterminoservicio")
-    if not all(any(name in value for value in header) for name in required):
-        raise ValueError("No se reconocieron las columnas del Excel RED-TS.")
+
+    def cell_value(cell):
+        if isinstance(cell, dict):
+            return cell.get("v", cell.get("value"))
+        return cell
+
+    # No asumir que el encabezado siempre está en la segunda fila:
+    # algunas exportaciones agregan títulos o filas vacías antes de la tabla.
+    required = ("codigousuarioservicio", "sentido", "tipodia",
+                "horainicioservicio", "horaterminoservicio")
+    header_index, column_index = None, {}
+    for row_index, row in enumerate(rows[:20]):
+        header = [norm_code(cell_value(cell)) for cell in row]
+        found = {}
+        for name in required:
+            matches = [i for i, value in enumerate(header) if name in value]
+            if matches:
+                found[name] = matches[0]
+        if len(found) == len(required):
+            header_index, column_index = row_index, found
+            break
+    if header_index is None:
+        previews = [[norm_code(cell_value(cell)) for cell in row]
+                    for row in rows[:5]]
+        raise ValueError(
+            "No se reconocieron las columnas del Excel RED-TS. "
+            f"Primeras filas detectadas: {previews}"
+        )
+
     starts, ends = {}, {}
-    for row in rows[2:]:
-        values = [cell.get("v") for cell in row]
-        if len(values) < 7:
+    for row in rows[header_index + 1:]:
+        values = [cell_value(cell) for cell in row]
+        max_index = max(column_index.values())
+        if len(values) <= max_index:
             continue
-        route_code, sense, day = str(values[1] or "").strip(), norm_code(values[2]), norm_code(values[3])
+        route_code = str(values[column_index["codigousuarioservicio"]] or "").strip()
+        sense = norm_code(values[column_index["sentido"]])
+        day = norm_code(values[column_index["tipodia"]])
         direction = {"ida": 0, "ret": 1, "retorno": 1}.get(sense)
         day_type = {"laboral": "laboral", "sabado": "sabado", "domingo": "domingo"}.get(day)
         if direction is None or day_type is None or not route_code:
             continue
         key = f"{norm_code(route_code)}|{direction}|{day_type}"
         try:
-            start_value, end_value = seconds(str(values[5])), seconds(str(values[6]))
+            start_value = seconds(str(values[column_index["horainicioservicio"]]))
+            end_value = seconds(str(values[column_index["horaterminoservicio"]]))
         except (TypeError, ValueError):
             continue
         starts[key] = min(starts.get(key, start_value), start_value)

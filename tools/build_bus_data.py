@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Genera el índice compacto de salidas de buses desde el GTFS DTPM y RED-TS."""
-import base64, csv, gzip, json, os, sys, zipfile
+import base64, csv, gzip, json, os, sys, zipfile, unicodedata
 from collections import defaultdict
 
 DAY_TYPES = ("laboral", "sabado", "domingo")
@@ -10,11 +10,21 @@ def read(archive, name):
         return list(csv.DictReader((line.decode("utf-8-sig") for line in f)))
 
 def seconds(value):
-    h, m, s = (int(part) for part in value.split(":"))
+    """Convierte HH:MM o HH:MM:SS (incluidas horas mayores que 24) a segundos."""
+    parts = str(value or "").strip().split(":")
+    if len(parts) == 2:
+        h, m = (int(part) for part in parts)
+        s = 0
+    elif len(parts) == 3:
+        h, m, s = (int(part) for part in parts)
+    else:
+        raise ValueError(f"Hora no válida: {value!r}")
     return h * 3600 + m * 60 + s
 
 def norm_code(value):
-    return "".join(ch for ch in str(value or "").strip().lower() if ch.isalnum())
+    text = unicodedata.normalize("NFKD", str(value or "").strip().lower())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return "".join(ch for ch in text if ch.isalnum())
 
 def load_redts_rules():
     """Lee Anexo 1 RED-TS; sus horas de inicio/término provienen de itinerarios del Anexo 8."""

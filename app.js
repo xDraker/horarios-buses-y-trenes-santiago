@@ -351,7 +351,9 @@ function renderBus(){
   let destinations=[];
   if(mode==='service'&&q&&routeMatches.length&&!routeMatches.some(x=>busNorm(x.r[0]+' '+x.r[1]).includes('circunvalar'))){
     const ids=new Set();
-    busData.s.forEach(stop=>stop[5].forEach(dep=>{if(matchedRouteIndexes.has(dep[0])&&active.has(busService(dep[2])))ids.add(dep[1]);}));
+    // El selector representa los sentidos del servicio, no solo los que operan
+    // en el día elegido. Así no desaparece por calendarios o variantes de servicio.
+    busData.s.forEach(stop=>stop[5].forEach(dep=>{if(matchedRouteIndexes.has(dep[0]))ids.add(dep[1]);}));
     destinations=[...ids].map(id=>({id,name:busDirection(id)})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
   }
   if(destinations.length>1){

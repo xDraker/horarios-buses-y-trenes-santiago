@@ -90,51 +90,41 @@ def main(source, destination):
         if row["trip_id"] in bus_trips:
             windows[row["trip_id"]].append(row)
 
-    first_by_day = {}
+    first_window = {}
     latest_window = {}
     for trip_id, trip in bus_trips.items():
         sequence = sequences.get(trip_id, [])
         if not sequence:
             continue
         base_departure = sequence[0][2]
-        route_code = route_by_id[trip["route_id"]]["route_short_name"]
-        raw_direction = trip.get("direction_id", "")
-        direction_id = int(raw_direction) if raw_direction in ("0", "1") else -1
         for window in windows.get(trip_id, []):
             headway = int(window["headway_secs"] or 0)
             if headway <= 0:
                 continue
             start_time, end_time = seconds(window["start_time"]), seconds(window["end_time"])
             final_start = start_time + ((end_time - 1 - start_time) // headway) * headway
-            rule_prefix = f"{norm_code(route_code)}|{direction_id}|"
-            for day_index, day in enumerate(DAY_TYPES):
-                rule_key = rule_prefix + day
-                redts_start = redts_starts.get(rule_key)
-                # La hora RED-TS es la salida exacta desde el primer paradero:
-                # no se redondea al headway GTFS.
-                if redts_start is not None:
-                    if not (start_time <= int(redts_start) < end_time):
-                        continue
-                    origin_first = int(redts_start)
-                else:
-                    origin_first = start_time
-                for _, stop_id, departure in sequence:
-                    key = (stop_id, route_index[trip["route_id"]], direction_index[trip["trip_headsign"]], service_index[trip["service_id"]])
-                    if key not in first_by_day:
-                        first_by_day[key] = [None, None, None]
-                    first_time = origin_first + departure - base_departure
-                    old = first_by_day[key][day_index]
-                    if old is None or first_time < old:
-                        first_by_day[key][day_index] = first_time
-
-            # Conserva el patrón GTFS de la última ventana para trasladar su
-            # tiempo de recorrido desde el primer paradero a cada parada.
-            origin_last = final_start
             for _, stop_id, departure in sequence:
                 key = (stop_id, route_index[trip["route_id"]], direction_index[trip["trip_headsign"]], service_index[trip["service_id"]])
-                candidate = (final_start, departure - base_departure)
-                if key not in latest_window or candidate[0] > latest_window[key][0]:
-                    latest_window[key] = candidate
+                first_candidate = (start_time, departure - base_departure)
+                if key not in first_window or first_candidate[0] < first_window[key][0]:
+                    first_window[key] = first_candidate
+                # Conserva el patrón GTFS de la última ventana para trasladar
+                # el tiempo de recorrido desde el primer paradero.
+                last_candidate = (final_start, departure - base_departure)
+                if key not in latest_window or last_candidate[0] > latest_window[key][0]:
+                    latest_window[key] = last_candidate
+
+    first_by_day = {}
+    for key, (gtfs_origin_first, stop_offset) in first_window.items():
+        route_i, direction_i, service_i = key[1], key[2], key[3]
+        route_code = bus_routes[route_i]["route_short_name"]
+        direction_id = direction_ids.get((route_i, direction_i, service_i), -1)
+        values = [None, None, None]
+        for day_index, day in enumerate(DAY_TYPES):
+            rule_key = f"{norm_code(route_code)}|{direction_id}|{day}"
+            origin_first = redts_starts.get(rule_key, gtfs_origin_first)
+            values[day_index] = int(origin_first) + stop_offset
+        first_by_day[key] = values
 
     last_by_day = {}
     for key, (gtfs_origin_last, stop_offset) in latest_window.items():

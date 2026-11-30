@@ -280,7 +280,7 @@ function renderRedts(){
     if(st.valign)css.push('vertical-align:'+st.valign);
     const letter=colLetter(ci+1),w=sheet.widths&&sheet.widths[letter];if(w)css.push('min-width:'+Math.max(45,Math.round(w*7))+'px');
     const classes=[st.bold?'bold':'',st.italic?'italic':'',st.wrap?'wrap':''].filter(Boolean).join(' ');
-    html+='<td data-col="'+ci+'" class="'+classes+'" style="'+css.join(';')+'">'+esc(cell.v)+'</td>';
+    html+='<td data-col="'+ci+'" class="'+classes+'" style="'+css.join(';')+'">'+esc(typeof cell.v==='string'&&/^\d{1,2}:\d{2}:\d{2}$/.test(cell.v.trim())?cell.v.trim().replace(/^(\d{1,2}:\d{2}):\d{2}$/,'$1'):cell.v)+'</td>';
   });html+='</tr>'});html+='</tbody></table>';target.innerHTML=html;applyRedtsSearch();
 }
 function applyRedtsSearch(){

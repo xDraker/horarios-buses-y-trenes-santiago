@@ -72,6 +72,11 @@ def main(source, destination):
     direction_index = {value: i for i, value in enumerate(directions)}
     services = sorted({c["service_id"] for c in calendar})
     service_index = {value: i for i, value in enumerate(services)}
+    direction_ids = {}
+    for trip in bus_trips.values():
+        raw = trip.get("direction_id", "")
+        direction_ids[(route_index[trip["route_id"]], direction_index[trip["trip_headsign"]],
+                       service_index[trip["service_id"]])] = int(raw) if raw in ("0", "1") else -1
 
     sequences = defaultdict(list)
     for row in stop_times:
@@ -133,13 +138,9 @@ def main(source, destination):
 
     last_by_day = {}
     for key, (gtfs_origin_last, stop_offset) in latest_window.items():
-        route_i, direction_i = key[1], key[2]
+        route_i, direction_i, service_i = key[1], key[2], key[3]
         route_code = bus_routes[route_i]["route_short_name"]
-        # direction_id se obtiene desde los viajes asociados al servicio y destino.
-        matching_trip = next((t for t in bus_trips.values()
-                              if route_index[t["route_id"]] == route_i
-                              and direction_index[t["trip_headsign"]] == direction_i), None)
-        direction_id = int(matching_trip["direction_id"]) if matching_trip and matching_trip.get("direction_id") in ("0", "1") else -1
+        direction_id = direction_ids.get((route_i, direction_i, service_i), -1)
         values = [None, None, None]
         for day_index, day in enumerate(DAY_TYPES):
             rule_key = f"{norm_code(route_code)}|{direction_id}|{day}"

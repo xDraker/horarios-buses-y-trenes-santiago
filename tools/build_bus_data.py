@@ -16,31 +16,44 @@ def seconds(value):
 def norm_code(value):
     return "".join(ch for ch in str(value or "").strip().lower() if ch.isalnum())
 
-def load_redts_starts():
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                        "redts-first-departures.json.gz.b64")
+def load_redts_rules():
+    """Lee Anexo 1 RED-TS; sus horas de inicio/término provienen de itinerarios del Anexo 8."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(root, "redts-data.json.gz.b64")
     if not os.path.exists(path):
-        print("Aviso: no se encontró el mapeo RED-TS; se usan primeras salidas GTFS.")
-        return {}
+        print("Aviso: no se encontró RED-TS; se usan límites de frecuencia GTFS.")
+        return {}, {}
     with open(path, "rt", encoding="ascii") as source:
         payload = gzip.decompress(base64.b64decode(source.read().strip()))
     data = json.loads(payload.decode("utf-8"))
-    starts = data.get("starts", {})
-    print("RED-TS: cargadas", len(starts), "reglas de inicio de servicio.")
-    return starts
-
-def adjusted_first_start(route_code, direction_id, day_type, start, end, headway, redts_starts):
-    key = f"{norm_code(route_code)}|{direction_id}|{day_type}"
-    redts_start = redts_starts.get(key)
-    if redts_start is None:
-        return start
-    candidate = max(start, int(redts_start))
-    if candidate > start:
-        candidate = start + ((candidate - start + headway - 1) // headway) * headway
-    return None if candidate >= end else candidate
+    sheet = data.get("sheets", [{}])[0]
+    rows = sheet.get("rows", [])
+    header = [norm_code(cell.get("v", "")) for cell in (rows[1] if len(rows) > 1 else [])]
+    required = ("codigousuarioservicio", "sentido", "tipodia", "horainicioservicio", "horaterminoservicio")
+    if not all(any(name in value for value in header) for name in required):
+        raise ValueError("No se reconocieron las columnas del Excel RED-TS.")
+    starts, ends = {}, {}
+    for row in rows[2:]:
+        values = [cell.get("v") for cell in row]
+        if len(values) < 7:
+            continue
+        route_code, sense, day = str(values[1] or "").strip(), norm_code(values[2]), norm_code(values[3])
+        direction = {"ida": 0, "ret": 1, "retorno": 1}.get(sense)
+        day_type = {"laboral": "laboral", "sabado": "sabado", "domingo": "domingo"}.get(day)
+        if direction is None or day_type is None or not route_code:
+            continue
+        key = f"{norm_code(route_code)}|{direction}|{day_type}"
+        try:
+            start_value, end_value = seconds(str(values[5])), seconds(str(values[6]))
+        except (TypeError, ValueError):
+            continue
+        starts[key] = min(starts.get(key, start_value), start_value)
+        ends[key] = max(ends.get(key, end_value), end_value)
+    print("RED-TS: cargados", len(starts), "límites de operación por servicio, sentido y día.")
+    return starts, ends
 
 def main(source, destination):
-    redts_starts = load_redts_starts()
+    redts_starts, redts_ends = load_redts_rules()
     with zipfile.ZipFile(source) as archive:
         routes = read(archive, "routes.txt")
         trips = read(archive, "trips.txt")
@@ -59,6 +72,11 @@ def main(source, destination):
     direction_index = {value: i for i, value in enumerate(directions)}
     services = sorted({c["service_id"] for c in calendar})
     service_index = {value: i for i, value in enumerate(services)}
+    direction_ids = {}
+    for trip in bus_trips.values():
+        raw = trip.get("direction_id", "")
+        direction_ids[(route_index[trip["route_id"]], direction_index[trip["trip_headsign"]],
+                       service_index[trip["service_id"]])] = int(raw) if raw in ("0", "1") else -1
 
     sequences = defaultdict(list)
     for row in stop_times:
@@ -72,50 +90,66 @@ def main(source, destination):
         if row["trip_id"] in bus_trips:
             windows[row["trip_id"]].append(row)
 
-    first_by_day = {}
-    latest = {}
+    first_window = {}
+    latest_window = {}
     for trip_id, trip in bus_trips.items():
         sequence = sequences.get(trip_id, [])
         if not sequence:
             continue
         base_departure = sequence[0][2]
-        route_code = route_by_id[trip["route_id"]]["route_short_name"]
-        raw_direction = trip.get("direction_id", "")
-        direction_id = int(raw_direction) if raw_direction in ("0", "1") else -1
         for window in windows.get(trip_id, []):
             headway = int(window["headway_secs"] or 0)
             if headway <= 0:
                 continue
-            start, end = seconds(window["start_time"]), seconds(window["end_time"])
-            final_start = start + ((end - 1 - start) // headway) * headway
-            last_shift = final_start - base_departure
-            first_starts = {
-                day: adjusted_first_start(route_code, direction_id, day, start, end, headway, redts_starts)
-                for day in DAY_TYPES
-            }
+            start_time, end_time = seconds(window["start_time"]), seconds(window["end_time"])
+            final_start = start_time + ((end_time - 1 - start_time) // headway) * headway
             for _, stop_id, departure in sequence:
                 key = (stop_id, route_index[trip["route_id"]], direction_index[trip["trip_headsign"]], service_index[trip["service_id"]])
-                if key not in first_by_day:
-                    first_by_day[key] = [None, None, None]
-                for day_index, day in enumerate(DAY_TYPES):
-                    first_start = first_starts[day]
-                    if first_start is None:
-                        continue
-                    first_time = departure + first_start - base_departure
-                    old = first_by_day[key][day_index]
-                    if old is None or first_time < old:
-                        first_by_day[key][day_index] = first_time
-                last_time = departure + last_shift
-                latest[key] = max(latest.get(key, last_time), last_time)
+                first_candidate = (start_time, departure - base_departure)
+                if key not in first_window or first_candidate[0] < first_window[key][0]:
+                    first_window[key] = first_candidate
+                # Conserva el patrón GTFS de la última ventana para trasladar
+                # el tiempo de recorrido desde el primer paradero.
+                last_candidate = (final_start, departure - base_departure)
+                if key not in latest_window or last_candidate[0] > latest_window[key][0]:
+                    latest_window[key] = last_candidate
+
+    first_by_day = {}
+    for key, (gtfs_origin_first, stop_offset) in first_window.items():
+        route_i, direction_i, service_i = key[1], key[2], key[3]
+        route_code = bus_routes[route_i]["route_short_name"]
+        direction_id = direction_ids.get((route_i, direction_i, service_i), -1)
+        values = [None, None, None]
+        for day_index, day in enumerate(DAY_TYPES):
+            rule_key = f"{norm_code(route_code)}|{direction_id}|{day}"
+            origin_first = redts_starts.get(rule_key, gtfs_origin_first)
+            values[day_index] = int(origin_first) + stop_offset
+        first_by_day[key] = values
+
+    last_by_day = {}
+    for key, (gtfs_origin_last, stop_offset) in latest_window.items():
+        route_i, direction_i, service_i = key[1], key[2], key[3]
+        route_code = bus_routes[route_i]["route_short_name"]
+        direction_id = direction_ids.get((route_i, direction_i, service_i), -1)
+        values = [None, None, None]
+        for day_index, day in enumerate(DAY_TYPES):
+            rule_key = f"{norm_code(route_code)}|{direction_id}|{day}"
+            origin_last = redts_ends.get(rule_key, gtfs_origin_last)
+            values[day_index] = int(origin_last) + stop_offset
+        last_by_day[key] = values
 
     by_stop = defaultdict(list)
-    for key, last_departure in latest.items():
+    all_keys = set(first_by_day) | set(last_by_day)
+    for key in all_keys:
         stop_id, route_i, direction_i, service_i = key
         first_times = first_by_day.get(key, [None, None, None])
-        # Índices: 3=Laboral, 4=última salida, 5=Sábado, 6=Domingo.
+        last_times = last_by_day.get(key, [None, None, None])
+        # Índices: 3=primera laboral, 4=última laboral,
+        # 5=primera sábado, 6=primera domingo, 7=última sábado, 8=última domingo.
         by_stop[stop_id].append([route_i, direction_i, service_i,
-                                 first_times[0], last_departure,
-                                 first_times[1], first_times[2]])
+                                 first_times[0], last_times[0],
+                                 first_times[1], first_times[2],
+                                 last_times[1], last_times[2]])
 
     stop_rows = []
     for stop in stops:
@@ -144,7 +178,7 @@ def main(source, destination):
             "feedEnd": info.get("feed_end_date", ""),
             "source": info.get("feed_version", "GTFS"),
             "frequencyApproximation": True,
-            "firstDepartureSource": "RED-TS Hora Inicio Servicio; frecuencias GTFS alineadas al headway"
+            "departureSource": "RED-TS (Anexo 1, basado en itinerarios del Anexo 8): inicio y término en el primer paradero; GTFS aporta tiempos entre paraderos"
         }
     }
     with gzip.open(destination, "wt", encoding="utf-8", compresslevel=9) as output:

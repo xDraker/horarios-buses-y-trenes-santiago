@@ -323,8 +323,10 @@ function busTimeForStop(stop,active,dateValue){
   const grouped=new Map(),field=busDepartureField(dateValue);
   stop[5].forEach(dep=>{
     if(!active.has(busService(dep[2])))return;
-    let time=field===3?dep[dayType===0?3:dayType===1?5:6]:dep[4];
-    if(field===3&&time===undefined)time=dep[3];
+    let time=dep[field];
+    // Compatibilidad con el formato anterior de datos mientras se regenera el GTFS.
+    if(time===undefined&&field===3)time=dep[3];
+    if(time===undefined&&field===4)time=dep[4];
     if(time===null||time===undefined)return;
     const key=dep[0]+'|'+dep[1],old=grouped.get(key);
     if(!old||(field===3?time<old.time:time>old.time))grouped.set(key,{routeIndex:dep[0],dirIndex:dep[1],time});
@@ -416,7 +418,7 @@ $('searchRoute').addEventListener('click',runPlanner);
 $('showLastTrains').addEventListener('click',renderLastTrains);
 $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')renderLastTrains();});
 $('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())renderLastTrains();});
-$('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';renderBus();});$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=busDepartureField()===3;document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
+$('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';renderBus();});$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=document.getElementById('busDepartureMode').value==='first';document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));

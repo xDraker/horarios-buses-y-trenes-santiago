@@ -320,7 +320,7 @@ function busDepartureField(dateValue){
 function busDepartureLabel(){return document.getElementById('busDepartureMode').value==='first'?'Primera salida':'Última salida'}
 function busDayTypeIndex(dateValue){const day=new Date(dateValue+'T12:00:00').getDay();return day===6?1:day===0?2:0;}
 function busTimeForStop(stop,active,dateValue){
-  const grouped=new Map(),field=busDepartureField(dateValue);
+  const grouped=new Map(),field=busDepartureField(dateValue),first=document.getElementById('busDepartureMode').value==='first';
   stop[5].forEach(dep=>{
     if(!active.has(busService(dep[2])))return;
     let time=dep[field];
@@ -329,7 +329,7 @@ function busTimeForStop(stop,active,dateValue){
     if(time===undefined&&field===4)time=dep[4];
     if(time===null||time===undefined)return;
     const key=dep[0]+'|'+dep[1],old=grouped.get(key);
-    if(!old||(field===3?time<old.time:time>old.time))grouped.set(key,{routeIndex:dep[0],dirIndex:dep[1],time});
+    if(!old||(first?time<old.time:time>old.time))grouped.set(key,{routeIndex:dep[0],dirIndex:dep[1],time});
   });
   return [...grouped.values()];
 }

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="transit-icon.svg" alt="Icono de Horarios de Buses y Trenes en Santiago" width="180">
+  <img src="icon-192.png" alt="Icono de Horarios de Buses y Trenes en Santiago" width="180">
 </p>
 
 <h1 align="center">Horarios de Buses y Trenes en Santiago</h1>

@@ -30,3 +30,5 @@
 .arrival-operational{font-size:11px;color:#52677d;background:#f4f7fa;padding:9px 11px;border-radius:7px;margin:10px 0}
 .arrivals-table{min-width:560px}
 @media(max-width:700px){.arrivals-form{grid-template-columns:1fr}.arrivals-form .primary-button{width:100%}.arrivals-toolbar{align-items:flex-start}}
+
+@media(max-width:600px){.mode-switch{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;gap:6px;padding:5px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.mode-button{flex:0 0 112px;min-width:112px;min-height:64px;padding:9px 8px;white-space:normal;line-height:1.25;font-size:11px;scroll-snap-align:start}.mode-switch::-webkit-scrollbar{display:none}}

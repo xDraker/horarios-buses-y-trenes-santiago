@@ -257,15 +257,15 @@ function runPlanner(){
 function renderLastTrains(){
   if(!gtfs)return;
   const station=resolveStation($('lastStationInput').value.trim()),date=$('lastDate').value,box=$('lastTrainResults'),mode=$('trainDepartureMode').value,first=mode==='first';
-  const label=first?'Primeros':'Últimos';
+  const label=first?'Primeras':'Últimas';
   $('trainQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' tren?';
-  $('showLastTrains').textContent='Consultar '+label.toLowerCase()+' trenes';
+  $('showLastTrains').textContent='Consultar '+(first?'primeros':'últimos')+' trenes';
   if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
   if(!date||date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
   const index=buildIndex(date),map=(first?index.firstByStation:index.lastByStation).get(station.key);
   if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
-  let html='<div class="results-heading"><strong>'+label+' servicios en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salida</th></tr></thead><tbody>';
+  let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId);
     html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(row.direction)+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';

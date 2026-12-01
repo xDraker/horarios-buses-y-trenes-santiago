@@ -13,3 +13,13 @@
 .reload-button:hover{background:#ffffff18}
 .reload-button:disabled{opacity:.65;cursor:wait}
 @media(max-width:650px){.reload-button{padding:8px 10px;font-size:11px}}
+
+/* Ajuste del encabezado para Safari/iOS: evita que el subtítulo quede recortado. */
+@media(max-width:650px){
+  .top{height:auto;min-height:64px;padding:10px 15px;flex-direction:column;align-items:stretch;justify-content:center;gap:8px}
+  .brand{width:100%;min-width:0;align-items:center}
+  .brand>span{min-width:0;flex:1}
+  .brand strong{font-size:14px;line-height:1.2;white-space:normal}
+  .brand small{font-size:10px;line-height:1.25;white-space:normal;margin-top:3px}
+  .top-actions{width:100%;justify-content:flex-end;gap:8px}
+}

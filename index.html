@@ -29,7 +29,7 @@
   </section>
   <nav class="mode-switch" aria-label="Modo de consulta">
     <button type="button" class="mode-button active" data-mode="planner" aria-pressed="true">Planificador</button>
-    <button type="button" class="mode-button" data-mode="last" aria-pressed="false">Últimos trenes</button>
+    <button type="button" class="mode-button" data-mode="last" aria-pressed="false">Primeros y Últimos trenes</button>
     <button type="button" class="mode-button" data-mode="bus" aria-pressed="false">Primeras y Últimas salidas buses</button>
     <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false">Tablas Excel Metro</button>
     <button type="button" class="mode-button" data-mode="redts" aria-pressed="false">Tablas Excel RED-TS</button>
@@ -69,14 +69,15 @@
   </section>
   <section id="lastPanel" class="planner-panel" hidden>
     <div class="panel-heading">
-      <div><p class="eyebrow">CONSULTA POR ESTACIÓN</p><h2>¿A qué hora pasa el último tren?</h2></div>
+      <div><p class="eyebrow">CONSULTA POR ESTACIÓN</p><h2 id="trainQueryTitle">¿A qué hora pasa el último tren?</h2></div>
       <span class="source-chip">Metro + Tren Nos</span>
     </div>
     <div class="last-form">
+      <div class="field"><label for="trainDepartureMode">Tipo de salida</label><select id="trainDepartureMode"><option value="first">Primeros trenes</option><option value="last" selected>Últimos trenes</option></select></div>
       <div class="field"><label for="lastStationInput">Estación</label><input id="lastStationInput" list="lastStationOptions" autocomplete="off" placeholder="Ej. Los Héroes"></div>
       <datalist id="lastStationOptions"></datalist>
       <div class="field"><label for="lastDate">Fecha de servicio</label><input id="lastDate" type="date"></div>
-      <button id="showLastTrains" class="primary-button" type="button" disabled>Consultar últimos trenes</button>
+      <button id="showLastTrains" class="primary-button" type="button" disabled>Consultar trenes</button>
     </div>
     <p class="planner-hint" id="lastStatus">Cargando horarios…</p>
     <div id="lastTrainResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Selecciona una estación</strong><span>Se mostrará el último servicio por línea y sentido.</span></div></div>

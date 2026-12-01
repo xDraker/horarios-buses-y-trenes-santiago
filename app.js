@@ -554,7 +554,7 @@ async function renderTrainArrivals(){
   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'.';
 }
 async function renderArrivals(){
-  if(!gtfs||!busData){$('arrivalResults').innerHTML='<div class="loading">Cargando datos de transporte…</div>';return;}
+  if(!gtfs){$('arrivalResults').innerHTML='<div class="loading">Cargando datos de transporte…</div>';return;}
   if($('arrivalMode').value==='bus')return renderBusArrivals();
   return renderTrainArrivals();
 }

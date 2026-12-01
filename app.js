@@ -139,7 +139,7 @@ function renderJourneys(result,origin,destination,dateValue){
   if(!result.journeys.length){
     box.innerHTML='<div class="no-route"><strong>No encontramos una combinación para esos criterios</strong><p>No se encontró una secuencia de servicios que permita llegar desde '+esc(origin)+' hasta '+esc(destination)+' en la fecha y hora seleccionadas.</p><small>Prueba una hora de salida anterior o reduce el margen mínimo de transbordo. La búsqueda considera los viajes publicados en el GTFS, no incidencias ni cambios operacionales en tiempo real.</small></div>';return;
   }
-  let html='<div class="results-heading"><strong>'+result.journeys.length+' itinerario(s) encontrado(s)</strong><span>'+esc(dateLabel(dateValue))+'</span></div>';
+  let html='<div class="results-heading"><strong>'+result.journeys.length+' itinerario(s) encontrado(s)</strong><span>'+esc(dateLabel(dateValue))+(result.latestDeparture?' · última salida disponible':'')+'</span></div>';
   result.journeys.forEach((journey,i)=>{
     // Une segmentos consecutivos de la misma línea y dirección: no son transbordos.
     const displayLegs=[];
@@ -431,6 +431,7 @@ search.addEventListener('input',applySearch);
 $('clearSearch').addEventListener('click',()=>{search.value='';applySearch();search.focus();});
 document.querySelectorAll('.mode-button').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.mode)));
 $('searchRoute').addEventListener('click',runPlanner);
+$('latestDepartureMode').addEventListener('change',()=>{$('plannerTime').disabled=$('latestDepartureMode').checked;$('plannerTime').closest('.field').classList.toggle('field-disabled',$('latestDepartureMode').checked);$('plannerTime').title=$('latestDepartureMode').checked?'La hora se calcula automáticamente':'Indica la hora de salida';});
 $('showLastTrains').addEventListener('click',renderLastTrains);
 $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')renderLastTrains();});
 $('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())renderLastTrains();});

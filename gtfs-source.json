@@ -1,0 +1,18 @@
+{
+  "source": "https://www.dtpm.cl/descargas/gtfs/GTFS_20261114_v2.zip",
+  "sha256": "ff0cda445cc4652013e159a133fcf863278ec55f6146e48c5a2416bf41c0b155",
+  "filename": "GTFS_20261114_v2.zip",
+  "version": "V171.20261114",
+  "feedStart": "2026-11-14",
+  "feedEnd": "2026-12-31",
+  "agencies": [
+    "BAA",
+    "M",
+    "MT",
+    "RM"
+  ],
+  "metroRoutes": 8,
+  "busRoutes": 416,
+  "trips": 26137,
+  "stops": 18486
+}

@@ -170,24 +170,36 @@ function findLatestJourneys(originValue,destinationValue,dateValue,transferMinut
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
   if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
   const index=buildIndex(dateValue),originDepartures=index.byStation.get(origin.key)||[];
-  const routeIds=[...new Set(originDepartures.map(item=>gtfs.trips[item.tripIndex][0]))]
-    .sort((a,b)=>{
-      const latestFor=routeId=>Math.max(-1,...originDepartures.filter(item=>gtfs.trips[item.tripIndex][0]===routeId).map(item=>item.departure));
-      return latestFor(b)-latestFor(a);
-    });
-  const journeys=[];
-  // Busca la última combinación posible por cada línea que sale del origen.
-  // Así Línea 1 y Línea 5 pueden aparecer como alternativas independientes.
-  for(const routeId of routeIds){
-    const candidates=[...new Set(originDepartures
-      .filter(item=>gtfs.trips[item.tripIndex][0]===routeId)
-      .map(item=>item.departure))].sort((a,b)=>b-a);
-    for(const departure of candidates){
-      const result=findJourneys(originValue,destinationValue,dateValue,departure,transferMinutes,routeId);
-      if(result.journeys.length){
-        journeys.push(result.journeys[0]);
-        break;
-      }
+  // Agrupa los route_id del GTFS por línea visible. Un mismo servicio comercial
+  // puede venir dividido en varios route_id y no debe ocupar varias alternativas.
+  const lines=new Map();
+  originDepartures.forEach(item=>{
+    const routeId=gtfs.trips[item.tripIndex][0],meta=routeMeta(routeId),lineKey=norm(meta.name);
+    if(!lines.has(lineKey))lines.set(lineKey,{name:meta.name,routeIds:new Set(),latest:-1});
+    const line=lines.get(lineKey);
+    line.routeIds.add(routeId);
+    line.latest=Math.max(line.latest,item.departure);
+  });
+  const orderedLines=[...lines.values()].sort((a,b)=>b.latest-a.latest);
+  const journeys=[],seen=new Set();
+  for(const line of orderedLines){
+    let bestJourney=null;
+    const candidates=originDepartures
+      .filter(item=>line.routeIds.has(gtfs.trips[item.tripIndex][0]))
+      .sort((a,b)=>b.departure-a.departure);
+    for(const item of candidates){
+      const routeId=gtfs.trips[item.tripIndex][0];
+      const result=findJourneys(originValue,destinationValue,dateValue,item.departure,transferMinutes,routeId);
+      if(!result.journeys.length)continue;
+      const candidate=result.journeys[0];
+      const signature=candidate.legs.map(leg=>norm(leg.routeName)+':'+leg.direction+':'+leg.fromKey+'>'+leg.toKey).join('|');
+      if(seen.has(signature))continue;
+      bestJourney=candidate;
+      break;
+    }
+    if(bestJourney){
+      const signature=bestJourney.legs.map(leg=>norm(leg.routeName)+':'+leg.direction+':'+leg.fromKey+'>'+leg.toKey).join('|');
+      if(!seen.has(signature)){seen.add(signature);journeys.push(bestJourney);}
     }
     if(journeys.length===3)break;
   }

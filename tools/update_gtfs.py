@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Detecta el GTFS vigente publicado por DTPM y actualiza los datos solo si cambia."""
+import csv
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+import urllib.request
+import zipfile
+from datetime import date
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_PAGE = "https://www.dtpm.cl/index.php/gtfs-vigente"
+REQUIRED_FILES = (
+    "agency.txt", "routes.txt", "trips.txt", "stop_times.txt", "stops.txt",
+    "calendar.txt", "calendar_dates.txt", "frequencies.txt", "feed_info.txt",
+)
+
+
+class GTFSLinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "a":
+            return
+        href = dict(attrs).get("href", "")
+        absolute = urllib.parse.urljoin(SOURCE_PAGE, href)
+        parsed = urllib.parse.urlparse(absolute)
+        if (parsed.hostname in ("www.dtpm.cl", "dtpm.cl")
+                and parsed.path.lower().endswith(".zip")
+                and "/descargas/gtfs/" in parsed.path.lower()):
+            self.links.append(absolute)
+
+
+def request(url):
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "HorariosBusesTrenesGTFSUpdater/1.0"}
+    )
+    return urllib.request.urlopen(req, timeout=90)
+
+
+def discover_feed():
+    with request(SOURCE_PAGE) as response:
+        html = response.read().decode("utf-8", errors="replace")
+    parser = GTFSLinkParser()
+    parser.feed(html)
+    # La página oficial presenta primero el enlace vigente y luego el histórico.
+    if not parser.links:
+        raise RuntimeError("No se encontró un ZIP GTFS vigente en la página oficial DTPM.")
+    return parser.links[0]
+
+
+def download(url, destination):
+    digest = hashlib.sha256()
+    with request(url) as response, open(destination, "wb") as output:
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            output.write(chunk)
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def validate_zip(path):
+    with zipfile.ZipFile(path) as archive:
+        bad_member = archive.testzip()
+        if bad_member:
+            raise RuntimeError(f"El ZIP tiene un archivo dañado: {bad_member}")
+        names = set(archive.namelist())
+        missing = [name for name in REQUIRED_FILES if name not in names]
+        if missing:
+            raise RuntimeError("El GTFS no contiene los archivos requeridos: " + ", ".join(missing))
+
+        def read_rows(name):
+            with archive.open(name) as stream:
+                return list(csv.DictReader(
+                    line.decode("utf-8-sig") for line in stream
+                ))
+
+        agencies = read_rows("agency.txt")
+        routes = read_rows("routes.txt")
+        trips = read_rows("trips.txt")
+        stops = read_rows("stops.txt")
+        feed_info = read_rows("feed_info.txt")
+
+    agency_ids = {row.get("agency_id", "") for row in agencies}
+    metro_routes = [row for row in routes if row.get("agency_id") == "M" or row.get("route_id") == "MTN"]
+    bus_routes = [row for row in routes if row.get("agency_id") in ("RM", "BAA")]
+    if not metro_routes or not bus_routes:
+        raise RuntimeError(
+            "El GTFS no contiene las agencias/rutas esperadas para Metro, Tren Nos y RED."
+        )
+    if len(trips) < 100 or len(stops) < 100:
+        raise RuntimeError("El GTFS parece incompleto: cantidad insuficiente de viajes o paradas.")
+    info = feed_info[0] if feed_info else {}
+    start, end = info.get("feed_start_date", ""), info.get("feed_end_date", "")
+    try:
+        start_date = date(int(start[:4]), int(start[4:6]), int(start[6:8]))
+        end_date = date(int(end[:4]), int(end[4:6]), int(end[6:8]))
+    except (ValueError, TypeError):
+        raise RuntimeError("feed_info.txt no contiene fechas de vigencia válidas.")
+    if end_date < start_date:
+        raise RuntimeError("La fecha de término del GTFS es anterior a la fecha de inicio.")
+    return {
+        "version": info.get("feed_version") or "GTFS",
+        "feedStart": f"{start[:4]}-{start[4:6]}-{start[6:8]}",
+        "feedEnd": f"{end[:4]}-{end[4:6]}-{end[6:8]}",
+        "agencies": sorted(agency_ids),
+        "metroRoutes": len(metro_routes),
+        "busRoutes": len(bus_routes),
+        "trips": len(trips),
+        "stops": len(stops),
+    }
+
+
+def validate_outputs(gtfs_path, bus_path):
+    with open(gtfs_path, encoding="utf-8") as source:
+        gtfs = json.load(source)
+    with zipfile.ZipFile(bus_path, "r") if False else open(bus_path, "rb") as source:
+        import gzip
+        bus = json.loads(gzip.decompress(source.read()).decode("utf-8"))
+
+    if not (gtfs.get("routes") and len(gtfs["routes"]) >= 5
+            and len(gtfs.get("stops", [])) >= 100
+            and len(gtfs.get("stations", [])) >= 30
+            and len(gtfs.get("trips", [])) >= 100
+            and gtfs.get("feedStart") and gtfs.get("feedEnd")):
+        raise RuntimeError("La tabla GTFS generada no superó las validaciones de contenido.")
+    if not (bus.get("r") and bus.get("s") and len(bus["s"]) >= 50
+            and bus.get("m", {}).get("feedStart") and bus.get("m", {}).get("feedEnd")):
+        raise RuntimeError("La tabla de buses generada no superó las validaciones de contenido.")
+
+
+def main():
+    source_url = discover_feed()
+    marker_path = ROOT / "gtfs-source.json"
+    old_marker = {}
+    if marker_path.exists():
+        old_marker = json.loads(marker_path.read_text(encoding="utf-8"))
+
+    with tempfile.TemporaryDirectory(prefix="gtfs-update-") as temp_dir:
+        temp_dir = Path(temp_dir)
+        zip_path = temp_dir / "dtpm-gtfs.zip"
+        sha256 = download(source_url, zip_path)
+        if old_marker.get("sha256") == sha256:
+            print("El GTFS publicado por DTPM no cambió; se conservan los datos actuales.")
+            return
+
+        print("Nueva versión GTFS detectada:", source_url)
+        metadata = validate_zip(zip_path)
+        gtfs_out = temp_dir / "gtfs-data.json"
+        bus_out = temp_dir / "bus-data.json.gz"
+        subprocess.run(
+            [sys.executable, str(ROOT / "tools/build_gtfs.py"), str(zip_path), str(gtfs_out)],
+            cwd=ROOT, check=True,
+        )
+        subprocess.run(
+            [sys.executable, str(ROOT / "tools/build_bus_data.py"), str(zip_path), str(bus_out)],
+            cwd=ROOT, check=True,
+        )
+        validate_outputs(gtfs_out, bus_out)
+
+        # Reemplazar los datos existentes solo después de que ambas tablas sean válidas.
+        os.replace(gtfs_out, ROOT / "gtfs-data.json")
+        os.replace(bus_out, ROOT / "bus-data.json.gz")
+        marker = {
+            "source": source_url,
+            "sha256": sha256,
+            "filename": Path(urllib.parse.urlparse(source_url).path).name,
+            **metadata,
+        }
+        marker_path.write_text(
+            json.dumps(marker, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(
+            "Actualización validada:",
+            metadata["version"], metadata["feedStart"], "a", metadata["feedEnd"],
+        )
+
+
+if __name__ == "__main__":
+    main()

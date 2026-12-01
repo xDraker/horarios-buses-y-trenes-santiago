@@ -65,7 +65,7 @@ function stationName(key){
 function routeMeta(id){
   return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
 }
-function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes){
+function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null){
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
   if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
@@ -107,6 +107,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
     const occurrences=index.byStation.get(state.station)||[],seenDirection=new Map();
     for(const occurrence of occurrences){
       const trip=gtfs.trips[occurrence.tripIndex],routeId=trip[0],routeChange=state.lastRoute!==null&&state.lastRoute!==routeId;
+      if(state.legs.length===0&&requiredFirstRoute&&routeId!==requiredFirstRoute)continue;
       if(routeChange&&state.transfers>=3)continue;
       if(state.usedRoutes.includes(routeId)&&state.lastRoute!==routeId)continue;
       const minWait=routeChange?transferMinutes*60:0;
@@ -168,26 +169,25 @@ function findLatestJourneys(originValue,destinationValue,dateValue,transferMinut
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
   if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
-  const index=buildIndex(dateValue);
-  const candidates=[...new Set((index.byStation.get(origin.key)||[]).filter(item=>item.pickup).map(item=>item.departure))].sort((a,b)=>b-a);
-  const journeys=[],signatures=new Set();
-  for(const departure of candidates){
-    const result=findJourneys(originValue,destinationValue,dateValue,departure,transferMinutes);
-    for(const journey of result.journeys){
-      // Normaliza los tramos como se muestran en pantalla para no repetir
-      // un mismo recorrido que internamente quedó dividido en más paraderos.
-      const displayLegs=[];
-      journey.legs.forEach(leg=>{
-        const prev=displayLegs[displayLegs.length-1];
-        if(prev&&prev.routeId===leg.routeId&&prev.direction===leg.direction&&prev.toKey===leg.fromKey){
-          prev.toKey=leg.toKey;
-        }else displayLegs.push({...leg});
-      });
-      const signature=displayLegs.map(leg=>leg.routeId+':'+leg.direction+':'+leg.fromKey+'>'+leg.toKey).join('|')+'@'+displayLegs[0].departure;
-      if(signatures.has(signature))continue;
-      signatures.add(signature);
-      journeys.push(journey);
-      if(journeys.length===3)break;
+  const index=buildIndex(dateValue),originDepartures=index.byStation.get(origin.key)||[];
+  const routeIds=[...new Set(originDepartures.map(item=>gtfs.trips[item.tripIndex][0]))]
+    .sort((a,b)=>{
+      const latestFor=routeId=>Math.max(-1,...originDepartures.filter(item=>gtfs.trips[item.tripIndex][0]===routeId).map(item=>item.departure));
+      return latestFor(b)-latestFor(a);
+    });
+  const journeys=[];
+  // Busca la última combinación posible por cada línea que sale del origen.
+  // Así Línea 1 y Línea 5 pueden aparecer como alternativas independientes.
+  for(const routeId of routeIds){
+    const candidates=[...new Set(originDepartures
+      .filter(item=>gtfs.trips[item.tripIndex][0]===routeId)
+      .map(item=>item.departure))].sort((a,b)=>b-a);
+    for(const departure of candidates){
+      const result=findJourneys(originValue,destinationValue,dateValue,departure,transferMinutes,routeId);
+      if(result.journeys.length){
+        journeys.push(result.journeys[0]);
+        break;
+      }
     }
     if(journeys.length===3)break;
   }

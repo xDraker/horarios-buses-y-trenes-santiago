@@ -206,12 +206,49 @@ function findLatestJourneys(originValue,destinationValue,dateValue,transferMinut
   journeys.sort((a,b)=>b.legs[0].departure-a.legs[0].departure||a.time-b.time);
   return {journeys,dateValue,transferMinutes,latestDeparture:true};
 }
+
+function findJourneysByLine(originValue,destinationValue,dateValue,departureSeconds,transferMinutes){
+  const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
+  if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
+  if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
+  const index=buildIndex(dateValue),originDepartures=index.byStation.get(origin.key)||[];
+  const lines=new Map();
+  originDepartures.forEach(item=>{
+    if(item.departure<departureSeconds)return;
+    const routeId=gtfs.trips[item.tripIndex][0],meta=routeMeta(routeId),lineKey=norm(meta.name);
+    if(!lines.has(lineKey))lines.set(lineKey,{name:meta.name,routeIds:new Set(),first:Infinity});
+    const line=lines.get(lineKey);
+    line.routeIds.add(routeId);
+    line.first=Math.min(line.first,item.departure);
+  });
+  const journeys=[],signatures=new Set();
+  const orderedLines=[...lines.values()].sort((a,b)=>a.first-b.first);
+  for(const line of orderedLines){
+    const candidates=originDepartures
+      .filter(item=>item.departure>=departureSeconds&&line.routeIds.has(gtfs.trips[item.tripIndex][0]))
+      .sort((a,b)=>a.departure-b.departure);
+    for(const item of candidates){
+      const routeId=gtfs.trips[item.tripIndex][0];
+      const result=findJourneys(originValue,destinationValue,dateValue,item.departure,transferMinutes,routeId);
+      if(!result.journeys.length)continue;
+      const journey=result.journeys[0];
+      const signature=journey.legs.map(leg=>norm(leg.routeName)+':'+leg.direction+':'+leg.fromKey+'>'+leg.toKey).join('|');
+      if(signatures.has(signature))continue;
+      signatures.add(signature);
+      journeys.push(journey);
+      break;
+    }
+    if(journeys.length===3)break;
+  }
+  journeys.sort((a,b)=>a.legs[0].departure-b.legs[0].departure||a.time-b.time);
+  return {journeys,dateValue,transferMinutes};
+}
 function runPlanner(){
   if(!gtfs)return;
   const origin=$('originInput').value.trim(),destination=$('destinationInput').value.trim(),date=$('plannerDate').value,time=parseTime($('plannerTime').value),transfer=Number($('transferMinutes').value),latest=$('latestDepartureMode').checked;
   if(!date||(!latest&&time===null)){$('plannerResults').innerHTML='<div class="empty-state"><strong>'+(latest?'Selecciona la fecha del viaje':'Completa fecha y hora')+'</strong><span>Selecciona la fecha y los datos necesarios para consultar itinerarios.</span></div>';return;}
   if(date<gtfs.feedStart||date>gtfs.feedEnd){$('plannerResults').innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>Este archivo cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
-  renderJourneys(latest?findLatestJourneys(origin,destination,date,transfer):findJourneys(origin,destination,date,time,transfer),origin,destination,date);
+  renderJourneys(latest?findLatestJourneys(origin,destination,date,transfer):findJourneysByLine(origin,destination,date,time,transfer),origin,destination,date);
 }
 function renderLastTrains(){
   if(!gtfs)return;

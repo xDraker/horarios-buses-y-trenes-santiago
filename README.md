@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="transit-icon.svg" alt="Icono de Horarios de Buses y Trenes en Santiago" width="180">
+</p>
+
+<h1 align="center">Horarios de Buses y Trenes en Santiago</h1>
+
+<p align="center">
+  Consulta horarios de buses RED, Metro de Santiago y Tren Nos.
+</p>
+
+---
+
 # Últimos buses y trenes de Santiago
 
 Aplicación estática para GitHub Pages que reúne el planificador ferroviario, últimas salidas de Metro/Tren Nos y buses RED Movilidad, además de los libros Excel de referencia.

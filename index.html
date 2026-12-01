@@ -84,6 +84,10 @@
     <aside class="method-note"><strong>Importante</strong><p>Los primeros y últimos trenes se calculan usando la primera o última salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la primera o última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada.</p></aside>
   </section>
   <section id="busPanel" class="planner-panel" hidden>
+    <div class="panel-heading">
+      <div><p class="eyebrow">CONSULTA POR SERVICIO O PARADERO</p><h2 id="busQueryTitle">¿A qué hora pasa el primer bus?</h2></div>
+      <span class="source-chip">RED Movilidad</span>
+    </div>
     <div class="gtfs-controls bus-controls">
       <div class="field"><label for="busDepartureMode">Tipo de salida</label><select id="busDepartureMode"><option value="first" selected>Primeras salidas</option><option value="last">Últimas salidas</option></select></div>
       <div class="field"><label for="busSearchMode">Buscar por</label><select id="busSearchMode"><option value="service" selected>Servicio</option><option value="stop">Paradero (código o nombre)</option></select></div>

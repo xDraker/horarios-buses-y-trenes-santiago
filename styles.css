@@ -23,3 +23,10 @@
   .brand small{font-size:10px;line-height:1.25;white-space:normal;margin-top:3px}
   .top-actions{width:100%;justify-content:flex-end;gap:8px}
 }
+
+.arrivals-form{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(220px,1.2fr) auto;gap:12px;align-items:end}
+.arrivals-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px;color:#718095;font-size:11px}
+.refresh-arrivals{border:1px solid #cbd6e2;background:#f8fafc;border-radius:8px;padding:8px 12px;color:#40536a;font-size:12px;font-weight:700;cursor:pointer}
+.arrival-operational{font-size:11px;color:#52677d;background:#f4f7fa;padding:9px 11px;border-radius:7px;margin:10px 0}
+.arrivals-table{min-width:560px}
+@media(max-width:700px){.arrivals-form{grid-template-columns:1fr}.arrivals-form .primary-button{width:100%}.arrivals-toolbar{align-items:flex-start}}

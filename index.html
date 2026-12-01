@@ -95,7 +95,7 @@
     <div class="calendar-note" id="busCalendarNote">Horarios GTFS de RED Movilidad · 14 de noviembre al 31 de diciembre de 2026.</div>
     <div class="sheet-head gtfs-head"><div><span class="sheet-label">PRIMERAS SALIDAS PROGRAMADAS</span><h2 id="busResultsTitle">Consulta de buses</h2></div><span id="busCount" class="count"></span></div>
     <div id="busResults" class="line-results" aria-live="polite"><div class="loading">Cargando horarios de buses…</div></div>
-    <p class="footnote">Los códigos principales de parada corresponden a <code>stop_id</code> del GTFS (por ejemplo, PA1). El campo <code>stop_code</code> oficial solo viene informado para algunas paradas. Este feed usa frecuencias con <code>exact_times=0</code>: la primera salida respeta «Hora Inicio Servicio» del Excel RED-TS según servicio, sentido y tipo de día, ajustada al intervalo GTFS; la última salida se estima desde la frecuencia. Ninguna representa una hora exacta de paso.</p>
+    <p class="footnote">Los códigos principales de parada corresponden a <code>stop_id</code> del GTFS (por ejemplo, PA1). El campo <code>stop_code</code> oficial solo viene informado para algunas paradas. Este feed usa frecuencias con <code>exact_times=0</code>: la primera salida respeta «Hora Inicio Servicio» del Excel RED según servicio, sentido y tipo de día, ajustada al intervalo GTFS; la última salida se estima desde la frecuencia. Ninguna representa una hora exacta de paso.</p>
   </section>
   <section id="sheetsPanel" class="sheets-panel" hidden>
     <div class="controls">
@@ -114,7 +114,7 @@
   </section>
   <section id="redtsPanel" class="sheets-panel" hidden>
     <div class="panel-heading">
-      <div><p class="eyebrow">TABLA EXCEL RED · PRIMERA Y ÚLTIMA HORA DE SERVICIO</p><h2>Primeras y últimas horas de servicio RED</h2><p class="sub">Consulta los horarios de inicio y término de operación de los servicios RED-TS, según tipo de día y servicio.</p></div>
+      <div><p class="eyebrow">TABLA EXCEL RED · PRIMERA Y ÚLTIMA HORA DE SERVICIO</p><h2>Primeras y últimas horas de servicio RED</h2><p class="sub">Consulta los horarios de inicio y término de operación de los servicios RED, según tipo de día y servicio.</p></div>
     </div>
     <div class="controls">
       <label for="redtsSearchInput">Buscar por servicio</label>
@@ -122,11 +122,11 @@
       <label for="redtsDaySelect">Mostrar horarios de</label>
       <div class="select-wrap"><select id="redtsDaySelect" aria-label="Seleccionar tipo de día"><option value="todos" selected>Todos</option><option value="laboral">Laboral (DLN)</option><option value="sabado">Sábado</option><option value="domingo">Domingo</option></select><span aria-hidden="true">⌄</span></div>
     </div>
-    <section class="sheet-head"><div><span class="sheet-label">EXCEL RED-TS · ACTUALIZADO AL 29-11-2026</span><h2 id="redtsSheetTitle">Horarios de Operación RED Movilidad</h2></div><span id="redtsResultCount" class="count"></span></section>
-    <div id="redtsTableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando tabla RED-TS…</div></div>
-    <p class="footnote">Tabla incorporada desde “Horarios RED-TS actualizado al 29-11-2026.xlsx”. Se conserva la hoja visible con sus 1.984 filas, 7 columnas, estilos y valores.</p>
+    <section class="sheet-head"><div><span class="sheet-label">EXCEL RED · ACTUALIZADO AL 29-11-2026</span><h2 id="redtsSheetTitle">Horarios de Operación RED Movilidad</h2></div><span id="redtsResultCount" class="count"></span></section>
+    <div id="redtsTableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando tabla RED…</div></div>
+    <p class="footnote">Tabla incorporada desde “Horarios RED actualizado al 29-11-2026.xlsx”. Se conserva la hoja visible con sus 1.984 filas, 7 columnas, estilos y valores.</p>
   </section>
-  <p class="footnote">GTFS DTPM, versión V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Se conservan las 15 hojas de Metro y la tabla RED-TS actualizada al 29-11-2026.</p>
+  <p class="footnote">GTFS DTPM, versión V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Se conservan las 15 hojas de Metro y la tabla RED actualizada al 29-11-2026.</p>
 </main>
 <footer>Consulta informativa · Horarios programados, no seguimiento en tiempo real</footer>
 <script src="app.js?v=first-trains-20261130"></script>

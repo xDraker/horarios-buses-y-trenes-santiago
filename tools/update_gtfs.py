@@ -124,8 +124,8 @@ def validate_zip(path):
 def validate_outputs(gtfs_path, bus_path):
     with open(gtfs_path, encoding="utf-8") as source:
         gtfs = json.load(source)
-    with zipfile.ZipFile(bus_path, "r") if False else open(bus_path, "rb") as source:
-        import gzip
+    import gzip
+    with open(bus_path, "rb") as source:
         bus = json.loads(gzip.decompress(source.read()).decode("utf-8"))
 
     if not (gtfs.get("routes") and len(gtfs["routes"]) >= 5

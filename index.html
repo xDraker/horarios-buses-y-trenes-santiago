@@ -32,7 +32,7 @@
     <button type="button" class="mode-button" data-mode="last" aria-pressed="false">Primeros y Últimos trenes</button>
     <button type="button" class="mode-button" data-mode="bus" aria-pressed="false">Primeras y Últimas salidas buses</button>
     <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false">Tablas Excel Metro</button>
-    <button type="button" class="mode-button" data-mode="redts" aria-pressed="false">Tablas Excel RED-TS</button>
+    <button type="button" class="mode-button" data-mode="redts" aria-pressed="false">Tabla Excel RED Primer y Último Hora Servicio</button>
   </nav>
   <section id="plannerPanel" class="planner-panel">
     <div class="panel-heading">
@@ -113,6 +113,9 @@
     <div id="tableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando horarios…</div></div>
   </section>
   <section id="redtsPanel" class="sheets-panel" hidden>
+    <div class="panel-heading">
+      <div><p class="eyebrow">TABLA EXCEL RED · PRIMERA Y ÚLTIMA HORA DE SERVICIO</p><h2>Primeras y últimas horas de servicio RED</h2><p class="sub">Consulta los horarios de inicio y término de operación de los servicios RED-TS, según tipo de día y servicio.</p></div>
+    </div>
     <div class="controls">
       <label for="redtsSearchInput">Buscar por servicio</label>
       <div class="tools"><input id="redtsSearchInput" type="search" placeholder="Servicio…" aria-label="Buscar por servicio"><button id="redtsClearSearch" type="button">Limpiar</button></div>

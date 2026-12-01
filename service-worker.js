@@ -8,8 +8,13 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  // La aplicación requiere Internet por ahora. Todas las solicitudes van a la red
-  // y nunca se responde con horarios antiguos almacenados en caché.
+  // No interceptar peticiones a APIs externas. El navegador debe gestionarlas
+  // directamente para evitar que un fallo CORS/red se convierta en un error
+  // de FetchEvent.respondWith del service worker.
   if (event.request.method !== 'GET') return;
+  const requestUrl = new URL(event.request.url);
+  if (requestUrl.origin !== self.location.origin) return;
+
+  // La aplicación requiere Internet por ahora: mismo origen, siempre red.
   event.respondWith(fetch(event.request));
 });

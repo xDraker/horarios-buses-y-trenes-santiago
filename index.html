@@ -38,11 +38,11 @@
   <section id="arrivalsPanel" class="planner-panel" hidden>
     <div class="panel-heading">
       <div><p class="eyebrow">CONSULTA DE LLEGADAS</p><h2>¿Qué viene ahora?</h2><p class="sub">Consulta buses por código de parada y próximas salidas programadas de trenes por estación.</p></div>
-      <span class="source-chip">Buses en vivo · Trenes GTFS</span>
+      <span class="source-chip">Buses RED · Trenes GTFS</span>
     </div>
     <div class="arrivals-form">
-      <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="bus">Bus RED · Tiempo estimado</option><option value="metro">Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option></select></div>
-      <div class="field"><label id="arrivalQueryLabel" for="arrivalQuery">Código de parada</label><input id="arrivalQuery" list="arrivalOptions" autocomplete="off" placeholder="Ej.: PA417"><datalist id="arrivalOptions"></datalist></div>
+      <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="bus">Bus RED · Horario programado</option><option value="metro">Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option></select></div>
+      <div class="field"><label id="arrivalQueryLabel" for="arrivalQuery">Código o nombre de paradero</label><input id="arrivalQuery" list="arrivalOptions" autocomplete="off" placeholder="Ej.: PA417 o Plaza de Armas"><datalist id="arrivalOptions"></datalist></div>
       <button id="searchArrivals" class="primary-button" type="button">Consultar llegadas</button>
     </div>
     <div class="arrivals-toolbar"><span id="arrivalSourceNote">Predicciones de llegada consultadas en línea.</span><button id="refreshArrivals" type="button" class="refresh-arrivals">Actualizar</button></div>

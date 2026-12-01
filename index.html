@@ -31,7 +31,7 @@
     <button type="button" class="mode-button active" data-mode="planner" aria-pressed="true">Planificador Metro</button>
     <button type="button" class="mode-button" data-mode="last" aria-pressed="false">Primeros y Últimos trenes</button>
     <button type="button" class="mode-button" data-mode="bus" aria-pressed="false">Primeras y Últimas salidas buses</button>
-    <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false">Tablas Excel Metro</button>
+    <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false">Tablas Excel Metro Últimos Trenes y Combinaciones</button>
     <button type="button" class="mode-button" data-mode="redts" aria-pressed="false">Tabla Excel RED Primer y Último Hora Servicio</button>
   </nav>
   <section id="plannerPanel" class="planner-panel">
@@ -98,6 +98,9 @@
     <p class="footnote">Los códigos principales de parada corresponden a <code>stop_id</code> del GTFS (por ejemplo, PA1). El campo <code>stop_code</code> oficial solo viene informado para algunas paradas. Este feed usa frecuencias con <code>exact_times=0</code>: la primera salida respeta «Hora Inicio Servicio» del Excel RED según servicio, sentido y tipo de día, ajustada al intervalo GTFS; la última salida se estima desde la frecuencia. Ninguna representa una hora exacta de paso.</p>
   </section>
   <section id="sheetsPanel" class="sheets-panel" hidden>
+    <div class="panel-heading">
+      <div><p class="eyebrow">TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES</p><h2>Últimos trenes y combinaciones de Metro</h2><p class="sub">Consulta las tablas Excel de Metro para revisar los horarios de últimos trenes y las combinaciones entre líneas.</p></div>
+    </div>
     <div class="controls">
       <label for="sheetSelect">Seleccionar hoja</label>
       <div class="select-wrap"><select id="sheetSelect" aria-label="Seleccionar hoja"></select><span aria-hidden="true">⌄</span></div>

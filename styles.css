@@ -8,3 +8,8 @@
 .install-button{border:1px solid #ffffff70;border-radius:8px;background:#fff;color:#142b4a;padding:9px 13px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .install-button[hidden]{display:none}
 @media(max-width:650px){.top-actions{gap:7px}.top-actions .source{display:none}.install-button{padding:8px 10px;font-size:11px}}
+
+.reload-button{border:1px solid #ffffff70;border-radius:8px;background:transparent;color:#fff;padding:9px 13px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.reload-button:hover{background:#ffffff18}
+.reload-button:disabled{opacity:.65;cursor:wait}
+@media(max-width:650px){.reload-button{padding:8px 10px;font-size:11px}}

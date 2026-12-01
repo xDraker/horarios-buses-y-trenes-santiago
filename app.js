@@ -164,12 +164,24 @@ function renderJourneys(result,origin,destination,dateValue){
   html+='<p class="other-routes">La búsqueda usa horarios programados por viaje. Los tiempos de transbordo se aplican como margen mínimo configurable; no son una medición en tiempo real del desplazamiento dentro de la estación.</p>';
   box.innerHTML=html;
 }
+function findLatestJourneys(originValue,destinationValue,dateValue,transferMinutes){
+  const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
+  if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
+  if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
+  const index=buildIndex(dateValue);
+  const candidates=[...new Set((index.byStation.get(origin.key)||[]).filter(item=>item.pickup).map(item=>item.departure))].sort((a,b)=>b-a);
+  for(const departure of candidates){
+    const result=findJourneys(originValue,destinationValue,dateValue,departure,transferMinutes);
+    if(result.journeys.length){result.latestDeparture=true;result.requestedDeparture=departure;return result;}
+  }
+  return {journeys:[],dateValue,transferMinutes,latestDeparture:true};
+}
 function runPlanner(){
   if(!gtfs)return;
-  const origin=$('originInput').value.trim(),destination=$('destinationInput').value.trim(),date=$('plannerDate').value,time=parseTime($('plannerTime').value),transfer=Number($('transferMinutes').value);
-  if(!date||time===null){$('plannerResults').innerHTML='<div class="empty-state"><strong>Completa fecha y hora</strong><span>Selecciona cuándo deseas iniciar el viaje.</span></div>';return;}
+  const origin=$('originInput').value.trim(),destination=$('destinationInput').value.trim(),date=$('plannerDate').value,time=parseTime($('plannerTime').value),transfer=Number($('transferMinutes').value),latest=$('latestDepartureMode').checked;
+  if(!date||(!latest&&time===null)){$('plannerResults').innerHTML='<div class="empty-state"><strong>'+(latest?'Selecciona la fecha del viaje':'Completa fecha y hora')+'</strong><span>Selecciona la fecha y los datos necesarios para consultar itinerarios.</span></div>';return;}
   if(date<gtfs.feedStart||date>gtfs.feedEnd){$('plannerResults').innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>Este archivo cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
-  renderJourneys(findJourneys(origin,destination,date,time,transfer),origin,destination,date);
+  renderJourneys(latest?findLatestJourneys(origin,destination,date,transfer):findJourneys(origin,destination,date,time,transfer),origin,destination,date);
 }
 function renderLastTrains(){
   if(!gtfs)return;

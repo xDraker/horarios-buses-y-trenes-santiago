@@ -8,20 +8,14 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f3f6fa",
-  "theme_color": "#142b4a",
+  "background_color": "#061b43",
+  "theme_color": "#061b43",
   "icons": [
     {
-      "src": "transit-icon.svg",
+      "src": "transit-icon.svg?v=20261201",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }

@@ -33,7 +33,7 @@ function dateLabel(dateValue){
 }
 function buildIndex(dateValue){
   if(timetableCache.has(dateValue))return timetableCache.get(dateValue);
-  const active=activeServices(dateValue),byStation=new Map(),lastByStation=new Map();
+  const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
   gtfs.trips.forEach((trip,tripIndex)=>{
     if(!active.has(trip[1]))return;
     trip[4].forEach((stopTime,pos)=>{
@@ -43,14 +43,18 @@ function buildIndex(dateValue){
       if(occurrence.pickup)byStation.get(stationKey).push(occurrence);
       if(occurrence.pickup){
         const routeId=trip[0],direction=trip[2],key=routeId+'|'+direction;
+        if(!firstByStation.has(stationKey))firstByStation.set(stationKey,new Map());
         if(!lastByStation.has(stationKey))lastByStation.set(stationKey,new Map());
-        const map=lastByStation.get(stationKey),prev=map.get(key);
-        if(!prev||occurrence.departure>prev.departure)map.set(key,{routeId,direction,departure:occurrence.departure,arrival:occurrence.arrival,tripIndex,approximate:occurrence.approximate,headway:occurrence.headway});
+        const firstMap=firstByStation.get(stationKey),firstPrev=firstMap.get(key);
+        const row={routeId,direction,departure:occurrence.departure,arrival:occurrence.arrival,tripIndex,approximate:occurrence.approximate,headway:occurrence.headway};
+        if(!firstPrev||occurrence.departure<firstPrev.departure)firstMap.set(key,row);
+        const lastMap=lastByStation.get(stationKey),lastPrev=lastMap.get(key);
+        if(!lastPrev||occurrence.departure>lastPrev.departure)lastMap.set(key,row);
       }
     });
   });
   byStation.forEach(list=>list.sort((a,b)=>a.departure-b.departure));
-  const result={active,byStation,lastByStation};
+  const result={active,byStation,firstByStation,lastByStation};
   timetableCache.set(dateValue,result);
   if(timetableCache.size>8)timetableCache.delete(timetableCache.keys().next().value);
   return result;
@@ -252,18 +256,21 @@ function runPlanner(){
 }
 function renderLastTrains(){
   if(!gtfs)return;
-  const station=resolveStation($('lastStationInput').value.trim()),date=$('lastDate').value,box=$('lastTrainResults');
+  const station=resolveStation($('lastStationInput').value.trim()),date=$('lastDate').value,box=$('lastTrainResults'),mode=$('trainDepartureMode').value,first=mode==='first';
+  const label=first?'Primeros':'Últimos';
+  $('trainQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' tren?';
+  $('showLastTrains').textContent='Consultar '+label.toLowerCase()+' trenes';
   if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
   if(!date||date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
-  const index=buildIndex(date),map=index.lastByStation.get(station.key);
+  const index=buildIndex(date),map=(first?index.firstByStation:index.lastByStation).get(station.key);
   if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.</span></div>';return;}
-  const rows=[...map.values()].sort((a,b)=>b.departure-a.departure);
-  let html='<div class="results-heading"><strong>Últimos servicios en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>Última salida</th></tr></thead><tbody>';
+  const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
+  let html='<div class="results-heading"><strong>'+label+' servicios en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salida</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId);
     html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(row.direction)+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
   });
-  html+='</tbody></table></div><p class="other-routes">Se muestra la última salida publicada desde esta estación por línea y dirección. En Tren Nos se estima desde la última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
+  html+='</tbody></table></div><p class="other-routes">Se muestra la '+(first?'primera':'última')+' salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la '+(first?'primera':'última')+' ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
   box.innerHTML=html;
 }
 function renderSheet(index){
@@ -506,6 +513,7 @@ document.querySelectorAll('.mode-button').forEach(button=>button.addEventListene
 $('searchRoute').addEventListener('click',runPlanner);
 $('latestDepartureMode').addEventListener('change',()=>{$('plannerTime').disabled=$('latestDepartureMode').checked;$('plannerTime').closest('.field').classList.toggle('field-disabled',$('latestDepartureMode').checked);$('plannerTime').title=$('latestDepartureMode').checked?'La hora se calcula automáticamente':'Indica la hora de salida';});
 $('showLastTrains').addEventListener('click',renderLastTrains);
+$('trainDepartureMode').addEventListener('change',renderLastTrains);
 $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')renderLastTrains();});
 $('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())renderLastTrains();});
 $('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';const stop=$('busStopFilterInput');if(stop)stop.value='';renderBus();});$('busStopFilterInput').addEventListener('input',renderBus);$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busStopFilterInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=document.getElementById('busDepartureMode').value==='first';document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);

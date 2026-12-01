@@ -485,10 +485,10 @@ const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('N
 let arrivalLastMode='bus';
 function arrivalOptions(){
   const list=$('arrivalOptions');list.innerHTML='';
-  if(arrivalLastMode==='bus'&&gtfs?.busStops){
-    gtfs.busStops.forEach(stop=>{const o=document.createElement('option');o.value=(stop[1]?stop[1]+' · ':'')+stop[2];list.appendChild(o);});
-    $('arrivalQueryLabel').textContent='Código o nombre de parada';$('arrivalQuery').placeholder='Ej.: PA417 o Plaza de Armas';
-    $('arrivalSourceNote').textContent='Buses: próximas salidas calculadas con horarios programados del GTFS oficial. No son estimaciones en vivo.';
+  if(arrivalLastMode==='bus'){
+    (gtfs?.busStops||[]).forEach(stop=>{const o=document.createElement('option');o.value=(stop[1]?stop[1]+' · ':'')+stop[2];list.appendChild(o);});
+    $('arrivalQueryLabel').textContent='Código o nombre de paradero';$('arrivalQuery').placeholder='Ej.: PA417 o Plaza de Armas';
+    $('arrivalSourceNote').textContent='Buses RED: próximas salidas según horarios programados del GTFS; no es seguimiento en vivo.';
   }else if(gtfs){
     const relevant=new Set();
     gtfs.trips.filter(t=>(t[0]==='MTN')===(arrivalLastMode==='tren')).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
@@ -500,15 +500,16 @@ function arrivalOptions(){
 }
 function arrivalBusStop(value){
   const raw=String(value||'').trim(),code=raw.split(/\s*[·|—-]\s*/)[0].trim().toUpperCase();
-  const exact=gtfs.busStops.find(s=>String(s[1]||'').trim().toUpperCase()===code||String(s[0]).toUpperCase()===code);
+  const stops=gtfs.busStops||[];
+  const exact=stops.find(s=>String(s[1]||'').trim().toUpperCase()===code||String(s[0]).toUpperCase()===code);
   if(exact)return exact;
-  const matches=gtfs.busStops.filter(s=>norm(s[2]).includes(norm(raw)));
+  const matches=stops.filter(s=>norm(s[2]).includes(norm(raw)));
   return matches.length===1?matches[0]:null;
 }
 function renderBusArrivals(){
   const raw=$('arrivalQuery').value.trim(),stop=arrivalBusStop(raw),box=$('arrivalResults');
   if(!raw){box.innerHTML='<div class="empty-state"><strong>Ingresa un código o nombre de parada</strong><span>Ejemplo: PA417.</span></div>';return;}
-  if(!stop){const possible=gtfs.busStops.filter(s=>norm((s[1]||'')+' '+s[2]).includes(norm(raw))).slice(0,6);box.innerHTML='<div class="no-route"><strong>No pude identificar una parada única</strong><p>'+(possible.length?'Coincidencias: '+possible.map(s=>esc((s[1]?s[1]+' · ':'')+s[2])).join(' / '):'Revisa el código o nombre ingresado.')+'</p></div>';return;}
+  if(!stop){const possible=(gtfs.busStops||[]).filter(s=>norm((s[1]||'')+' '+s[2]).includes(norm(raw))).slice(0,6);box.innerHTML='<div class="no-route"><strong>No pude identificar una parada única</strong><p>'+(possible.length?'Coincidencias: '+possible.map(s=>esc((s[1]?s[1]+' · ':'')+s[2])).join(' / '):'Revisa el código o nombre ingresado.')+'</p></div>';return;}
   const date=dateISO();
   if(date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Horario GTFS no vigente para hoy</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
   const now=new Date(),seconds=now.getHours()*3600+now.getMinutes()*60+now.getSeconds(),active=activeServices(date),stopIndex=gtfs.busStops.findIndex(s=>s[0]===stop[0]),rows=[];

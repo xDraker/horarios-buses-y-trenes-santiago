@@ -546,3 +546,21 @@ if ('serviceWorker' in navigator) {
     installPrompt = null;
   });
 })();
+
+
+const reloadButton = document.getElementById('reloadPage');
+if (reloadButton) {
+  reloadButton.addEventListener('click', async () => {
+    reloadButton.disabled = true;
+    reloadButton.textContent = 'Actualizando…';
+    try {
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map(registration => registration.update()));
+      }
+    } catch (error) {
+      console.warn('No se pudo comprobar la actualización:', error);
+    }
+    window.location.replace(window.location.pathname + '?refresh=' + Date.now() + window.location.hash);
+  });
+}

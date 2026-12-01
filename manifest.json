@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "Últimos Buses y Trenes de Santiago",
+  "short_name": "Buses y Trenes",
+  "description": "Planificador de viajes, últimos horarios de Metro, Tren Nos y buses RED Movilidad.",
+  "lang": "es-CL",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6fa",
+  "theme_color": "#142b4a",
+  "icons": [
+    {
+      "src": "transit-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

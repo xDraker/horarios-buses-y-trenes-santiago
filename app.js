@@ -482,7 +482,6 @@ function renderBus(){
 }
 const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('No se pudo cargar bus-data.json.gz');return r.arrayBuffer()}).then(async bytes=>{const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()});
 
-const ARRIVAL_API='https://redapi.vpardos.dev';
 let arrivalLastMode='bus';
 function arrivalOptions(){
   const list=$('arrivalOptions');list.innerHTML='';

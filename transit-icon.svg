@@ -1,1 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="512" height="512"><image href="icon-192.png" width="192" height="192" preserveAspectRatio="none"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <image href="icon-192.png?v=20261202" width="192" height="192" preserveAspectRatio="xMidYMid meet"/>
+</svg>

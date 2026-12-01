@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Últimos Buses y Trenes de Santiago",
-  "short_name": "Buses y Trenes",
-  "description": "Planificador de viajes, últimos horarios de Metro, Tren Nos y buses RED Movilidad.",
+  "name": "Horarios de Buses y Trenes en Santiago",
+  "short_name": "Horarios Buses y Trenes",
+  "description": "Consulta de horarios, primeras y últimas salidas de Metro, Tren Nos y buses RED Movilidad.",
   "lang": "es-CL",
   "start_url": "./",
   "scope": "./",

@@ -486,7 +486,7 @@ let arrivalLastMode='bus';
 function arrivalOptions(){
   const list=$('arrivalOptions');list.innerHTML='';
   if(arrivalLastMode==='bus'){
-    (gtfs?.busStops||[]).forEach(stop=>{const o=document.createElement('option');o.value=(stop[1]?stop[1]+' · ':'')+stop[2];list.appendChild(o);});
+    (gtfs?.busStops||[]).forEach(stop=>{const code=String(stop[1]||stop[0]||'').trim();const o=document.createElement('option');o.value=(code?code+' · ':'')+stop[2];list.appendChild(o);});
     $('arrivalQueryLabel').textContent='Código o nombre de paradero';$('arrivalQuery').placeholder='Ej.: PA417 o Plaza de Armas';
     $('arrivalSourceNote').textContent='Buses RED: próximas salidas según horarios programados del GTFS; no es seguimiento en vivo.';
   }else if(gtfs){
@@ -499,10 +499,15 @@ function arrivalOptions(){
   }
 }
 function arrivalBusStop(value){
-  const raw=String(value||'').trim(),code=raw.split(/\s*[·|—-]\s*/)[0].trim().toUpperCase();
+  const raw=String(value||'').trim(),code=raw.split(/\s*[·|—]\s*/)[0].trim().toUpperCase();
+  const key=code.replace(/[^A-Z0-9]/g,'');
   const stops=gtfs.busStops||[];
-  const exact=stops.find(s=>String(s[1]||'').trim().toUpperCase()===code||String(s[0]).toUpperCase()===code);
+  const stopKey=s=>String(s[0]||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const codeKey=s=>String(s[1]||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const exact=stops.find(s=>codeKey(s)===key||stopKey(s)===key);
   if(exact)return exact;
+  const codeMatches=stops.filter(s=>codeKey(s).startsWith(key)||stopKey(s).startsWith(key));
+  if(codeMatches.length===1)return codeMatches[0];
   const matches=stops.filter(s=>norm(s[2]).includes(norm(raw)));
   return matches.length===1?matches[0]:null;
 }

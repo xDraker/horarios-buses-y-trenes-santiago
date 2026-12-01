@@ -170,11 +170,29 @@ function findLatestJourneys(originValue,destinationValue,dateValue,transferMinut
   if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
   const index=buildIndex(dateValue);
   const candidates=[...new Set((index.byStation.get(origin.key)||[]).filter(item=>item.pickup).map(item=>item.departure))].sort((a,b)=>b-a);
+  const journeys=[],signatures=new Set();
   for(const departure of candidates){
     const result=findJourneys(originValue,destinationValue,dateValue,departure,transferMinutes);
-    if(result.journeys.length){result.latestDeparture=true;result.requestedDeparture=departure;return result;}
+    for(const journey of result.journeys){
+      // Normaliza los tramos como se muestran en pantalla para no repetir
+      // un mismo recorrido que internamente quedó dividido en más paraderos.
+      const displayLegs=[];
+      journey.legs.forEach(leg=>{
+        const prev=displayLegs[displayLegs.length-1];
+        if(prev&&prev.routeId===leg.routeId&&prev.direction===leg.direction&&prev.toKey===leg.fromKey){
+          prev.toKey=leg.toKey;
+        }else displayLegs.push({...leg});
+      });
+      const signature=displayLegs.map(leg=>leg.routeId+':'+leg.direction+':'+leg.fromKey+'>'+leg.toKey).join('|')+'@'+displayLegs[0].departure;
+      if(signatures.has(signature))continue;
+      signatures.add(signature);
+      journeys.push(journey);
+      if(journeys.length===3)break;
+    }
+    if(journeys.length===3)break;
   }
-  return {journeys:[],dateValue,transferMinutes,latestDeparture:true};
+  journeys.sort((a,b)=>b.legs[0].departure-a.legs[0].departure||a.time-b.time);
+  return {journeys,dateValue,transferMinutes,latestDeparture:true};
 }
 function runPlanner(){
   if(!gtfs)return;

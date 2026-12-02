@@ -42,7 +42,10 @@ function buildIndex(dateValue){
       const occurrence={tripIndex,pos,arrival:stopTime[1],departure:stopTime[2],pickup:stopTime[3]===1,dropoff:stopTime[4]===1,approximate:trip[5]===1,headway:trip[6]||0};
       if(occurrence.pickup)byStation.get(stationKey).push(occurrence);
       if(occurrence.pickup){
-        const routeId=trip[0],direction=trip[2],key=routeId+'|'+direction;
+        const routeId=trip[0],terminalRow=trip[4][trip[4].length-1],terminalStop=terminalRow?gtfs.stops[terminalRow[0]]:null;
+        // trip_headsign puede indicar un destino intermedio o estar mal informado.
+        // Para las últimas salidas, la dirección real es la estación terminal del itinerario.
+        const direction=terminalStop?stationName(terminalStop[1]):trip[2],key=routeId+'|'+norm(direction);
         if(!firstByStation.has(stationKey))firstByStation.set(stationKey,new Map());
         if(!lastByStation.has(stationKey))lastByStation.set(stationKey,new Map());
         const firstMap=firstByStation.get(stationKey),firstPrev=firstMap.get(key);

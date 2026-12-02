@@ -32,3 +32,11 @@
 @media(max-width:700px){.arrivals-form{grid-template-columns:1fr}.arrivals-form .primary-button{width:100%}.arrivals-toolbar{align-items:flex-start}}
 
 @media(max-width:600px){.mode-switch{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;gap:6px;padding:5px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.mode-button{flex:0 0 112px;min-width:112px;min-height:64px;padding:9px 8px;white-space:normal;line-height:1.25;font-size:11px;scroll-snap-align:start}.mode-switch::-webkit-scrollbar{display:none}}
+
+
+/* RED Excel: mantener el desbordamiento dentro del contenedor de la tabla. */
+html,body{max-width:100%;overflow-x:hidden}
+main,.sheets-panel,#redtsPanel{min-width:0;max-width:100%}
+#redtsTableWrap{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+#redtsTableWrap>.redts-excel{width:max-content;min-width:100%;max-width:none;table-layout:auto}
+#redtsTableWrap>.redts-excel td{max-width:320px}

@@ -1,0 +1,38 @@
+name: Validate application code
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "app.js"
+      - "tools/**/*.py"
+      - ".github/workflows/validate.yml"
+  pull_request:
+    paths:
+      - "app.js"
+      - "tools/**/*.py"
+      - ".github/workflows/validate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Check JavaScript syntax
+        run: node --check app.js
+      - name: Compile Python tools
+        run: python -m compileall -q tools

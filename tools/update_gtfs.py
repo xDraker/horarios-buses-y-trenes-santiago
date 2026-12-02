@@ -156,7 +156,7 @@ def main():
         if existing_gtfs.exists():
             try:
                 current_gtfs = json.loads(existing_gtfs.read_text(encoding="utf-8"))
-                needs_express_patterns = current_gtfs.get("expressPatternVersion") != 1
+                needs_express_patterns = current_gtfs.get("expressPatternVersion") != 2
             except (OSError, json.JSONDecodeError):
                 needs_express_patterns = True
             try:

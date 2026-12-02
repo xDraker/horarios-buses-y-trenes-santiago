@@ -105,6 +105,25 @@ def main(source, destination):
         ])
         station_meta[stop_defs[idx][1]]["routes"].add(trip_map[row["trip_id"]]["route_id"])
 
+    # Detectar patrones expresos (ruta verde/roja) dentro de una misma línea y sentido.
+    # Se consideran expresos los patrones que conservan los mismos terminales pero
+    # omiten estaciones intermedias respecto del patrón completo de mayor cobertura.
+    patterns = defaultdict(set)
+    trip_pattern = {}
+    for trip_id, trip in trip_map.items():
+        sequence = base_sequences.get(trip_id, [])
+        if sequence:
+            station_keys = tuple(stop_defs[row[0]][1] for row in sequence)
+            trip_pattern[trip_id] = station_keys
+            patterns[(trip["route_id"], trip["direction_id"])].add(station_keys)
+    express_patterns = set()
+    for pattern_group in patterns.values():
+        full_patterns = [p for p in pattern_group if len(p) == max(map(len, pattern_group))]
+        for pattern in pattern_group:
+            if any(len(pattern) < len(full) and pattern[0] == full[0] and pattern[-1] == full[-1]
+                   and all(key in full for key in pattern[1:-1]) for full in full_patterns):
+                express_patterns.add(pattern)
+
     trip_rows = []
     for trip_id, trip in trip_map.items():
         sequence = base_sequences.get(trip_id, [])
@@ -124,12 +143,14 @@ def main(source, destination):
                     shifted = [[row[0], row[1] + shift, row[2] + shift, row[3], row[4]] for row in sequence]
                     trip_rows.append([
                         trip["route_id"], trip["service_id"], trip["trip_headsign"],
-                        trip["direction_id"], shifted, approximate, headway if approximate else 0
+                        trip["direction_id"], shifted, approximate, headway if approximate else 0,
+                        1 if trip_pattern.get(trip_id) in express_patterns else 0
                     ])
         else:
             trip_rows.append([
                 trip["route_id"], trip["service_id"], trip["trip_headsign"],
-                trip["direction_id"], sequence, 0, 0
+                trip["direction_id"], sequence, 0, 0,
+                1 if trip_pattern.get(trip_id) in express_patterns else 0
             ])
 
     trip_rows.sort(key=lambda row: (row[0], row[1], row[2], row[4][0][2]))

@@ -502,7 +502,7 @@ function arrivalOptions(){
   }
 }
 function arrivalBusStop(value){
-  const raw=String(value||'').trim(),code=raw.split(/\\s*[·|—]\\s*/)[0].trim().toUpperCase();
+  const raw=String(value||'').trim(),code=raw.split(/[·|—]/,1)[0].trim().toUpperCase();
   const key=code.replace(/[^A-Z0-9]/g,'');
   const stops=busData?.s||[];
   const stopKey=s=>String(s[0]||'').toUpperCase().replace(/[^A-Z0-9]/g,'');

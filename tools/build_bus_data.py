@@ -190,11 +190,44 @@ def main(source, destination):
                                  first_times[1], first_times[2],
                                  last_times[1], last_times[2]])
 
+    # Índice de próximas salidas por paradero. Cada plantilla contiene:
+    # [service_index, route_index, direction_index, inicio, fin, headway_secs, aproximada].
+    arrivals_by_stop = defaultdict(list)
+    stop_index_by_id = {stop["stop_id"]: i for i, stop in enumerate(stops)}
+    for trip_id, trip in bus_trips.items():
+        sequence = sequences.get(trip_id, [])
+        if not sequence:
+            continue
+        base_departure = sequence[0][2]
+        route_i = route_index[trip["route_id"]]
+        direction_i = direction_index[trip["trip_headsign"]]
+        service_i = service_index[trip["service_id"]]
+        trip_windows = windows.get(trip_id, [])
+        if trip_windows:
+            for window in trip_windows:
+                headway = int(window["headway_secs"] or 0)
+                if headway <= 0:
+                    continue
+                start_time = seconds(window["start_time"])
+                end_time = seconds(window["end_time"])
+                approximate = 0 if str(window.get("exact_times", "0")) == "1" else 1
+                for _, stop_id, departure in sequence:
+                    stop_i = stop_index_by_id.get(stop_id)
+                    if stop_i is None:
+                        continue
+                    offset = departure - base_departure
+                    arrivals_by_stop[stop_i].append([service_i, route_i, direction_i, start_time + offset, end_time + offset, headway, approximate])
+        else:
+            for _, stop_id, departure in sequence:
+                stop_i = stop_index_by_id.get(stop_id)
+                if stop_i is not None:
+                    arrivals_by_stop[stop_i].append([service_i, route_i, direction_i, departure, departure, 0, 0])
+
     stop_rows = []
-    for stop in stops:
+    for stop_i, stop in enumerate(stops):
         stop_id = stop["stop_id"]
-        if stop_id in by_stop:
-            stop_rows.append([stop_id, stop["stop_name"], stop["stop_code"], stop["stop_lat"], stop["stop_lon"], by_stop[stop_id]])
+        if stop_id in by_stop or arrivals_by_stop.get(stop_i):
+            stop_rows.append([stop_id, stop["stop_name"], stop["stop_code"], stop["stop_lat"], stop["stop_lon"], by_stop.get(stop_id, []), stop_i])
 
     calendar_map = {}
     day_names = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -212,6 +245,7 @@ def main(source, destination):
         "r": [[r["route_short_name"], r["route_long_name"], r["route_color"], r["route_text_color"]] for r in bus_routes],
         "d": directions, "v": services, "c": calendar_map, "e": dict(exception_map),
         "s": stop_rows,
+        "a": [arrivals_by_stop.get(i, []) for i in range(len(stops))],
         "m": {
             "feedStart": info.get("feed_start_date", ""),
             "feedEnd": info.get("feed_end_date", ""),
@@ -222,7 +256,7 @@ def main(source, destination):
     }
     with gzip.open(destination, "wt", encoding="utf-8", compresslevel=9) as output:
         json.dump(result, output, ensure_ascii=False, separators=(",", ":"))
-    print("Buses:", len(bus_routes), "servicios;", len(stop_rows), "paradas;", sum(len(s[5]) for s in stop_rows), "combinaciones")
+    print("Buses:", len(bus_routes), "servicios;", len(stop_rows), "paradas;", sum(len(s[5]) for s in stop_rows), "combinaciones;", sum(len(x) for x in arrivals_by_stop.values()), "plantillas de próximas salidas")
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:

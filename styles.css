@@ -44,3 +44,7 @@ main,.sheets-panel,#redtsPanel{min-width:0;max-width:100%}
 
 /* En escritorio, mostrar todas las pestañas sin recortar el extremo derecho. */
 @media(min-width:601px){.mode-switch{flex-wrap:wrap;width:100%;max-width:100%;}.mode-button{white-space:normal;line-height:1.25;}}
+
+
+.express-filter{display:flex;align-items:center;gap:9px;align-self:end;padding:10px 12px;border:1px solid #d5dee8;border-radius:9px;background:#f8fafc;color:#34465c;font-size:13px;font-weight:600;cursor:pointer}.express-filter input{width:17px;height:17px;accent-color:#c62828;flex:0 0 auto}
+@media(max-width:700px){.express-filter{grid-column:1/-1}}

@@ -31,14 +31,14 @@ function dateLabel(dateValue){
   const d=new Date(dateValue+'T12:00:00');
   return new Intl.DateTimeFormat('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);
 }
-function buildIndex(dateValue){
+function buildIndex(dateValue,filterExpress=false){
   const includeExpress=$('showExpress')?.checked!==false;
-  const cacheKey=dateValue+'|express:'+includeExpress;
+  const cacheKey=dateValue+'|filterExpress:'+filterExpress+'|express:'+includeExpress;
   if(timetableCache.has(cacheKey))return timetableCache.get(cacheKey);
   const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
   gtfs.trips.forEach((trip,tripIndex)=>{
     if(!active.has(trip[1]))return;
-    if(!includeExpress&&trip[7]===1)return;
+    if(filterExpress&&!includeExpress&&trip[7]===1)return;
     trip[4].forEach((stopTime,pos)=>{
       const stop=gtfs.stops[stopTime[0]],stationKey=stop[1];
       if(!byStation.has(stationKey))byStation.set(stationKey,[]);
@@ -269,7 +269,7 @@ function renderLastTrains(){
   $('showLastTrains').textContent='Consultar '+(first?'primeros':'últimos')+' trenes';
   if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
   if(!date||date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
-  const index=buildIndex(date),map=(first?index.firstByStation:index.lastByStation).get(station.key);
+  const index=buildIndex(date,true),map=(first?index.firstByStation:index.lastByStation).get(station.key);
   if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
   let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
@@ -508,14 +508,24 @@ async function renderTrainArrivals(){
   if(!isNos&&!stationHasRoute(station,'L1')&&!stationHasRoute(station,'L2')&&!stationHasRoute(station,'L3')&&!stationHasRoute(station,'L4')&&!stationHasRoute(station,'L4A')&&!stationHasRoute(station,'L5')&&!stationHasRoute(station,'L6')){box.innerHTML='<div class="no-route"><strong>Selecciona una estación de Metro</strong><p>Para consultar Tren Nos, cambia el medio de transporte.</p></div>';return;}
   const date=dateISO();
   if(date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Horario GTFS no vigente para hoy</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
-  const index=buildIndex(date),now=new Date(),seconds=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
-  const rows=(index.byStation.get(station.key)||[]).filter(o=>o.departure>=seconds).map(o=>({o,trip:gtfs.trips[o.tripIndex]})).filter(x=>isNos?x.trip[0]==='MTN':x.trip[0]!=='MTN').sort((a,b)=>a.o.departure-b.o.departure).slice(0,10);
+  // Consulta directa del GTFS: recorre los viajes activos y sus paradas,
+  // sin depender del índice de primeras/últimas salidas ni del filtro expreso.
+  const active=activeServices(date),now=new Date(),seconds=now.getHours()*3600+now.getMinutes()*60+now.getSeconds(),rows=[];
+  gtfs.trips.forEach(trip=>{
+    if(!active.has(trip[1])||(isNos?trip[0]!=='MTN':trip[0]==='MTN'))return;
+    trip[4].forEach(stopTime=>{
+      const stop=gtfs.stops[stopTime[0]];
+      if(!stop||stop[1]!==station.key||stopTime[3]!==1||stopTime[2]<seconds)return;
+      rows.push({trip,departure:stopTime[2]});
+    });
+  });
+  rows.sort((a,b)=>a.departure-b.departure);rows.length= Math.min(rows.length,10);
   box.innerHTML='<div class="loading">Calculando próximas salidas…</div>';
   const statusLabel='No disponible (se muestran horarios GTFS)';
   let body='';
-  rows.forEach(({o,trip})=>{
-    const meta=routeMeta(trip[0]),mins=Math.max(0,Math.ceil((o.departure-seconds)/60));
-    body+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(trip[2]||'Dirección no informada')+'</td><td class="last-time">'+formatTime(o.departure)+'</td><td>'+mins+' min</td></tr>';
+  rows.forEach(({trip,departure})=>{
+    const meta=routeMeta(trip[0]),mins=Math.max(0,Math.ceil((departure-seconds)/60));
+    body+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(trip[2]||'Dirección no informada')+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Estado operativo: '+esc(statusLabel)+'</p>'+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>No quedan salidas programadas para hoy</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+

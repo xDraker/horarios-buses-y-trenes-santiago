@@ -49,7 +49,7 @@ function buildIndex(dateValue,filterExpress=false){
         // No mostrar un tren como salida en dirección a la misma estación donde termina.
         // El terminal del itinerario define el destino real, no el trip_headsign.
         if(terminalStop&&norm(stationName(terminalStop[1]))===norm(stationName(stationKey)))return;
-        const direction=terminalStop?stationName(terminalStop[1]):trip[2],key=routeId+'|'+norm(direction);
+        // Mantener separados los servicios expresos (Ruta Verde/Roja): comparten terminal con el servicio regular, pero no el patrón de paradas ni el horario.\n        const direction=trip[7]===1?(trip[2]|| (terminalStop?stationName(terminalStop[1]):'')):(terminalStop?stationName(terminalStop[1]):trip[2]),key=routeId+'|'+norm(direction);
         if(!firstByStation.has(stationKey))firstByStation.set(stationKey,new Map());
         if(!lastByStation.has(stationKey))lastByStation.set(stationKey,new Map());
         const firstMap=firstByStation.get(stationKey),firstPrev=firstMap.get(key);

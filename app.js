@@ -32,11 +32,13 @@ function dateLabel(dateValue){
   return new Intl.DateTimeFormat('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);
 }
 function buildIndex(dateValue){
-  if(timetableCache.has(dateValue))return timetableCache.get(dateValue);
+  const includeExpress=$('showExpress')?.checked!==false;
+  const cacheKey=dateValue+'|express:'+includeExpress;
+  if(timetableCache.has(cacheKey))return timetableCache.get(cacheKey);
   const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
   gtfs.trips.forEach((trip,tripIndex)=>{
     if(!active.has(trip[1]))return;
-    if(!$('showExpress')?.checked&&trip[7]===1)return;
+    if(!includeExpress&&trip[7]===1)return;
     trip[4].forEach((stopTime,pos)=>{
       const stop=gtfs.stops[stopTime[0]],stationKey=stop[1];
       if(!byStation.has(stationKey))byStation.set(stationKey,[]);
@@ -60,8 +62,8 @@ function buildIndex(dateValue){
   });
   byStation.forEach(list=>list.sort((a,b)=>a.departure-b.departure));
   const result={active,byStation,firstByStation,lastByStation};
-  timetableCache.set(dateValue,result);
-  if(timetableCache.size>8)timetableCache.delete(timetableCache.keys().next().value);
+  timetableCache.set(cacheKey,result);
+  if(timetableCache.size>16)timetableCache.delete(timetableCache.keys().next().value);
   return result;
 }
 function resolveStation(value){

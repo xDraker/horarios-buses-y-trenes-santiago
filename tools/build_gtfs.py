@@ -132,64 +132,6 @@ def main(source, destination):
                 trip["direction_id"], sequence, 0, 0
             ])
 
-    # Datos completos de salidas de RED para la pestaña Próximas Llegadas.
-    # Se mantienen separados de Metro/Tren para no alterar el planificador ferroviario.
-    bus_routes = [r for r in routes_all if r["agency_id"] in ("RM", "BAA")]
-    bus_route_names = {r["route_id"]: (r["route_short_name"] or r["route_long_name"]) for r in bus_routes}
-    bus_trip_map = {t["trip_id"]: t for t in trips_all if t["route_id"] in bus_route_names}
-    bus_stop_ids = sorted({row["stop_id"] for row in stop_times_all if row["trip_id"] in bus_trip_map})
-    bus_stops = {row["stop_id"]: row for row in stops_all}
-    bus_stop_index = {stop_id: i for i, stop_id in enumerate(bus_stop_ids)}
-    bus_stop_rows = [[stop_id, bus_stops[stop_id].get("stop_code", ""), bus_stops[stop_id]["stop_name"]]
-                     for stop_id in bus_stop_ids]
-    bus_sequences = defaultdict(list)
-    for row in stop_times_all:
-        if row["trip_id"] in bus_trip_map:
-            idx = bus_stop_index[row["stop_id"]]
-            bus_sequences[row["trip_id"]].append([
-                int(row["stop_sequence"]), idx,
-                seconds(row["arrival_time"]), seconds(row["departure_time"]),
-                0 if row["pickup_type"] == "1" else 1
-            ])
-    for trip_id in bus_sequences:
-        bus_sequences[trip_id].sort(key=lambda row: row[0])
-    bus_frequency_map = defaultdict(list)
-    for row in frequencies_all:
-        if row["trip_id"] in bus_trip_map:
-            bus_frequency_map[row["trip_id"]].append(row)
-
-    bus_trip_rows = []
-    for trip_id, trip in bus_trip_map.items():
-        sequence = bus_sequences.get(trip_id, [])
-        if not sequence:
-            continue
-        base_start = sequence[0][3]
-        windows = bus_frequency_map.get(trip_id, [])
-        if windows:
-            for window in windows:
-                start = seconds(window["start_time"])
-                end = seconds(window["end_time"])
-                headway = int(window["headway_secs"] or 0)
-                if headway <= 0:
-                    continue
-                approximate = 0 if window.get("exact_times") == "1" else 1
-                for departure in range(start, end, headway):
-                    shift = departure - base_start
-                    shifted = [[row[1], row[2] + shift, row[3] + shift, row[4]]
-                               for row in sequence]
-                    bus_trip_rows.append([
-                        bus_route_names[trip["route_id"]], trip["service_id"],
-                        trip["trip_headsign"], shifted, approximate,
-                        headway if approximate else 0
-                    ])
-        else:
-            bus_trip_rows.append([
-                bus_route_names[trip["route_id"]], trip["service_id"],
-                trip["trip_headsign"],
-                [[row[1], row[2], row[3], row[4]] for row in sequence], 0, 0
-            ])
-    bus_trip_rows.sort(key=lambda row: (row[0], row[1], row[2], row[3][0][2]))
-
     trip_rows.sort(key=lambda row: (row[0], row[1], row[2], row[4][0][2]))
     station_rows = sorted(
         [{"key": key, "name": value["name"], "routes": sorted(value["routes"])} for key, value in station_meta.items()],
@@ -205,9 +147,7 @@ def main(source, destination):
         "stations": station_rows,
         "calendar": calendar,
         "exceptions": exceptions,
-        "trips": trip_rows,
-        "busStops": bus_stop_rows,
-        "busTrips": bus_trip_rows
+        "trips": trip_rows
     }
     with open(destination, "w", encoding="utf-8") as output:
         json.dump(result, output, ensure_ascii=False, separators=(",", ":"))

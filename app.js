@@ -57,11 +57,11 @@ function buildIndex(dateValue,filterExpress=false){
         // No mostrar un tren como salida en dirección a la misma estación donde termina.
         // El terminal del itinerario define el destino real, no el trip_headsign.
         if(terminalStop&&norm(stationName(terminalStop[1]))===norm(stationName(stationKey)))return;
-        // Mantener separados los servicios expresos (Ruta Verde/Roja): comparten terminal con el servicio regular, pero no el patrón de paradas ni el horario.\n        const direction=trip[7]===1?(trip[2]|| (terminalStop?stationName(terminalStop[1]):'')):(terminalStop?stationName(terminalStop[1]):trip[2]),key=routeId+'|'+norm(direction);
+        // Mantener separados los servicios expresos (Ruta Verde/Roja): comparten terminal con el servicio regular, pero no el patrón de paradas ni el horario.\n        const express=trip[7]===1,direction=express?(trip[2]|| (terminalStop?stationName(terminalStop[1]):'')):(terminalStop?stationName(terminalStop[1]):trip[2]),key=routeId+'|'+norm(direction)+'|'+(express?'express':'regular');
         if(!firstByStation.has(stationKey))firstByStation.set(stationKey,new Map());
         if(!lastByStation.has(stationKey))lastByStation.set(stationKey,new Map());
         const firstMap=firstByStation.get(stationKey),firstPrev=firstMap.get(key);
-        const row={routeId,direction,departure:occurrence.departure,arrival:occurrence.arrival,tripIndex,approximate:occurrence.approximate,headway:occurrence.headway};
+        const row={routeId,direction,express,departure:occurrence.departure,arrival:occurrence.arrival,tripIndex,approximate:occurrence.approximate,headway:occurrence.headway};
         if(!firstPrev||occurrence.departure<firstPrev.departure)firstMap.set(key,row);
         const lastMap=lastByStation.get(stationKey),lastPrev=lastMap.get(key);
         if(!lastPrev||occurrence.departure>lastPrev.departure)lastMap.set(key,row);
@@ -111,7 +111,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
     }
     return first;
   };
-  const initial={station:origin.key,time:departureSeconds,lastRoute:null,transfers:0,legs:[],visited:[origin.key],usedRoutes:[]};
+  const initial={station:origin.key,time:departureSeconds,lastRoute:null,transfers:0,legs:[]};
   push(initial);best.set(stateKey(initial),departureSeconds);
   let expanded=0;
   while(queue.length&&expanded<3500&&found.length<3){
@@ -123,24 +123,20 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
       if(!signatures.has(signature)){signatures.add(signature);found.push(state);}
       continue;
     }
-    const occurrences=index.byStation.get(state.station)||[],seenDirection=new Map();
+    const occurrences=index.byStation.get(state.station)||[];
     for(const occurrence of occurrences){
       const trip=gtfs.trips[occurrence.tripIndex],routeId=trip[0],routeChange=state.lastRoute!==null&&state.lastRoute!==routeId;
       if(state.legs.length===0&&requiredFirstRoute&&routeId!==requiredFirstRoute)continue;
       if(routeChange&&state.transfers>=3)continue;
-      if(state.usedRoutes.includes(routeId)&&state.lastRoute!==routeId)continue;
       const minWait=routeChange?transferMinutes*60:0;
       if(occurrence.departure<state.time+minWait)continue;
-      const directionKey=routeId+'|'+trip[2],count=seenDirection.get(directionKey)||0;
-      if(count>=2)continue;
-      seenDirection.set(directionKey,count+1);
       const seq=trip[4];
       for(let j=occurrence.pos+1;j<seq.length;j++){
         const row=seq[j];if(row[4]!==1)continue;
         const stop=gtfs.stops[row[0]],nextStation=stop[1];
-        if(nextStation===state.station||state.visited.includes(nextStation))continue;
+        if(nextStation===state.station)continue;
         const leg={routeId,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
-        const next={station:nextStation,time:row[1],lastRoute:routeId,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg],visited:[...state.visited,nextStation],usedRoutes:state.usedRoutes.includes(routeId)?state.usedRoutes:[...state.usedRoutes,routeId]};
+        const next={station:nextStation,time:row[1],lastRoute:routeId,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg]};
         if(nextStation===target){
           const signature=next.legs.map(l=>l.routeId+':'+l.fromKey+'>'+l.toKey).join('|');
           if(!signatures.has(signature)){signatures.add(signature);found.push(next);}
@@ -283,7 +279,7 @@ function renderLastTrains(){
   let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId);
-    html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(row.direction)+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
+    html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(row.direction)+(row.express?' · Expreso':' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
   });
   html+='</tbody></table></div><p class="other-routes">Se muestra la '+(first?'primera':'última')+' salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la '+(first?'primera':'última')+' ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
   box.innerHTML=html;
@@ -617,6 +613,7 @@ $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('arrivalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')renderArrivals();});
 $('showLastTrains').addEventListener('click',renderLastTrains);
+$('showExpress').addEventListener('change',()=>{timetableCache.clear();if($('lastStationInput').value.trim())renderLastTrains();});
 $('trainDepartureMode').addEventListener('change',renderLastTrains);
 $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')renderLastTrains();});
 $('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())renderLastTrains();});

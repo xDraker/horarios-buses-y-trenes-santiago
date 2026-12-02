@@ -12,7 +12,7 @@
 <title>Horarios de Buses y Trenes en Santiago</title>
 <link rel="icon" type="image/png" href="favicon.png?v=20261203">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261203">
-<link rel="stylesheet" href="styles.css?v=20261203-desktop-tabs">
+<link rel="stylesheet" href="styles.css?v=20261202-tabs-repair1">
 </head>
 <body>
 <header class="top">
@@ -153,6 +153,23 @@
   <p class="footnote">GTFS DTPM, versión V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Se conservan las 15 hojas de Metro y la tabla RED actualizada al 29-11-2026.</p>
 </main>
 <footer>Consulta informativa · Horarios programados, no seguimiento en tiempo real</footer>
-<script src="app.js?v=arrivals-20261202"></script>
+<script src="app.js?v=20261202-tabs-repair1"></script>
+<script>
+// Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
+document.querySelector(".mode-switch")?.addEventListener("click", event => {
+  const button = event.target.closest(".mode-button");
+  if (!button) return;
+  const mode = button.dataset.mode;
+  ["arrivals", "planner", "last", "bus", "sheets", "redts"].forEach(key => {
+    const panel = document.getElementById(key + "Panel");
+    if (panel) panel.hidden = key !== mode;
+  });
+  document.querySelectorAll(".mode-button").forEach(item => {
+    const active = item === button;
+    item.classList.toggle("active", active);
+    item.setAttribute("aria-pressed", String(active));
+  });
+});
+</script>
 </body>
 </html>

@@ -489,72 +489,16 @@ function renderBus(){
 }
 const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('No se pudo cargar bus-data.json.gz');return r.arrayBuffer()}).then(async bytes=>{const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()});
 
-let arrivalLastMode='bus';
+let arrivalLastMode='metro';
 function arrivalOptions(){
   const list=$('arrivalOptions');list.innerHTML='';
-  if(arrivalLastMode==='bus'){
-    (busData?.s||[]).forEach(stop=>{
-      const code=String(stop[2]||stop[0]||'').trim();
-      const o=document.createElement('option');o.value=(code?code+' · ':'')+stop[1];list.appendChild(o);
-    });
-    $('arrivalQueryLabel').textContent='Código o nombre de paradero';
-    $('arrivalQuery').placeholder='Ej.: PA417 o Plaza de Armas';
-    $('arrivalSourceNote').textContent='Buses RED: próximas salidas según horarios programados del GTFS; las frecuencias son estimadas, no es seguimiento en vivo.';
-  }else if(gtfs){
-    const relevant=new Set();
-    gtfs.trips.filter(t=>(t[0]==='MTN')===(arrivalLastMode==='tren')).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
-    gtfs.stations.filter(st=>relevant.has(st.key)).forEach(st=>{const o=document.createElement('option');o.value=st.name;list.appendChild(o);});
-    $('arrivalQueryLabel').textContent='Estación';$('arrivalQuery').placeholder=arrivalLastMode==='tren'?'Ej.: Nos o Alameda':'Ej.: Los Héroes';
-    $('arrivalSourceNote').textContent='Trenes: próximas salidas según horarios programados GTFS; no es seguimiento en vivo.';
-  }
-}
-function arrivalBusStop(value){
-  const raw=String(value||'').trim(),code=raw.split(/[·|—]/,1)[0].trim().toUpperCase();
-  const key=code.replace(/[^A-Z0-9]/g,'');
-  const stops=busData?.s||[];
-  const stopKey=s=>String(s[0]||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  const codeKey=s=>String(s[2]||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  const exact=stops.find(s=>codeKey(s)===key||stopKey(s)===key);
-  if(exact)return exact;
-  const codeMatches=stops.filter(s=>codeKey(s).startsWith(key)||stopKey(s).startsWith(key));
-  if(codeMatches.length===1)return codeMatches[0];
-  const matches=stops.filter(s=>norm(s[1]).includes(norm(raw)));
-  return matches.length===1?matches[0]:null;
-}
-function renderBusArrivals(){
-  const raw=$('arrivalQuery').value.trim(),stop=arrivalBusStop(raw),box=$('arrivalResults');
-  if(!raw){box.innerHTML='<div class="empty-state"><strong>Ingresa un código o nombre de parada</strong><span>Ejemplo: PA417.</span></div>';return;}
-  if(!busData||!Array.isArray(busData.a)){box.innerHTML='<div class="no-route"><strong>Datos de próximas salidas no disponibles</strong><p>El índice de buses aún no contiene las plantillas de horarios necesarias. Actualiza los datos GTFS.</p></div>';return;}
-  if(!stop){
-    const possible=(busData.s||[]).filter(s=>norm((s[2]||'')+' '+s[0]+' '+s[1]).includes(norm(raw))).slice(0,6);
-    box.innerHTML='<div class="no-route"><strong>No pude identificar una parada única</strong><p>'+(possible.length?'Coincidencias: '+possible.map(s=>esc((s[2]||s[0])+' · '+s[1])).join(' / '):'Revisa el código o nombre ingresado.')+'</p></div>';return;
-  }
-  const date=dateISO(),feedStart=busData.m?.feedStart||gtfs.feedStart,feedEnd=busData.m?.feedEnd||gtfs.feedEnd;
-  if(date<feedStart||date>feedEnd){box.innerHTML='<div class="no-route"><strong>Horario GTFS no vigente para hoy</strong><p>El feed disponible cubre '+feedStart+' a '+feedEnd+'.</p></div>';return;}
-  const now=new Date(),seconds=now.getHours()*3600+now.getMinutes()*60+now.getSeconds(),active=busActive(date);
-  const stopIndex=Number.isInteger(stop[6])?stop[6]:(busData.s||[]).findIndex(s=>s[0]===stop[0]);
-  const templates=busData.a[stopIndex]||[],rows=[];
-  templates.forEach(t=>{
-    if(!active.has(busData.v[t[0]]))return;
-    const start=t[3],end=t[4],headway=t[5],approximate=t[6]===1;
-    if(headway>0){
-      let departure=start+Math.max(0,Math.ceil((seconds-start)/headway))*headway,added=0;
-      while(departure<end&&added<3){
-        if(departure>=seconds)rows.push({service:busData.r[t[1]][0],destination:busData.d[t[2]]||'Destino no informado',departure,approximate,headway});
-        departure+=headway;added++;
-      }
-    }else if(start>=seconds)rows.push({service:busData.r[t[1]][0],destination:busData.d[t[2]]||'Destino no informado',departure:start,approximate:false,headway:0});
-  });
-  rows.sort((a,b)=>a.departure-b.departure);
-  const shown=rows.slice(0,12);let body='';
-  shown.forEach(row=>{
-    const mins=Math.max(0,Math.ceil((row.departure-seconds)/60));
-    body+='<tr><td><strong>'+esc(row.service)+'</strong></td><td>'+esc(row.destination)+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · frecuencia '+Math.round(row.headway/60)+' min</small>':'')+'</td><td>'+mins+' min</td></tr>';
-  });
-  box.innerHTML='<div class="results-heading"><strong>'+esc(stop[1])+'</strong><span>Código '+esc(stop[2]||stop[0])+' · '+esc(dateLabel(date))+'</span></div>'+
-    (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>No quedan salidas programadas para hoy</strong><span>No se encontraron viajes activos con salida pendiente para este paradero.</span></div>')+
-    '<p class="other-routes">Horarios programados del GTFS vigente. No consideran retrasos, posiciones reales de buses ni cambios operacionales. Las salidas por frecuencia son estimadas.</p>';
-  $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'.';
+  if(!gtfs)return;
+  const relevant=new Set();
+  gtfs.trips.filter(t=>(t[0]==='MTN')===(arrivalLastMode==='tren')).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
+  gtfs.stations.filter(st=>relevant.has(st.key)).forEach(st=>{const o=document.createElement('option');o.value=st.name;list.appendChild(o);});
+  $('arrivalQueryLabel').textContent='Estación';
+  $('arrivalQuery').placeholder=arrivalLastMode==='tren'?'Ej.: Nos o Alameda':'Ej.: Los Héroes';
+  $('arrivalSourceNote').textContent='Metro y Tren Nos: próximas salidas según horarios programados GTFS; no es seguimiento en vivo.';
 }
 async function renderTrainArrivals(){
   const raw=$('arrivalQuery').value.trim(),box=$('arrivalResults'),mode=$('arrivalMode').value,isNos=mode==='tren';
@@ -580,7 +524,6 @@ async function renderTrainArrivals(){
 }
 async function renderArrivals(){
   if(!gtfs){$('arrivalResults').innerHTML='<div class="loading">Cargando datos de transporte…</div>';return;}
-  if($('arrivalMode').value==='bus')return renderBusArrivals();
   return renderTrainArrivals();
 }
 

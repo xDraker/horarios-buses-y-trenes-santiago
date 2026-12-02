@@ -37,18 +37,18 @@
   </nav>
   <section id="arrivalsPanel" class="planner-panel" hidden>
     <div class="panel-heading">
-      <div><p class="eyebrow">CONSULTA DE LLEGADAS</p><h2>¿Qué viene ahora?</h2><p class="sub">Consulta buses por código de parada y próximas salidas programadas de trenes por estación.</p></div>
-      <span class="source-chip">Buses RED · Trenes GTFS</span>
+      <div><p class="eyebrow">CONSULTA DE LLEGADAS</p><h2>¿Qué viene ahora?</h2><p class="sub">Consulta las próximas salidas programadas de Metro y Tren Nos por estación.</p></div>
+      <span class="source-chip">Metro · Tren Nos · GTFS</span>
     </div>
     <div class="arrivals-form">
-      <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="bus">Bus RED · Horario programado</option><option value="metro">Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option></select></div>
-      <div class="field"><label id="arrivalQueryLabel" for="arrivalQuery">Código o nombre de paradero</label><input id="arrivalQuery" list="arrivalOptions" autocomplete="off" placeholder="Ej.: PA417 o Plaza de Armas"><datalist id="arrivalOptions"></datalist></div>
+      <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="metro" selected>Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option></select></div>
+      <div class="field"><label id="arrivalQueryLabel" for="arrivalQuery">Estación</label><input id="arrivalQuery" list="arrivalOptions" autocomplete="off" placeholder="Ej.: Los Héroes"><datalist id="arrivalOptions"></datalist></div>
       <button id="searchArrivals" class="primary-button" type="button">Consultar llegadas</button>
     </div>
-    <div class="arrivals-toolbar"><span id="arrivalSourceNote">Predicciones de llegada consultadas en línea.</span><button id="refreshArrivals" type="button" class="refresh-arrivals">Actualizar</button></div>
-    <p class="planner-hint" id="arrivalStatus" aria-live="polite">Ingresa un código de parada para consultar los buses que vienen.</p>
-    <div id="arrivalResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Esperando consulta</strong><span>Selecciona el medio e ingresa un código de parada o estación.</span></div></div>
-    <aside class="method-note"><strong>Cómo interpretar los datos</strong><p>Las próximas salidas de buses se calculan con los horarios programados del GTFS RED; no representan la ubicación ni el tiempo real de llegada de los buses. Las próximas salidas de Metro y Tren Nos se calculan con los horarios programados del GTFS vigente: no representan la ubicación ni el retraso real de los trenes. La consulta de estado operativo de Metro/Tren Nos es informativa y se muestra por separado cuando está disponible.</p></aside>
+    <div class="arrivals-toolbar"><span id="arrivalSourceNote">Próximas salidas según horarios programados GTFS.</span><button id="refreshArrivals" type="button" class="refresh-arrivals">Actualizar</button></div>
+    <p class="planner-hint" id="arrivalStatus" aria-live="polite">Selecciona Metro o Tren Nos e ingresa una estación.</p>
+    <div id="arrivalResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Esperando consulta</strong><span>Selecciona el medio de transporte e ingresa una estación.</span></div></div>
+    <aside class="method-note"><strong>Cómo interpretar los datos</strong><p>Las próximas salidas de Metro y Tren Nos se calculan con los horarios programados del GTFS vigente: no representan la ubicación ni el retraso real de los trenes. La consulta de estado operativo de Metro/Tren Nos es informativa y se muestra por separado cuando está disponible.</p></aside>
   </section>
   <section id="plannerPanel" class="planner-panel">
     <div class="panel-heading">
@@ -153,7 +153,7 @@
   <p class="footnote">GTFS DTPM, versión V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Se conservan las 15 hojas de Metro y la tabla RED actualizada al 29-11-2026.</p>
 </main>
 <footer>Consulta informativa · Horarios programados, no seguimiento en tiempo real</footer>
-<script src="app.js?v=20261203-express-filter-1"></script>
+<script src="app.js?v=20261203-arrivals-metro-tren-only"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

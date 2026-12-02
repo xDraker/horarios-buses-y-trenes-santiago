@@ -116,12 +116,25 @@ def main(source, destination):
             station_keys = tuple(stop_defs[row[0]][1] for row in sequence)
             trip_pattern[trip_id] = station_keys
             patterns[(trip["route_id"], trip["direction_id"])].add(station_keys)
+    def is_ordered_subsequence(candidate, full):
+        """True si candidate conserva el orden de paradas del recorrido completo."""
+        position = 0
+        for key in full:
+            if position < len(candidate) and candidate[position] == key:
+                position += 1
+        return position == len(candidate)
+
     express_patterns = set()
     for pattern_group in patterns.values():
         full_patterns = [p for p in pattern_group if len(p) == max(map(len, pattern_group))]
         for pattern in pattern_group:
-            if any(len(pattern) < len(full) and pattern[0] == full[0] and pattern[-1] == full[-1]
-                   and all(key in full for key in pattern[1:-1]) for full in full_patterns):
+            if any(
+                len(pattern) < len(full)
+                and pattern[0] == full[0]
+                and pattern[-1] == full[-1]
+                and is_ordered_subsequence(pattern, full)
+                for full in full_patterns
+            ):
                 express_patterns.add(pattern)
 
     trip_rows = []
@@ -160,7 +173,7 @@ def main(source, destination):
     )
     info = feed_info[0] if feed_info else {}
     result = {
-        "expressPatternVersion": 1,
+        "expressPatternVersion": 2,
         "version": info.get("feed_version") or "GTFS",
         "feedStart": iso_date(info.get("feed_start_date", "")),
         "feedEnd": iso_date(info.get("feed_end_date", "")),
@@ -175,7 +188,13 @@ def main(source, destination):
         json.dump(result, output, ensure_ascii=False, separators=(",", ":"))
     exact = sum(1 for row in trip_rows if row[5] == 0)
     estimated = len(trip_rows) - exact
+    express_count = sum(1 for row in trip_rows if row[7] == 1)
+    express_by_route = defaultdict(int)
+    for row in trip_rows:
+        if row[7] == 1:
+            express_by_route[row[0]] += 1
     print("GTFS convertido:", len(trip_rows), "salidas/viajes;", len(stop_defs), "paradas;", len(station_rows), "estaciones;", exact, "exactos;", estimated, "estimados por frecuencia")
+    print("Patrones expresos:", len(express_patterns), "patrones;", express_count, "viajes;", dict(sorted(express_by_route.items())))
 
 
 if __name__ == "__main__":

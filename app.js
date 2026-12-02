@@ -43,8 +43,9 @@ function buildIndex(dateValue){
       if(occurrence.pickup)byStation.get(stationKey).push(occurrence);
       if(occurrence.pickup){
         const routeId=trip[0],terminalRow=trip[4][trip[4].length-1],terminalStop=terminalRow?gtfs.stops[terminalRow[0]]:null;
-        // trip_headsign puede indicar un destino intermedio o estar mal informado.
-        // Para las últimas salidas, la dirección real es la estación terminal del itinerario.
+        // No mostrar un tren como salida en dirección a la misma estación donde termina.
+        // El terminal del itinerario define el destino real, no el trip_headsign.
+        if(terminalStop&&terminalStop[1]===stationKey)continue;
         const direction=terminalStop?stationName(terminalStop[1]):trip[2],key=routeId+'|'+norm(direction);
         if(!firstByStation.has(stationKey))firstByStation.set(stationKey,new Map());
         if(!lastByStation.has(stationKey))lastByStation.set(stationKey,new Map());

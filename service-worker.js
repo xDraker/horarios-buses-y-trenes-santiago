@@ -1,4 +1,5 @@
-// PWA online-first: no almacena horarios ni datos GTFS sin conexión.
+// PWA online-first. Las consultas usan datos GTFS disponibles en red.
+const APP_ASSET_VERSION = '20261203';
 self.addEventListener('install', event => {
   self.skipWaiting();
 });

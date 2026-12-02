@@ -1,8 +1,8 @@
 From d65d0b3ccc35e81b951aca4d560e7c43411c559f Mon Sep 17 00:00:00 2001
 From: claude <claude@example.com>
 Date: Wed, 2 Dec 2026 23:34:56 +0000
-Subject: [PATCH] Hora de Santiago, salidas tras medianoche, carga diferida de
- buses y service worker offline
+Subject: [PATCH 1/2] Hora de Santiago, salidas tras medianoche, carga diferida
+ de buses y service worker offline
 
 ---
  app.js            | 70 +++++++++++++++++++++++++++++++++-------------
@@ -231,6 +231,65 @@ index 3c9f958..fbb83be 100644
 +  } else {
 +    event.respondWith(networkFirst(event, request, request.url));
 +  }
+ });
+-- 
+2.43.0
+
+
+From cfab4275dce5ba3b54682ab3779139ef506fc009 Mon Sep 17 00:00:00 2001
+From: claude <claude@example.com>
+Date: Wed, 2 Dec 2026 23:41:57 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?Service=20worker:=20nunca=20empeorar=20la?=
+ =?UTF-8?q?=20carga=20si=20falla=20la=20cach=C3=A9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ service-worker.js | 14 +++++++++-----
+ 1 file changed, 9 insertions(+), 5 deletions(-)
+
+diff --git a/service-worker.js b/service-worker.js
+index fbb83be..fe23272 100644
+--- a/service-worker.js
++++ b/service-worker.js
+@@ -33,7 +33,7 @@ function networkFirst(event, request, key) {
+     return response;
+   });
+   event.waitUntil(network.catch(() => {}));
+-  return caches.match(key).then(cached => {
++  return caches.match(key).catch(() => undefined).then(cached => {
+     if (!cached) return network;
+     const timeout = new Promise(resolve => setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS));
+     return Promise.race([network.catch(() => null), timeout]).then(response => response || cached);
+@@ -41,7 +41,7 @@ function networkFirst(event, request, key) {
+ }
+ 
+ function cacheFirst(request) {
+-  return caches.match(request).then(cached => {
++  return caches.match(request).catch(() => undefined).then(cached => {
+     if (cached) return cached;
+     return fetch(request).then(response => {
+       cacheResponse(request, response);
+@@ -57,12 +57,16 @@ self.addEventListener('fetch', event => {
+   // No interceptar APIs externas: que el navegador gestione CORS y errores de red.
+   if (url.origin !== self.location.origin) return;
+ 
++  // Si la caché falla (p. ej. modo privado de Safari), el service worker nunca
++  // debe empeorar la carga: se pide el archivo directamente a la red.
++  let response;
+   if (request.mode === 'navigate') {
+     // Una sola entrada para la página, aunque la URL traiga ?refresh=... o #hash.
+-    event.respondWith(networkFirst(event, request, self.registration.scope));
++    response = networkFirst(event, request, self.registration.scope);
+   } else if (url.searchParams.has('v')) {
+-    event.respondWith(cacheFirst(request));
++    response = cacheFirst(request);
+   } else {
+-    event.respondWith(networkFirst(event, request, request.url));
++    response = networkFirst(event, request, request.url);
+   }
++  event.respondWith(response.catch(() => fetch(request)));
  });
 -- 
 2.43.0

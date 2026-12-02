@@ -1,0 +1,657 @@
+From a62e79d914f6eced92dc918a9cfdae0c92aa0ea4 Mon Sep 17 00:00:00 2001
+From: claude <claude@example.com>
+Date: Wed, 2 Dec 2026 23:46:00 +0000
+Subject: [PATCH] =?UTF-8?q?Arreglar=20Pr=C3=B3ximas=20llegadas,=20aviso=20?=
+ =?UTF-8?q?de=20vencimiento=20del=20feed,=20selecci=C3=B3n=20de=20feed=20p?=
+ =?UTF-8?q?or=20fecha,=20tests=20y=20versi=C3=B3n=20=C3=BAnica?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .github/workflows/build-gtfs.yml |   8 +-
+ .github/workflows/tests.yml      |  25 +++++++
+ .gitignore                       |   2 +
+ README.md                        |   7 +-
+ app.js                           |  25 +++++--
+ index.html                       |  13 ++--
+ manifest.json                    |   6 +-
+ service-worker.js                |   2 +-
+ styles.css                       |   3 +
+ tests/app-logic.test.js          |  64 ++++++++++++++++
+ tests/test_update_gtfs.py        |  64 ++++++++++++++++
+ tools/bump_version.py            |  41 +++++++++++
+ tools/update_gtfs.py             | 123 +++++++++++++++++++++++++------
+ 13 files changed, 342 insertions(+), 41 deletions(-)
+ create mode 100644 .github/workflows/tests.yml
+ create mode 100644 .gitignore
+ create mode 100644 tests/app-logic.test.js
+ create mode 100644 tests/test_update_gtfs.py
+ create mode 100644 tools/bump_version.py
+
+diff --git a/.github/workflows/build-gtfs.yml b/.github/workflows/build-gtfs.yml
+index 0eea443..2a4fb32 100644
+--- a/.github/workflows/build-gtfs.yml
++++ b/.github/workflows/build-gtfs.yml
+@@ -7,7 +7,6 @@ on:
+   push:
+     branches:
+       - main
+-      - feature/planificador-ultimos-trenes
+     paths:
+       - "tools/build_gtfs.py"
+       - "tools/build_bus_data.py"
+@@ -22,6 +21,7 @@ concurrency:
+ 
+ permissions:
+   contents: write
++  actions: write
+ 
+ jobs:
+   build-gtfs:
+@@ -47,3 +47,9 @@ jobs:
+           else
+             echo "GTFS data is already up to date"
+           fi
++      - name: Keep scheduled workflow active
++        # GitHub desactiva los workflows programados tras 60 días sin actividad en el repositorio.
++        if: github.event_name == 'schedule'
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/build-gtfs.yml/enable"
+diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
+new file mode 100644
+index 0000000..f5e727b
+--- /dev/null
++++ b/.github/workflows/tests.yml
+@@ -0,0 +1,25 @@
++name: Tests
++
++on:
++  push:
++  pull_request:
++
++jobs:
++  tests:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-python@v5
++        with:
++          python-version: "3.x"
++      - uses: actions/setup-node@v4
++        with:
++          node-version: "22"
++      - name: Pruebas de tools/ (Python)
++        run: python -m unittest discover -s tests -p "test_*.py" -v
++      - name: Pruebas de app.js (Node)
++        run: node tests/app-logic.test.js
++      - name: Sintaxis de app.js y service-worker.js
++        run: |
++          node --check app.js
++          node --check service-worker.js
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..7a60b85
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,2 @@
++__pycache__/
++*.pyc
+diff --git a/README.md b/README.md
+index 9649e52..83c6d75 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,5 @@
+ <p align="center">
+-  <img src="https://raw.githubusercontent.com/xDraker/horarios-buses-y-trenes-santiago/main/icon-512.png?v=20261203" alt="Icono oficial de Horarios de Buses y Trenes en Santiago" width="180">
++  <img src="https://raw.githubusercontent.com/xDraker/horarios-buses-y-trenes-santiago/main/icon-512.png?v=20261204-2" alt="Icono oficial de Horarios de Buses y Trenes en Santiago" width="180">
+ </p>
+ 
+ <h1 align="center">Horarios de Buses y Trenes en Santiago</h1>
+@@ -33,3 +33,8 @@ Aplicación estática para GitHub Pages que reúne el planificador ferroviario,
+ El feed GTFS integrado es V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Metro usa horarios por viaje; Tren Nos y los buses se publican mediante frecuencias con `exact_times=0`, por lo que esas salidas se presentan como estimaciones derivadas de los intervalos, no como horas exactas de paso. La aplicación no muestra operación en tiempo real.
+ 
+ La consulta de buses considera los calendarios y excepciones del GTFS. La búsqueda acepta el identificador de parada `stop_id` (por ejemplo PA1) o el código/nombre de servicio (por ejemplo 506).
++
++## Desarrollo
++- **Pruebas:** `python -m unittest discover -s tests -p "test_*.py"` y `node tests/app-logic.test.js` (también corren en GitHub Actions, `tests.yml`).
++- **Publicar cambios:** ejecuta `python tools/bump_version.py` para subir la versión de los recursos (`?v=`) y de la caché del service worker en un solo paso. Sin esto, los usuarios podrían seguir viendo archivos antiguos.
++- **Sin conexión:** tras la primera visita, el service worker guarda los horarios para consultarlos sin red.
+diff --git a/app.js b/app.js
+index 4e3dbf0..1478c44 100644
+--- a/app.js
++++ b/app.js
+@@ -78,6 +78,8 @@ function resolveStation(value){
+   const key=norm(value);
+   return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm('Estación '+value)===norm(s.name))||null;
+ }
++function stationHasRoute(station,routeId){return !!station&&Array.isArray(station.routes)&&station.routes.includes(routeId);}
++function isMetroStation(station){return !!station&&Array.isArray(station.routes)&&station.routes.some(id=>id!=='MTN');}
+ function stationName(key){
+   return stationByKey.get(key)?.name||key;
+ }
+@@ -289,7 +291,7 @@ function renderLastTrains(){
+   box.innerHTML=html;
+ }
+ function renderSheet(index){
+-  const sheet=excelData.sheets[index];title.textContent=sheet.name;search.value='';
++  const sheet=excelData.sheets[index];title.textContent=sheet.name;search.value='';if(title.previousElementSibling)title.previousElementSibling.textContent='HOJA SELECCIONADA · '+(excelData.source||'fuente no indicada');
+   let html='<table class="excel"><tbody>';
+   sheet.rows.forEach((row,ri)=>{
+     html+='<tr data-row="'+ri+'">';
+@@ -533,21 +535,19 @@ async function renderTrainArrivals(){
+   const station=resolveStation(raw);
+   if(!raw||!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación válida</strong><span>Elige una estación del listado para consultar sus próximas salidas.</span></div>';return;}
+   if(isNos&&!stationHasRoute(station,'MTN')){box.innerHTML='<div class="no-route"><strong>Selecciona una estación de Tren Nos</strong><p>Elige una estación correspondiente al servicio Alameda–Nos.</p></div>';return;}
+-  if(!isNos&&!stationHasRoute(station,'L1')&&!stationHasRoute(station,'L2')&&!stationHasRoute(station,'L3')&&!stationHasRoute(station,'L4')&&!stationHasRoute(station,'L4A')&&!stationHasRoute(station,'L5')&&!stationHasRoute(station,'L6')){box.innerHTML='<div class="no-route"><strong>Selecciona una estación de Metro</strong><p>Para consultar Tren Nos, cambia el medio de transporte.</p></div>';return;}
++  if(!isNos&&!isMetroStation(station)){box.innerHTML='<div class="no-route"><strong>Selecciona una estación de Metro</strong><p>Para consultar Tren Nos, cambia el medio de transporte.</p></div>';return;}
+   const date=dateISO();
+   if(date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Horario GTFS no vigente para hoy</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
+   // Consulta directa del GTFS: recorre los viajes activos y sus paradas,
+   // sin depender del índice de primeras/últimas salidas ni del filtro expreso.
+   const now=new Date(),seconds=santiagoNow(now).seconds;
+   const rows=upcomingDepartures(station.key,isNos,date,seconds,10);
+-  box.innerHTML='<div class="loading">Calculando próximas salidas…</div>';
+-  const statusLabel='No disponible (se muestran horarios GTFS)';
+   let body='';
+   rows.forEach(({trip,departure})=>{
+     const meta=routeMeta(trip[0]),mins=Math.max(0,Math.ceil((departure-seconds)/60));
+     body+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(trip[2]||'Dirección no informada')+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
+   });
+-  box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Estado operativo: '+esc(statusLabel)+'</p>'+
++  box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+
+     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>No quedan salidas programadas para hoy</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
+     '<p class="other-routes">Horas calculadas desde el GTFS vigente. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
+   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
+@@ -574,6 +574,19 @@ function setMode(mode){
+   ['arrivals','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
+   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+ }
++function updateFeedNotice(){
++  const box=$('feedNotice');if(!box||!gtfs)return;
++  const today=santiagoNow().date,end=gtfs.feedEnd;
++  const days=Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
++  box.classList.remove('feed-notice--expired');
++  if(days<0){
++    box.textContent='Los horarios GTFS cargados vencieron el '+end+'. Los resultados pueden no coincidir con la operación actual hasta que DTPM publique un nuevo feed.';
++    box.classList.add('feed-notice--expired');box.hidden=false;
++  }else if(days<=7){
++    box.textContent='Los horarios GTFS cargados vencen el '+end+' ('+(days===0?'hoy':days===1?'mañana':'en '+days+' días')+'). Después de esa fecha se necesita un nuevo feed de DTPM.';
++    box.hidden=false;
++  }else{box.hidden=true;}
++}
+ function setDateLimits(){
+   ['plannerDate','lastDate','busDate'].forEach(id=>{const el=$(id);el.min=gtfs.feedStart;el.max=gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
+ }
+@@ -588,7 +601,7 @@ Promise.all([
+   renderSheet(0);
+   const names=gtfs.stations.map(s=>s.name).sort((a,b)=>a.localeCompare(b,'es'));
+   ['stationOptions','lastStationOptions'].forEach(id=>{const list=$(id);names.forEach(name=>{const option=document.createElement('option');option.value=name;list.appendChild(option);});});
+-  setDateLimits();
++  setDateLimits();updateFeedNotice();
+   $('gtfsSource').textContent='GTFS '+gtfs.version+' · '+gtfs.feedStart+' a '+gtfs.feedEnd;
+   $('searchRoute').disabled=false;$('showLastTrains').disabled=false;$('searchArrivals').disabled=false;
+   const exactCount=gtfs.trips.filter(t=>t[5]===0).length,estimatedCount=gtfs.trips.filter(t=>t[5]===1).length;
+diff --git a/index.html b/index.html
+index 134c078..4548940 100644
+--- a/index.html
++++ b/index.html
+@@ -7,21 +7,22 @@
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-status-bar-style" content="default">
+ <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
+-<link rel="manifest" href="manifest.json?v=20261203">
++<link rel="manifest" href="manifest.json?v=20261204-2">
+ <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
+ <title>Horarios de Buses y Trenes en Santiago</title>
+-<link rel="icon" type="image/png" href="favicon.png?v=20261203">
+-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261203">
+-<link rel="stylesheet" href="styles.css?v=20261202-tabs-repair1">
++<link rel="icon" type="image/png" href="favicon.png?v=20261204-2">
++<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261204-2">
++<link rel="stylesheet" href="styles.css?v=20261204-2">
+ </head>
+ <body>
+ <header class="top">
+   <a class="brand" href="#inicio" aria-label="Inicio">
+-    <img class="brand-icon" src="icon-192.png?v=20261203" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos</small></span>
++    <img class="brand-icon" src="icon-192.png?v=20261204-2" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos</small></span>
+   </a>
+   <div class="top-actions"><span class="source">HORARIOS PROGRAMADOS GTFS</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
+ </header>
+ <main id="inicio">
++  <div id="feedNotice" class="feed-notice" role="status" hidden></div>
+   <section class="intro">
+     <p class="eyebrow">HORARIOS DE BUSES Y TRENES</p>
+     <h1>Horarios de Buses y Trenes en Santiago</h1>
+@@ -153,7 +154,7 @@
+   <p class="footnote">GTFS DTPM, versión V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Se conservan las 15 hojas de Metro y la tabla RED actualizada al 29-11-2026.</p>
+ </main>
+ <footer>Consulta informativa · Horarios programados, no seguimiento en tiempo real</footer>
+-<script src="app.js?v=20261204-tz-offline-v4"></script>
++<script src="app.js?v=20261204-2"></script>
+ <script>
+ // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
+ document.querySelector(".mode-switch")?.addEventListener("click", event => {
+diff --git a/manifest.json b/manifest.json
+index 79fbce0..d44cd5c 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -12,19 +12,19 @@
+   "theme_color": "#142846",
+   "icons": [
+     {
+-      "src": "icon-192.png?v=20261203",
++      "src": "icon-192.png?v=20261204-2",
+       "sizes": "192x192",
+       "type": "image/png",
+       "purpose": "any"
+     },
+     {
+-      "src": "icon-512.png?v=20261203",
++      "src": "icon-512.png?v=20261204-2",
+       "sizes": "512x512",
+       "type": "image/png",
+       "purpose": "any"
+     },
+     {
+-      "src": "icon-512.png?v=20261203",
++      "src": "icon-512.png?v=20261204-2",
+       "sizes": "512x512",
+       "type": "image/png",
+       "purpose": "maskable"
+diff --git a/service-worker.js b/service-worker.js
+index fe23272..8737119 100644
+--- a/service-worker.js
++++ b/service-worker.js
+@@ -3,7 +3,7 @@
+ //   así se ve el horario más reciente con conexión y sigue funcionando sin ella.
+ // - Archivos versionados (?v=...): caché primero, porque su URL cambia al publicar.
+ // Sube APP_ASSET_VERSION en cada publicación para renovar la caché.
+-const APP_ASSET_VERSION = '20261204';
++const APP_ASSET_VERSION = '20261204-2';
+ const CACHE = 'horarios-' + APP_ASSET_VERSION;
+ const NETWORK_TIMEOUT_MS = 3500;
+ 
+diff --git a/styles.css b/styles.css
+index ec3b9fc..ddc9604 100644
+--- a/styles.css
++++ b/styles.css
+@@ -48,3 +48,6 @@ main,.sheets-panel,#redtsPanel{min-width:0;max-width:100%}
+ 
+ .express-filter{display:flex;align-items:center;gap:9px;align-self:end;padding:10px 12px;border:1px solid #d5dee8;border-radius:9px;background:#f8fafc;color:#34465c;font-size:13px;font-weight:600;cursor:pointer}.express-filter input{width:17px;height:17px;accent-color:#c62828;flex:0 0 auto}
+ @media(max-width:700px){.express-filter{grid-column:1/-1}}
++
++.feed-notice{margin:0 0 14px;padding:11px 14px;border:1px solid #f0c36d;border-radius:9px;background:#fff7e0;color:#5c4300;font-size:13.5px;font-weight:600;line-height:1.4}
++.feed-notice--expired{border-color:#e08a8a;background:#fdecec;color:#7a1f1f}
+diff --git a/tests/app-logic.test.js b/tests/app-logic.test.js
+new file mode 100644
+index 0000000..1b5f3b0
+--- /dev/null
++++ b/tests/app-logic.test.js
+@@ -0,0 +1,64 @@
++// Pruebas de la lógica de horarios de app.js (sin navegador).
++// Extrae funciones puras del archivo para ejecutarlas con datos GTFS sintéticos.
++const assert = require('assert');
++const fs = require('fs');
++const path = require('path');
++const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
++
++function slice(start, end) {
++  const a = src.indexOf(start);
++  const b = src.indexOf(end, a);
++  assert(a >= 0 && b > a, 'No se encontró el bloque: ' + start);
++  return src.slice(a, b);
++}
++
++const code =
++  slice('const SANTIAGO_TZ', 'function activeServices') +
++  slice('function activeServices', 'function dateLabel') +
++  slice('function stationHasRoute', 'function stationName') +
++  slice('// Salidas programadas desde', 'async function renderTrainArrivals');
++
++const day = {sunday: '1', monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '1'};
++const gtfs = {
++  calendar: [{service_id: 'S1', start_date: '20260101', end_date: '20261231', ...day}],
++  exceptions: [{service_id: 'S1', date: '20261225', exception_type: '2'}],
++  stops: [['a', 'EST1']],
++  trips: [
++    ['L1', 'S1', 'Dir', 0, [[0, 0, 85800, 1]]],   // 23:50
++    ['L1', 'S1', 'Dir', 0, [[0, 0, 87600, 1]]],   // 24:20 (00:20 del día siguiente)
++    ['L1', 'S1', 'Dir', 0, [[0, 0, 21600, 1]]]    // 06:00
++  ]
++};
++const api = new Function('gtfs', code + ';return {santiagoNow,shiftDate,activeServices,upcomingDepartures,stationHasRoute,isMetroStation};')(gtfs);
++
++// Zona horaria: 03:30 UTC del 2-dic-2026 es 00:30 en Santiago (verano, UTC-3).
++assert.deepStrictEqual(api.santiagoNow(new Date('2026-12-02T03:30:00Z')), {date: '2026-12-02', seconds: 1800});
++// En invierno (UTC-4): 03:30 UTC del 2-jul-2026 son las 23:30 del día anterior.
++assert.deepStrictEqual(api.santiagoNow(new Date('2026-07-02T03:30:00Z')), {date: '2026-07-01', seconds: 23 * 3600 + 1800});
++
++// Cambio de día.
++assert.strictEqual(api.shiftDate('2026-03-01', -1), '2026-02-28');
++assert.strictEqual(api.shiftDate('2026-01-01', -1), '2025-12-31');
++
++// Calendario con excepciones.
++assert(api.activeServices('2026-12-02').has('S1'));
++assert(!api.activeServices('2026-12-25').has('S1'));
++
++// Después de medianoche aparece el viaje 24:20 del servicio de ayer.
++const afterMidnight = api.upcomingDepartures('EST1', false, '2026-12-03', 600, 10).map(r => r.departure);
++assert.strictEqual(afterMidnight[0], 1200, 'debe empezar con el tren de las 00:20 de ayer');
++assert(afterMidnight.includes(21600));
++
++// Viajes de ayer que no cruzan la medianoche no se repiten.
++assert.strictEqual(afterMidnight.filter(s => s === 85800 - 86400).length, 0);
++
++// Respeta el límite pedido.
++assert.strictEqual(api.upcomingDepartures('EST1', false, '2026-12-02', 0, 2).length, 2);
++
++// Rutas de estación.
++const metro = {key: 'X', routes: ['L1', 'L5']}, nos = {key: 'Y', routes: ['MTN']};
++assert(api.stationHasRoute(metro, 'L1') && !api.stationHasRoute(metro, 'MTN'));
++assert(api.isMetroStation(metro) && !api.isMetroStation(nos));
++assert(!api.stationHasRoute(null, 'L1'));
++
++console.log('app-logic: OK');
+diff --git a/tests/test_update_gtfs.py b/tests/test_update_gtfs.py
+new file mode 100644
+index 0000000..0e95131
+--- /dev/null
++++ b/tests/test_update_gtfs.py
+@@ -0,0 +1,64 @@
++import sys
++import unittest
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
++import update_gtfs as u  # noqa: E402
++
++BASE = "https://www.dtpm.cl/descargas/gtfs/"
++
++
++class ChooseFeedTests(unittest.TestCase):
++    def test_picks_latest_started_regardless_of_page_order(self):
++        links = [BASE + "GTFS_20260901_v1.zip", BASE + "GTFS_20261114_v2.zip", BASE + "GTFS_20260101_v1.zip"]
++        self.assertEqual(u.choose_feed(links, "20261202"), BASE + "GTFS_20261114_v2.zip")
++
++    def test_ignores_feeds_that_have_not_started(self):
++        links = [BASE + "GTFS_20270101_v1.zip", BASE + "GTFS_20261114_v2.zip"]
++        self.assertEqual(u.choose_feed(links, "20261202"), BASE + "GTFS_20261114_v2.zip")
++
++    def test_higher_version_wins_on_same_date(self):
++        links = [BASE + "GTFS_20261114_v1.zip", BASE + "GTFS_20261114_v2.zip"]
++        self.assertEqual(u.choose_feed(links, "20261202"), BASE + "GTFS_20261114_v2.zip")
++
++    def test_falls_back_to_first_link_without_dates(self):
++        links = [BASE + "gtfs_actual.zip", BASE + "gtfs_viejo.zip"]
++        self.assertEqual(u.choose_feed(links, "20261202"), BASE + "gtfs_actual.zip")
++
++    def test_falls_back_to_first_when_all_are_in_the_future(self):
++        links = [BASE + "GTFS_20270101_v1.zip", BASE + "GTFS_20270201_v1.zip"]
++        self.assertEqual(u.choose_feed(links, "20261202"), BASE + "GTFS_20270101_v1.zip")
++
++    def test_duplicates_are_ignored_and_empty_raises(self):
++        link = BASE + "GTFS_20261114_v2.zip"
++        self.assertEqual(u.choose_feed([link, link], "20261202"), link)
++        with self.assertRaises(RuntimeError):
++            u.choose_feed([], "20261202")
++
++
++class UnchangedRemoteTests(unittest.TestCase):
++    URL = BASE + "GTFS_20261114_v2.zip"
++
++    def marker(self, **extra):
++        return {"source": self.URL, **extra}
++
++    def test_same_etag_means_unchanged(self):
++        fp = {"etag": '"abc"', "contentLength": "100"}
++        self.assertTrue(u.unchanged_remote(self.marker(etag='"abc"', contentLength="100"), self.URL, fp))
++
++    def test_different_etag_means_changed(self):
++        self.assertFalse(u.unchanged_remote(self.marker(etag='"abc"'), self.URL, {"etag": '"xyz"'}))
++
++    def test_content_length_alone_is_not_enough(self):
++        self.assertFalse(u.unchanged_remote(self.marker(contentLength="100"), self.URL, {"contentLength": "100"}))
++
++    def test_missing_marker_values_or_fingerprint_forces_download(self):
++        self.assertFalse(u.unchanged_remote(self.marker(), self.URL, {"etag": '"abc"'}))
++        self.assertFalse(u.unchanged_remote(self.marker(etag='"abc"'), self.URL, {}))
++
++    def test_other_source_forces_download(self):
++        self.assertFalse(u.unchanged_remote({"source": BASE + "otro.zip", "etag": '"abc"'}, self.URL, {"etag": '"abc"'}))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tools/bump_version.py b/tools/bump_version.py
+new file mode 100644
+index 0000000..f51d6ef
+--- /dev/null
++++ b/tools/bump_version.py
+@@ -0,0 +1,41 @@
++#!/usr/bin/env python3
++"""Actualiza en un solo paso el número de versión de los recursos estáticos.
++
++Uso: python tools/bump_version.py [versión]
++
++Reemplaza los parámetros ?v=... de index.html, manifest.json y README.md y la constante
++APP_ASSET_VERSION de service-worker.js. Sin argumento usa la fecha y hora de Santiago.
++Ejecutarlo en cada publicación evita que los usuarios queden con archivos antiguos en caché.
++"""
++import re
++import sys
++from datetime import datetime
++from pathlib import Path
++from zoneinfo import ZoneInfo
++
++ROOT = Path(__file__).resolve().parents[1]
++VERSION_PARAM = re.compile(r"\?v=[A-Za-z0-9._-]+")
++SW_CONSTANT = re.compile(r"(const APP_ASSET_VERSION = ')[^']*(')")
++
++
++def main():
++    version = sys.argv[1] if len(sys.argv) > 1 else datetime.now(ZoneInfo("America/Santiago")).strftime("%Y%m%d-%H%M")
++    if not re.fullmatch(r"[A-Za-z0-9._-]+", version):
++        sys.exit("La versión solo puede contener letras, números, punto, guion y guion bajo.")
++    for name in ("index.html", "manifest.json", "README.md"):
++        path = ROOT / name
++        text = path.read_text(encoding="utf-8")
++        text, count = VERSION_PARAM.subn("?v=" + version, text)
++        path.write_text(text, encoding="utf-8")
++        print(f"{name}: {count} referencia(s)")
++    sw = ROOT / "service-worker.js"
++    text = sw.read_text(encoding="utf-8")
++    text, count = SW_CONSTANT.subn(lambda m: m.group(1) + version + m.group(2), text)
++    if count != 1:
++        sys.exit("No se encontró APP_ASSET_VERSION en service-worker.js.")
++    sw.write_text(text, encoding="utf-8")
++    print("service-worker.js: APP_ASSET_VERSION =", version)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/update_gtfs.py b/tools/update_gtfs.py
+index 9585a85..df35cae 100644
+--- a/tools/update_gtfs.py
++++ b/tools/update_gtfs.py
+@@ -4,15 +4,17 @@ import csv
+ import hashlib
+ import json
+ import os
++import re
+ import subprocess
+ import sys
+ import tempfile
+ import urllib.parse
+ import urllib.request
+ import zipfile
+-from datetime import date
++from datetime import date, datetime
+ from html.parser import HTMLParser
+ from pathlib import Path
++from zoneinfo import ZoneInfo
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ SOURCE_PAGE = "https://www.dtpm.cl/index.php/gtfs-vigente"
+@@ -46,15 +48,72 @@ def request(url):
+     return urllib.request.urlopen(req, timeout=90)
+ 
+ 
++def today_santiago():
++    return datetime.now(ZoneInfo("America/Santiago")).strftime("%Y%m%d")
++
++
++def feed_sort_key(url):
++    """(fecha de inicio, versión) tomadas del nombre, p. ej. GTFS_20261114_v2.zip."""
++    name = Path(urllib.parse.urlparse(url).path).name
++    start = re.search(r"(?<!\d)(20\d{6})(?!\d)", name)
++    version = re.search(r"_v(\d+)", name, re.IGNORECASE)
++    if not start:
++        return None
++    return start.group(1), int(version.group(1)) if version else 0
++
++
++def choose_feed(links, today):
++    """Elige el feed más reciente cuya vigencia ya comenzó (inicio <= hoy).
++
++    No depende del orden de la página. Si ningún nombre trae fecha, usa el primer enlace.
++    """
++    unique = list(dict.fromkeys(links))
++    if not unique:
++        raise RuntimeError("No se encontró un ZIP GTFS vigente en la página oficial DTPM.")
++    dated = [(feed_sort_key(url), url) for url in unique]
++    started = [(key, url) for key, url in dated if key and key[0] <= today]
++    if started:
++        return max(started, key=lambda item: item[0])[1]
++    return unique[0]
++
++
+ def discover_feed():
+     with request(SOURCE_PAGE) as response:
+         html = response.read().decode("utf-8", errors="replace")
+     parser = GTFSLinkParser()
+     parser.feed(html)
+-    # La página oficial presenta primero el enlace vigente y luego el histórico.
+-    if not parser.links:
+-        raise RuntimeError("No se encontró un ZIP GTFS vigente en la página oficial DTPM.")
+-    return parser.links[0]
++    return choose_feed(parser.links, today_santiago())
++
++
++FINGERPRINT_KEYS = ("etag", "lastModified", "contentLength")
++
++
++def remote_fingerprint(url):
++    """Cabeceras HTTP del ZIP (HEAD) para saber si cambió sin descargarlo."""
++    try:
++        req = urllib.request.Request(
++            url, method="HEAD", headers={"User-Agent": "HorariosBusesTrenesGTFSUpdater/1.0"}
++        )
++        with urllib.request.urlopen(req, timeout=30) as response:
++            headers = response.headers
++            values = {
++                "etag": headers.get("ETag"),
++                "lastModified": headers.get("Last-Modified"),
++                "contentLength": headers.get("Content-Length"),
++            }
++    except Exception as error:  # sin HEAD o sin red: se descarga normalmente
++        print("No se pudo consultar las cabeceras del ZIP:", error)
++        return {}
++    return {key: value for key, value in values.items() if value}
++
++
++def unchanged_remote(marker, source_url, fingerprint):
++    """True si las cabeceras coinciden con las guardadas. Exige ETag o Last-Modified."""
++    if marker.get("source") != source_url or not fingerprint:
++        return False
++    if not any(key in fingerprint for key in ("etag", "lastModified")):
++        return False
++    return all(marker.get(key) == fingerprint[key] for key in FINGERPRINT_KEYS if key in fingerprint)
+ 
+ 
+ def download(url, destination):
+@@ -139,6 +198,29 @@ def validate_outputs(gtfs_path, bus_path):
+         raise RuntimeError("La tabla de buses generada no superó las validaciones de contenido.")
+ 
+ 
++def rebuild_flags():
++    """Indica si los datos locales usan un formato anterior y deben regenerarse."""
++    needs_bus_schedule = True
++    needs_express_patterns = True
++    existing_gtfs = ROOT / "gtfs-data.json"
++    if existing_gtfs.exists():
++        try:
++            current_gtfs = json.loads(existing_gtfs.read_text(encoding="utf-8"))
++            needs_express_patterns = current_gtfs.get("expressPatternVersion") != 2
++        except (OSError, json.JSONDecodeError):
++            needs_express_patterns = True
++        try:
++            import gzip
++            current_bus = ROOT / "bus-data.json.gz"
++            if current_bus.exists():
++                with gzip.open(current_bus, "rt", encoding="utf-8") as source:
++                    bus_index = json.load(source)
++                needs_bus_schedule = bus_index.get("m", {}).get("arrivalsIndexVersion") != 1
++        except (OSError, EOFError, json.JSONDecodeError):
++            needs_bus_schedule = True
++    return needs_bus_schedule, needs_express_patterns
++
++
+ def main():
+     source_url = discover_feed()
+     marker_path = ROOT / "gtfs-source.json"
+@@ -146,29 +228,23 @@ def main():
+     if marker_path.exists():
+         old_marker = json.loads(marker_path.read_text(encoding="utf-8"))
+ 
++    needs_bus_schedule, needs_express_patterns = rebuild_flags()
++    fingerprint = remote_fingerprint(source_url)
++    if (not needs_bus_schedule and not needs_express_patterns
++            and unchanged_remote(old_marker, source_url, fingerprint)):
++        print("El ZIP de DTPM no cambió (cabeceras HTTP); no se descarga.")
++        return
++
+     with tempfile.TemporaryDirectory(prefix="gtfs-update-") as temp_dir:
+         temp_dir = Path(temp_dir)
+         zip_path = temp_dir / "dtpm-gtfs.zip"
+         sha256 = download(source_url, zip_path)
+-        existing_gtfs = ROOT / "gtfs-data.json"
+-        needs_bus_schedule = True
+-        needs_express_patterns = True
+-        if existing_gtfs.exists():
+-            try:
+-                current_gtfs = json.loads(existing_gtfs.read_text(encoding="utf-8"))
+-                needs_express_patterns = current_gtfs.get("expressPatternVersion") != 2
+-            except (OSError, json.JSONDecodeError):
+-                needs_express_patterns = True
+-            try:
+-                import gzip
+-                current_bus = ROOT / "bus-data.json.gz"
+-                if current_bus.exists():
+-                    with gzip.open(current_bus, "rt", encoding="utf-8") as source:
+-                        bus_index = json.load(source)
+-                    needs_bus_schedule = bus_index.get("m", {}).get("arrivalsIndexVersion") != 1
+-            except (OSError, EOFError, json.JSONDecodeError):
+-                needs_bus_schedule = True
+         if old_marker.get("sha256") == sha256 and not needs_bus_schedule and not needs_express_patterns:
++            if fingerprint and any(old_marker.get(key) != value for key, value in fingerprint.items()):
++                marker_path.write_text(
++                    json.dumps({**old_marker, **fingerprint}, ensure_ascii=False, indent=2) + "\n",
++                    encoding="utf-8",
++                )
+             print("El GTFS publicado por DTPM no cambió; se conservan los datos actuales.")
+             return
+ 
+@@ -194,6 +270,7 @@ def main():
+             "sha256": sha256,
+             "filename": Path(urllib.parse.urlparse(source_url).path).name,
+             **metadata,
++            **fingerprint,
+         }
+         marker_path.write_text(
+             json.dumps(marker, ensure_ascii=False, indent=2) + "\n",
+-- 
+2.43.0
+

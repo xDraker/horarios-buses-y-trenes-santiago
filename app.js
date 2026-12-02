@@ -589,21 +589,34 @@ function setMode(mode){
 function setDateLimits(){
   ['plannerDate','lastDate','busDate'].forEach(id=>{const el=$(id);el.min=gtfs.feedStart;el.max=gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
 }
-Promise.all([fetch('data.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar data.json');return r.json();}),fetch('gtfs-data.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar gtfs-data.json');return r.json();}),loadRedts().catch(()=>null),loadBusData().catch(()=>null)]).then(([excel,feed,redtsFile,busFile])=>{
-  excelData=excel;gtfs=feed;redts=redtsFile;busData=busFile;gtfs.routeMap=Object.fromEntries(gtfs.routes.map(r=>[r.id,r]));stationByKey=new Map(gtfs.stations.map(s=>[s.key,s]));
+Promise.all([
+  fetch('data.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar data.json');return r.json();}),
+  fetch('gtfs-data.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar gtfs-data.json');return r.json();})
+]).then(([excel,feed])=>{
+  // La tabla Excel y los horarios ferroviarios se muestran sin esperar los
+  // archivos comprimidos grandes de RED.
+  excelData=excel;gtfs=feed;gtfs.routeMap=Object.fromEntries(gtfs.routes.map(r=>[r.id,r]));stationByKey=new Map(gtfs.stations.map(s=>[s.key,s]));
   excelData.sheets.forEach((sheet,index)=>{const option=document.createElement('option');option.value=index;option.textContent=sheet.name;select.appendChild(option);});
-  renderSheet(0);if(redts)renderRedts();renderBus();arrivalOptions();
+  renderSheet(0);
   const names=gtfs.stations.map(s=>s.name).sort((a,b)=>a.localeCompare(b,'es'));
   ['stationOptions','lastStationOptions'].forEach(id=>{const list=$(id);names.forEach(name=>{const option=document.createElement('option');option.value=name;list.appendChild(option);});});
   setDateLimits();
   $('gtfsSource').textContent='GTFS '+gtfs.version+' · '+gtfs.feedStart+' a '+gtfs.feedEnd;
-  $('searchRoute').disabled=false;$('showLastTrains').disabled=false;$('searchArrivals').disabled=false;$('searchArrivals').disabled=false;
+  $('searchRoute').disabled=false;$('showLastTrains').disabled=false;$('searchArrivals').disabled=false;
   const exactCount=gtfs.trips.filter(t=>t[5]===0).length,estimatedCount=gtfs.trips.filter(t=>t[5]===1).length;
   $('plannerStatus').textContent=exactCount.toLocaleString('es-CL')+' viajes con horario exacto de Metro · '+estimatedCount.toLocaleString('es-CL')+' salidas estimadas por frecuencia de Tren Nos.';
   $('lastStatus').textContent='Selecciona estación y fecha para consultar el último servicio por línea y sentido.';
-  $('busDate').value=$('plannerDate').value;renderBus();
+  $('busDate').value=$('plannerDate').value;
+  arrivalOptions();
+
+  // RED Excel y buses se cargan en segundo plano, sin bloquear la interfaz.
+  loadRedts().then(sheet=>{redts=sheet;renderRedts();}).catch(error=>console.warn('No se pudo cargar la tabla RED:',error));
+  loadBusData().then(data=>{busData=data;renderBus();arrivalOptions();}).catch(error=>{
+    console.warn('No se pudieron cargar los datos de buses:',error);
+    $('busResults').innerHTML='<div class="empty-state"><strong>No se pudieron cargar los horarios de buses</strong><span>Revisa tu conexión y vuelve a actualizar la página.</span></div>';
+  });
 }).catch(error=>{
-  $('plannerResults').innerHTML='<div class="no-route"><strong>No fue posible cargar el GTFS</strong><p>'+esc(error.message)+'</p><small>La pestaña Excel sigue disponible. Si este mensaje persiste, comprueba que gtfs-data.json se encuentre en la raíz del proyecto.</small></div>';
+  $('plannerResults').innerHTML='<div class="no-route"><strong>No fue posible cargar el GTFS</strong><p>'+esc(error.message)+'</p><small>La tabla Excel sigue disponible. Si este mensaje persiste, comprueba que gtfs-data.json se encuentre en la raíz del proyecto.</small></div>';
   $('lastTrainResults').innerHTML='<div class="empty-state"><strong>Datos GTFS no disponibles</strong><span>'+esc(error.message)+'</span></div>';
   fetch('data.json').then(r=>r.json()).then(data=>{excelData=data;excelData.sheets.forEach((sheet,index)=>{const option=document.createElement('option');option.value=index;option.textContent=sheet.name;select.appendChild(option);});renderSheet(0);}).catch(()=>{wrap.innerHTML='<div class="loading">No fue posible cargar los datos Excel.</div>';});
 });

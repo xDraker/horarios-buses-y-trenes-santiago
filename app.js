@@ -14,9 +14,17 @@ function parseTime(value){
   const m=String(value||'').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):null;
 }
-function dateISO(){
-  const now=new Date(),local=new Date(now.getTime()-now.getTimezoneOffset()*60000);
-  return local.toISOString().slice(0,10);
+const SANTIAGO_TZ='America/Santiago';
+const santiagoFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:SANTIAGO_TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+// Fecha y hora actuales en Santiago, sin depender de la zona horaria del dispositivo.
+function santiagoNow(now=new Date()){
+  const p=Object.fromEntries(santiagoFormatter.formatToParts(now).map(x=>[x.type,x.value]));
+  return {date:p.year+'-'+p.month+'-'+p.day,seconds:Number(p.hour)*3600+Number(p.minute)*60+Number(p.second)};
+}
+function dateISO(){return santiagoNow().date;}
+function shiftDate(dateValue,days){
+  const d=new Date(dateValue+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);
+  return d.toISOString().slice(0,10);
 }
 function activeServices(dateValue){
   const date=dateValue.replace(/-/g,'');
@@ -500,6 +508,26 @@ function arrivalOptions(){
   $('arrivalQuery').placeholder=arrivalLastMode==='tren'?'Ej.: Nos o Alameda':'Ej.: Los Héroes';
   $('arrivalSourceNote').textContent='Metro y Tren Nos: próximas salidas según horarios programados GTFS; no es seguimiento en vivo.';
 }
+// Salidas programadas desde una estación a partir de `seconds` (hora de Santiago).
+// Incluye los viajes del servicio de ayer cuyo horario GTFS supera las 24:00.
+function upcomingDepartures(stationKey,isNos,date,seconds,limit){
+  const rows=[];
+  [[date,0],[shiftDate(date,-1),86400]].forEach(([serviceDate,offset])=>{
+    const active=activeServices(serviceDate);
+    gtfs.trips.forEach(trip=>{
+      if(!active.has(trip[1])||(isNos?trip[0]!=='MTN':trip[0]==='MTN'))return;
+      trip[4].forEach(stopTime=>{
+        const stop=gtfs.stops[stopTime[0]];
+        if(!stop||stop[1]!==stationKey||stopTime[3]!==1)return;
+        const departure=stopTime[2]-offset;
+        if(departure<seconds||(offset&&stopTime[2]<offset))return;
+        rows.push({trip,departure});
+      });
+    });
+  });
+  rows.sort((a,b)=>a.departure-b.departure);
+  return rows.slice(0,limit);
+}
 async function renderTrainArrivals(){
   const raw=$('arrivalQuery').value.trim(),box=$('arrivalResults'),mode=$('arrivalMode').value,isNos=mode==='tren';
   const station=resolveStation(raw);
@@ -510,16 +538,8 @@ async function renderTrainArrivals(){
   if(date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Horario GTFS no vigente para hoy</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
   // Consulta directa del GTFS: recorre los viajes activos y sus paradas,
   // sin depender del índice de primeras/últimas salidas ni del filtro expreso.
-  const active=activeServices(date),now=new Date(),seconds=now.getHours()*3600+now.getMinutes()*60+now.getSeconds(),rows=[];
-  gtfs.trips.forEach(trip=>{
-    if(!active.has(trip[1])||(isNos?trip[0]!=='MTN':trip[0]==='MTN'))return;
-    trip[4].forEach(stopTime=>{
-      const stop=gtfs.stops[stopTime[0]];
-      if(!stop||stop[1]!==station.key||stopTime[3]!==1||stopTime[2]<seconds)return;
-      rows.push({trip,departure:stopTime[2]});
-    });
-  });
-  rows.sort((a,b)=>a.departure-b.departure);rows.length= Math.min(rows.length,10);
+  const now=new Date(),seconds=santiagoNow(now).seconds;
+  const rows=upcomingDepartures(station.key,isNos,date,seconds,10);
   box.innerHTML='<div class="loading">Calculando próximas salidas…</div>';
   const statusLabel='No disponible (se muestran horarios GTFS)';
   let body='';
@@ -530,14 +550,27 @@ async function renderTrainArrivals(){
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Estado operativo: '+esc(statusLabel)+'</p>'+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>No quedan salidas programadas para hoy</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
     '<p class="other-routes">Horas calculadas desde el GTFS vigente. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
-  $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'.';
+  $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
 }
 async function renderArrivals(){
   if(!gtfs){$('arrivalResults').innerHTML='<div class="loading">Cargando datos de transporte…</div>';return;}
   return renderTrainArrivals();
 }
 
+let busDataPromise=null;
+function ensureBusData(){
+  if(busData){renderBus();return Promise.resolve(busData);}
+  if(busDataPromise)return busDataPromise;
+  $('busResults').innerHTML='<div class="loading">Cargando horarios de buses…</div>';
+  busDataPromise=loadBusData().then(data=>{busData=data;renderBus();return data;}).catch(error=>{
+    console.warn('No se pudieron cargar los datos de buses:',error);
+    busDataPromise=null;
+    $('busResults').innerHTML='<div class="empty-state"><strong>No se pudieron cargar los horarios de buses</strong><span>Revisa tu conexión y vuelve a abrir esta pestaña para reintentar.</span></div>';
+  });
+  return busDataPromise;
+}
 function setMode(mode){
+  if(mode==='bus')ensureBusData();
   ['arrivals','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
@@ -564,12 +597,9 @@ Promise.all([
   $('busDate').value=$('plannerDate').value;
   arrivalOptions();
 
-  // RED Excel y buses se cargan en segundo plano, sin bloquear la interfaz.
+  // RED Excel se carga en segundo plano; los datos de buses (~8,5 MB) solo al abrir su pestaña.
   loadRedts().then(sheet=>{redts=sheet;renderRedts();}).catch(error=>console.warn('No se pudo cargar la tabla RED:',error));
-  loadBusData().then(data=>{busData=data;renderBus();arrivalOptions();}).catch(error=>{
-    console.warn('No se pudieron cargar los datos de buses:',error);
-    $('busResults').innerHTML='<div class="empty-state"><strong>No se pudieron cargar los horarios de buses</strong><span>Revisa tu conexión y vuelve a actualizar la página.</span></div>';
-  });
+
 }).catch(error=>{
   $('plannerResults').innerHTML='<div class="no-route"><strong>No fue posible cargar el GTFS</strong><p>'+esc(error.message)+'</p><small>La tabla Excel sigue disponible. Si este mensaje persiste, comprueba que gtfs-data.json se encuentre en la raíz del proyecto.</small></div>';
   $('lastTrainResults').innerHTML='<div class="empty-state"><strong>Datos GTFS no disponibles</strong><span>'+esc(error.message)+'</span></div>';
@@ -596,7 +626,7 @@ $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('de
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));
 
 
-// Instalación PWA. La aplicación sigue requiriendo conexión a Internet.
+// Instalación PWA. Tras la primera visita, el service worker deja los horarios disponibles sin conexión.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./service-worker.js').catch(error => {

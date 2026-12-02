@@ -1,0 +1,237 @@
+From d65d0b3ccc35e81b951aca4d560e7c43411c559f Mon Sep 17 00:00:00 2001
+From: claude <claude@example.com>
+Date: Wed, 2 Dec 2026 23:34:56 +0000
+Subject: [PATCH] Hora de Santiago, salidas tras medianoche, carga diferida de
+ buses y service worker offline
+
+---
+ app.js            | 70 +++++++++++++++++++++++++++++++++-------------
+ index.html        |  2 +-
+ service-worker.js | 71 +++++++++++++++++++++++++++++++++++++++--------
+ 3 files changed, 110 insertions(+), 33 deletions(-)
+
+diff --git a/app.js b/app.js
+index 9410415..4e3dbf0 100644
+--- a/app.js
++++ b/app.js
+@@ -14,9 +14,17 @@ function parseTime(value){
+   const m=String(value||'').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+   return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):null;
+ }
+-function dateISO(){
+-  const now=new Date(),local=new Date(now.getTime()-now.getTimezoneOffset()*60000);
+-  return local.toISOString().slice(0,10);
++const SANTIAGO_TZ='America/Santiago';
++const santiagoFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:SANTIAGO_TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
++// Fecha y hora actuales en Santiago, sin depender de la zona horaria del dispositivo.
++function santiagoNow(now=new Date()){
++  const p=Object.fromEntries(santiagoFormatter.formatToParts(now).map(x=>[x.type,x.value]));
++  return {date:p.year+'-'+p.month+'-'+p.day,seconds:Number(p.hour)*3600+Number(p.minute)*60+Number(p.second)};
++}
++function dateISO(){return santiagoNow().date;}
++function shiftDate(dateValue,days){
++  const d=new Date(dateValue+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);
++  return d.toISOString().slice(0,10);
+ }
+ function activeServices(dateValue){
+   const date=dateValue.replace(/-/g,'');
+@@ -500,6 +508,26 @@ function arrivalOptions(){
+   $('arrivalQuery').placeholder=arrivalLastMode==='tren'?'Ej.: Nos o Alameda':'Ej.: Los Héroes';
+   $('arrivalSourceNote').textContent='Metro y Tren Nos: próximas salidas según horarios programados GTFS; no es seguimiento en vivo.';
+ }
++// Salidas programadas desde una estación a partir de `seconds` (hora de Santiago).
++// Incluye los viajes del servicio de ayer cuyo horario GTFS supera las 24:00.
++function upcomingDepartures(stationKey,isNos,date,seconds,limit){
++  const rows=[];
++  [[date,0],[shiftDate(date,-1),86400]].forEach(([serviceDate,offset])=>{
++    const active=activeServices(serviceDate);
++    gtfs.trips.forEach(trip=>{
++      if(!active.has(trip[1])||(isNos?trip[0]!=='MTN':trip[0]==='MTN'))return;
++      trip[4].forEach(stopTime=>{
++        const stop=gtfs.stops[stopTime[0]];
++        if(!stop||stop[1]!==stationKey||stopTime[3]!==1)return;
++        const departure=stopTime[2]-offset;
++        if(departure<seconds||(offset&&stopTime[2]<offset))return;
++        rows.push({trip,departure});
++      });
++    });
++  });
++  rows.sort((a,b)=>a.departure-b.departure);
++  return rows.slice(0,limit);
++}
+ async function renderTrainArrivals(){
+   const raw=$('arrivalQuery').value.trim(),box=$('arrivalResults'),mode=$('arrivalMode').value,isNos=mode==='tren';
+   const station=resolveStation(raw);
+@@ -510,16 +538,8 @@ async function renderTrainArrivals(){
+   if(date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Horario GTFS no vigente para hoy</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
+   // Consulta directa del GTFS: recorre los viajes activos y sus paradas,
+   // sin depender del índice de primeras/últimas salidas ni del filtro expreso.
+-  const active=activeServices(date),now=new Date(),seconds=now.getHours()*3600+now.getMinutes()*60+now.getSeconds(),rows=[];
+-  gtfs.trips.forEach(trip=>{
+-    if(!active.has(trip[1])||(isNos?trip[0]!=='MTN':trip[0]==='MTN'))return;
+-    trip[4].forEach(stopTime=>{
+-      const stop=gtfs.stops[stopTime[0]];
+-      if(!stop||stop[1]!==station.key||stopTime[3]!==1||stopTime[2]<seconds)return;
+-      rows.push({trip,departure:stopTime[2]});
+-    });
+-  });
+-  rows.sort((a,b)=>a.departure-b.departure);rows.length= Math.min(rows.length,10);
++  const now=new Date(),seconds=santiagoNow(now).seconds;
++  const rows=upcomingDepartures(station.key,isNos,date,seconds,10);
+   box.innerHTML='<div class="loading">Calculando próximas salidas…</div>';
+   const statusLabel='No disponible (se muestran horarios GTFS)';
+   let body='';
+@@ -530,14 +550,27 @@ async function renderTrainArrivals(){
+   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Estado operativo: '+esc(statusLabel)+'</p>'+
+     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>No quedan salidas programadas para hoy</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
+     '<p class="other-routes">Horas calculadas desde el GTFS vigente. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
+-  $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'.';
++  $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
+ }
+ async function renderArrivals(){
+   if(!gtfs){$('arrivalResults').innerHTML='<div class="loading">Cargando datos de transporte…</div>';return;}
+   return renderTrainArrivals();
+ }
+ 
++let busDataPromise=null;
++function ensureBusData(){
++  if(busData){renderBus();return Promise.resolve(busData);}
++  if(busDataPromise)return busDataPromise;
++  $('busResults').innerHTML='<div class="loading">Cargando horarios de buses…</div>';
++  busDataPromise=loadBusData().then(data=>{busData=data;renderBus();return data;}).catch(error=>{
++    console.warn('No se pudieron cargar los datos de buses:',error);
++    busDataPromise=null;
++    $('busResults').innerHTML='<div class="empty-state"><strong>No se pudieron cargar los horarios de buses</strong><span>Revisa tu conexión y vuelve a abrir esta pestaña para reintentar.</span></div>';
++  });
++  return busDataPromise;
++}
+ function setMode(mode){
++  if(mode==='bus')ensureBusData();
+   ['arrivals','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
+   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+ }
+@@ -564,12 +597,9 @@ Promise.all([
+   $('busDate').value=$('plannerDate').value;
+   arrivalOptions();
+ 
+-  // RED Excel y buses se cargan en segundo plano, sin bloquear la interfaz.
++  // RED Excel se carga en segundo plano; los datos de buses (~8,5 MB) solo al abrir su pestaña.
+   loadRedts().then(sheet=>{redts=sheet;renderRedts();}).catch(error=>console.warn('No se pudo cargar la tabla RED:',error));
+-  loadBusData().then(data=>{busData=data;renderBus();arrivalOptions();}).catch(error=>{
+-    console.warn('No se pudieron cargar los datos de buses:',error);
+-    $('busResults').innerHTML='<div class="empty-state"><strong>No se pudieron cargar los horarios de buses</strong><span>Revisa tu conexión y vuelve a actualizar la página.</span></div>';
+-  });
++
+ }).catch(error=>{
+   $('plannerResults').innerHTML='<div class="no-route"><strong>No fue posible cargar el GTFS</strong><p>'+esc(error.message)+'</p><small>La tabla Excel sigue disponible. Si este mensaje persiste, comprueba que gtfs-data.json se encuentre en la raíz del proyecto.</small></div>';
+   $('lastTrainResults').innerHTML='<div class="empty-state"><strong>Datos GTFS no disponibles</strong><span>'+esc(error.message)+'</span></div>';
+@@ -596,7 +626,7 @@ $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('de
+ ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));
+ 
+ 
+-// Instalación PWA. La aplicación sigue requiriendo conexión a Internet.
++// Instalación PWA. Tras la primera visita, el service worker deja los horarios disponibles sin conexión.
+ if ('serviceWorker' in navigator) {
+   window.addEventListener('load', () => {
+     navigator.serviceWorker.register('./service-worker.js').catch(error => {
+diff --git a/index.html b/index.html
+index 1cf5eae..134c078 100644
+--- a/index.html
++++ b/index.html
+@@ -153,7 +153,7 @@
+   <p class="footnote">GTFS DTPM, versión V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Se conservan las 15 hojas de Metro y la tabla RED actualizada al 29-11-2026.</p>
+ </main>
+ <footer>Consulta informativa · Horarios programados, no seguimiento en tiempo real</footer>
+-<script src="app.js?v=20261203-express-directions-v3"></script>
++<script src="app.js?v=20261204-tz-offline-v4"></script>
+ <script>
+ // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
+ document.querySelector(".mode-switch")?.addEventListener("click", event => {
+diff --git a/service-worker.js b/service-worker.js
+index 3c9f958..fbb83be 100644
+--- a/service-worker.js
++++ b/service-worker.js
+@@ -1,21 +1,68 @@
+-// PWA online-first. Las consultas usan datos GTFS disponibles en red.
+-const APP_ASSET_VERSION = '20261203';
+-self.addEventListener('install', event => {
++// PWA con soporte sin conexión.
++// - Páginas y datos (GTFS, buses, Excel): red primero con respaldo en caché,
++//   así se ve el horario más reciente con conexión y sigue funcionando sin ella.
++// - Archivos versionados (?v=...): caché primero, porque su URL cambia al publicar.
++// Sube APP_ASSET_VERSION en cada publicación para renovar la caché.
++const APP_ASSET_VERSION = '20261204';
++const CACHE = 'horarios-' + APP_ASSET_VERSION;
++const NETWORK_TIMEOUT_MS = 3500;
++
++self.addEventListener('install', () => {
+   self.skipWaiting();
+ });
+ 
+ self.addEventListener('activate', event => {
+-  event.waitUntil(self.clients.claim());
++  event.waitUntil((async () => {
++    const names = await caches.keys();
++    await Promise.all(names.filter(name => name.startsWith('horarios-') && name !== CACHE).map(name => caches.delete(name)));
++    await self.clients.claim();
++  })());
+ });
+ 
++function cacheResponse(key, response) {
++  if (!response || !response.ok || response.type !== 'basic') return;
++  const copy = response.clone();
++  caches.open(CACHE).then(cache => cache.put(key, copy)).catch(() => {});
++}
++
++// Red primero; si tarda más de NETWORK_TIMEOUT_MS o falla, usa la caché.
++// La descarga continúa en segundo plano y deja la caché actualizada.
++function networkFirst(event, request, key) {
++  const network = fetch(request).then(response => {
++    cacheResponse(key, response);
++    return response;
++  });
++  event.waitUntil(network.catch(() => {}));
++  return caches.match(key).then(cached => {
++    if (!cached) return network;
++    const timeout = new Promise(resolve => setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS));
++    return Promise.race([network.catch(() => null), timeout]).then(response => response || cached);
++  });
++}
++
++function cacheFirst(request) {
++  return caches.match(request).then(cached => {
++    if (cached) return cached;
++    return fetch(request).then(response => {
++      cacheResponse(request, response);
++      return response;
++    });
++  });
++}
++
+ self.addEventListener('fetch', event => {
+-  // No interceptar peticiones a APIs externas. El navegador debe gestionarlas
+-  // directamente para evitar que un fallo CORS/red se convierta en un error
+-  // de FetchEvent.respondWith del service worker.
+-  if (event.request.method !== 'GET') return;
+-  const requestUrl = new URL(event.request.url);
+-  if (requestUrl.origin !== self.location.origin) return;
++  const request = event.request;
++  if (request.method !== 'GET') return;
++  const url = new URL(request.url);
++  // No interceptar APIs externas: que el navegador gestione CORS y errores de red.
++  if (url.origin !== self.location.origin) return;
+ 
+-  // La aplicación requiere Internet por ahora: mismo origen, siempre red.
+-  event.respondWith(fetch(event.request));
++  if (request.mode === 'navigate') {
++    // Una sola entrada para la página, aunque la URL traiga ?refresh=... o #hash.
++    event.respondWith(networkFirst(event, request, self.registration.scope));
++  } else if (url.searchParams.has('v')) {
++    event.respondWith(cacheFirst(request));
++  } else {
++    event.respondWith(networkFirst(event, request, request.url));
++  }
+ });
+-- 
+2.43.0
+

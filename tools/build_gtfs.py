@@ -160,6 +160,7 @@ def main(source, destination):
     )
     info = feed_info[0] if feed_info else {}
     result = {
+        "expressPatternVersion": 1,
         "version": info.get("feed_version") or "GTFS",
         "feedStart": iso_date(info.get("feed_start_date", "")),
         "feedEnd": iso_date(info.get("feed_end_date", "")),

@@ -132,10 +132,8 @@ def validate_outputs(gtfs_path, bus_path):
             and len(gtfs.get("stops", [])) >= 100
             and len(gtfs.get("stations", [])) >= 30
             and len(gtfs.get("trips", [])) >= 100
-            and gtfs.get("feedStart") and gtfs.get("feedEnd")
-            and len(gtfs.get("busStops", [])) >= 50
-            and len(gtfs.get("busTrips", [])) >= 100):
-        raise RuntimeError("La tabla GTFS generada no superó las validaciones de contenido.")
+            and gtfs.get("feedStart") and gtfs.get("feedEnd")):
+        raise RuntimeError("La tabla GTFS de Metro/Tren generada no superó las validaciones de contenido.")
     if not (bus.get("r") and bus.get("s") and len(bus["s"]) >= 50
             and bus.get("m", {}).get("feedStart") and bus.get("m", {}).get("feedEnd")):
         raise RuntimeError("La tabla de buses generada no superó las validaciones de contenido.")
@@ -156,9 +154,13 @@ def main():
         needs_bus_schedule = True
         if existing_gtfs.exists():
             try:
-                current = json.loads(existing_gtfs.read_text(encoding="utf-8"))
-                needs_bus_schedule = not current.get("busStops") or not current.get("busTrips")
-            except (OSError, json.JSONDecodeError):
+                import gzip
+                current_bus = ROOT / "bus-data.json.gz"
+                if current_bus.exists():
+                    with gzip.open(current_bus, "rt", encoding="utf-8") as source:
+                        bus_index = json.load(source)
+                    needs_bus_schedule = bus_index.get("m", {}).get("arrivalsIndexVersion") != 1
+            except (OSError, EOFError, json.JSONDecodeError):
                 needs_bus_schedule = True
         if old_marker.get("sha256") == sha256 and not needs_bus_schedule:
             print("El GTFS publicado por DTPM no cambió; se conservan los datos actuales.")

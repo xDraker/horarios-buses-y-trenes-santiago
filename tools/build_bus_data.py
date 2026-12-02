@@ -251,6 +251,7 @@ def main(source, destination):
             "feedEnd": info.get("feed_end_date", ""),
             "source": info.get("feed_version", "GTFS"),
             "frequencyApproximation": True,
+            "arrivalsIndexVersion": 1,
             "departureSource": "RED-TS (Anexo 1, basado en itinerarios del Anexo 8): inicio y término en el primer paradero; GTFS aporta tiempos entre paraderos"
         }
     }

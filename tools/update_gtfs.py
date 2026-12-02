@@ -152,7 +152,13 @@ def main():
         sha256 = download(source_url, zip_path)
         existing_gtfs = ROOT / "gtfs-data.json"
         needs_bus_schedule = True
+        needs_express_patterns = True
         if existing_gtfs.exists():
+            try:
+                current_gtfs = json.loads(existing_gtfs.read_text(encoding="utf-8"))
+                needs_express_patterns = current_gtfs.get("expressPatternVersion") != 1
+            except (OSError, json.JSONDecodeError):
+                needs_express_patterns = True
             try:
                 import gzip
                 current_bus = ROOT / "bus-data.json.gz"
@@ -162,7 +168,7 @@ def main():
                     needs_bus_schedule = bus_index.get("m", {}).get("arrivalsIndexVersion") != 1
             except (OSError, EOFError, json.JSONDecodeError):
                 needs_bus_schedule = True
-        if old_marker.get("sha256") == sha256 and not needs_bus_schedule:
+        if old_marker.get("sha256") == sha256 and not needs_bus_schedule and not needs_express_patterns:
             print("El GTFS publicado por DTPM no cambió; se conservan los datos actuales.")
             return
 

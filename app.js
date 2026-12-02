@@ -45,7 +45,7 @@ function buildIndex(dateValue){
         const routeId=trip[0],terminalRow=trip[4][trip[4].length-1],terminalStop=terminalRow?gtfs.stops[terminalRow[0]]:null;
         // No mostrar un tren como salida en dirección a la misma estación donde termina.
         // El terminal del itinerario define el destino real, no el trip_headsign.
-        if(terminalStop&&terminalStop[1]===stationKey)continue;
+        if(terminalStop&&norm(stationName(terminalStop[1]))===norm(stationName(stationKey)))continue;
         const direction=terminalStop?stationName(terminalStop[1]):trip[2],key=routeId+'|'+norm(direction);
         if(!firstByStation.has(stationKey))firstByStation.set(stationKey,new Map());
         if(!lastByStation.has(stationKey))lastByStation.set(stationKey,new Map());

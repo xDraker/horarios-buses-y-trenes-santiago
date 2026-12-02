@@ -36,6 +36,7 @@ function buildIndex(dateValue){
   const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
   gtfs.trips.forEach((trip,tripIndex)=>{
     if(!active.has(trip[1]))return;
+    if(!$('showExpress')?.checked&&trip[7]===1)return;
     trip[4].forEach((stopTime,pos)=>{
       const stop=gtfs.stops[stopTime[0]],stationKey=stop[1];
       if(!byStation.has(stationKey))byStation.set(stationKey,[]);

@@ -48,6 +48,20 @@ jobs:
           npx eslint app.js service-worker.js
       - name: Run application logic regression tests
         run: node tests/app-logic.test.js
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save eslint@9 globals@15 playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Run browser smoke tests
+        run: |
+          python -m http.server 4173 > /tmp/horarios-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node tests/browser-smoke.test.js
       - name: Compile Python tools
         run: python -m compileall -q tools
       - name: Run GTFS regression tests

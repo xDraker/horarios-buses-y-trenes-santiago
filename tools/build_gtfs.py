@@ -91,7 +91,16 @@ def main(source, destination):
             station_key = metro_name_keys.get(normalize(candidate), "EFE:" + normalize(name))
         stop_index[stop_id] = len(stop_defs)
         stop_defs.append([stop_id, station_key, name])
-        station_meta.setdefault(station_key, {"key": station_key, "name": name, "routes": set()})
+        station_meta.setdefault(station_key, {"key": station_key, "name": name, "routes": set(), "latitudes": [], "longitudes": []})
+        coordinate_stop = stops.get(stop["parent_station"], stop) if stop.get("parent_station") else stop
+        try:
+            latitude = float(coordinate_stop.get("stop_lat", ""))
+            longitude = float(coordinate_stop.get("stop_lon", ""))
+            if -90 <= latitude <= 90 and -180 <= longitude <= 180 and (latitude != 0 or longitude != 0):
+                station_meta[station_key]["latitudes"].append(latitude)
+                station_meta[station_key]["longitudes"].append(longitude)
+        except (TypeError, ValueError):
+            pass
 
     base_sequences = defaultdict(list)
     for row in stop_times:
@@ -168,12 +177,16 @@ def main(source, destination):
 
     trip_rows.sort(key=lambda row: (row[0], row[1], row[2], row[4][0][2]))
     station_rows = sorted(
-        [{"key": key, "name": value["name"], "routes": sorted(value["routes"])} for key, value in station_meta.items()],
+        [{"key": key, "name": value["name"], "routes": sorted(value["routes"]),
+         "lat": round(sum(value["latitudes"]) / len(value["latitudes"]), 6) if value["latitudes"] else None,
+         "lon": round(sum(value["longitudes"]) / len(value["longitudes"]), 6) if value["longitudes"] else None}
+        for key, value in station_meta.items()],
         key=lambda row: row["name"].lower()
     )
     info = feed_info[0] if feed_info else {}
     result = {
         "expressPatternVersion": 2,
+        "stationCoordinatesVersion": 1,
         "version": info.get("feed_version") or "GTFS",
         "feedStart": iso_date(info.get("feed_start_date", "")),
         "feedEnd": iso_date(info.get("feed_end_date", "")),

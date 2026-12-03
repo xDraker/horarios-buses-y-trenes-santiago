@@ -55,9 +55,9 @@ const assert = require('node:assert/strict');
     await page.setViewportSize({ width: 390, height: 844 });
     const arrivalsTable = page.locator('#arrivalResults .arrivals-table');
     assert.equal(await arrivalsTable.locator('thead th').count(), 4);
-    assert.equal(await arrivalsTable.locator('thead th').nth(0).isVisible(), false,
+    assert.equal(await arrivalsTable.locator('thead th').nth(0).evaluate(el => getComputedStyle(el).display), 'none',
       'La columna de línea se oculta en móvil');
-    assert.equal(await arrivalsTable.locator('thead th').nth(1).isVisible(), false,
+    assert.equal(await arrivalsTable.locator('thead th').nth(1).evaluate(el => getComputedStyle(el).display), 'none',
       'La columna de dirección se oculta en móvil');
     assert.equal(await arrivalsTable.locator('thead th').nth(2).isVisible(), true);
     assert.equal(await arrivalsTable.locator('thead th').nth(3).isVisible(), true);

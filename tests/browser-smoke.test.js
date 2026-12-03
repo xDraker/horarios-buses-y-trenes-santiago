@@ -51,6 +51,20 @@ const assert = require('node:assert/strict');
       undefined, { timeout: 20000 }
     );
 
+    // En móvil, Próximas Llegadas debe caber sin desplazamiento horizontal.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const arrivalsTable = page.locator('#arrivalResults .arrivals-table');
+    assert.equal(await arrivalsTable.locator('thead th').count(), 4);
+    assert.equal(await arrivalsTable.locator('thead th').nth(0).isVisible(), false,
+      'La columna de línea se oculta en móvil');
+    assert.equal(await arrivalsTable.locator('thead th').nth(1).isVisible(), false,
+      'La columna de dirección se oculta en móvil');
+    assert.equal(await arrivalsTable.locator('thead th').nth(2).isVisible(), true);
+    assert.equal(await arrivalsTable.locator('thead th').nth(3).isVisible(), true);
+    assert.ok(await arrivalsTable.evaluate(el => el.scrollWidth <= el.clientWidth),
+      'La tabla de llegadas no debe desbordarse horizontalmente en móvil');
+    await page.setViewportSize({ width: 1280, height: 900 });
+
     // Planificador: calcula una ruta entre dos estaciones conocidas.
     await page.locator('.mode-button[data-mode="planner"]').click();
     await page.locator('#originInput').fill('Los Héroes');

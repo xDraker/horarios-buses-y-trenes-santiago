@@ -96,6 +96,14 @@ def order_feed_candidates(links, today=None):
     return [url for _, url in dated]
 
 
+
+def feed_is_current(metadata, today):
+    """La fecha de vigencia del GTFS se obtiene de feed_info.txt, no del ZIP."""
+    start = date.fromisoformat(metadata["feedStart"])
+    end = date.fromisoformat(metadata["feedEnd"])
+    return start <= today <= end
+
+
 def warn_and_keep_previous(message):
     """No elimina ni reemplaza los datasets anteriores ante una actualización fallida."""
     gtfs_path = ROOT / "gtfs-data.json"
@@ -236,9 +244,7 @@ def main():
             try:
                 candidate_sha = download(candidate_url, candidate_path)
                 candidate_metadata = validate_zip(candidate_path)
-                start = date.fromisoformat(candidate_metadata["feedStart"])
-                end = date.fromisoformat(candidate_metadata["feedEnd"])
-                if not start <= today <= end:
+                if not feed_is_current(candidate_metadata, today):
                     print(
                         f"Se descarta GTFS fuera de vigencia "
                         f"({candidate_metadata['feedStart']} a {candidate_metadata['feedEnd']}): "

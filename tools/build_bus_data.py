@@ -109,7 +109,13 @@ def main(source, destination):
     bus_trips = {t["trip_id"]: t for t in trips if t["route_id"] in route_index}
     directions = sorted({t["trip_headsign"] for t in bus_trips.values()})
     direction_index = {value: i for i, value in enumerate(directions)}
-    services = sorted({c["service_id"] for c in calendar})
+    # Incluir servicios declarados en calendar.txt, calendar_dates.txt o trips.txt.
+    # GTFS permite servicios excepcionales sin una fila base en calendar.txt.
+    services = sorted(
+        {c["service_id"] for c in calendar}
+        | {e["service_id"] for e in exceptions}
+        | {t["service_id"] for t in bus_trips.values()}
+    )
     service_index = {value: i for i, value in enumerate(services)}
     direction_ids = {}
     for trip in bus_trips.values():
@@ -136,7 +142,18 @@ def main(source, destination):
         if not sequence:
             continue
         base_departure = sequence[0][2]
-        for window in windows.get(trip_id, []):
+        trip_windows = windows.get(trip_id, [])
+        # Los viajes sin frequencies.txt son salidas con horario fijo.
+        # También deben participar en primeras/últimas salidas por paradero.
+        if not trip_windows:
+            for _, stop_id, departure in sequence:
+                key = (stop_id, route_index[trip["route_id"]], direction_index[trip["trip_headsign"]], service_index[trip["service_id"]])
+                candidate = (base_departure, departure - base_departure)
+                if key not in first_window or candidate[0] < first_window[key][0]:
+                    first_window[key] = candidate
+                if key not in latest_window or candidate[0] > latest_window[key][0]:
+                    latest_window[key] = candidate
+        for window in trip_windows:
             headway = int(window["headway_secs"] or 0)
             if headway <= 0:
                 continue

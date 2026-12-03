@@ -41,7 +41,7 @@ const assert = require('node:assert/strict');
     await page.locator('#searchArrivals').click();
     await page.waitForFunction(() =>
       document.getElementById('arrivalStatus').textContent.includes('Horario programado consultado'),
-      { timeout: 20000 }
+      undefined, { timeout: 20000 }
     );
 
     // Planificador: calcula una ruta entre dos estaciones conocidas.
@@ -70,7 +70,7 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(() => {
       const text = document.getElementById('busResults').textContent;
       return text && !text.includes('Cargando horarios de buses');
-    }, { timeout: 30000 });
+    }, undefined, { timeout: 30000 });
     await page.locator('#busSearchInput').fill('506');
     await page.waitForTimeout(500);
     assert.ok((await page.locator('#busResults').textContent()).length > 0);

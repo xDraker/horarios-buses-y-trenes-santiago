@@ -287,6 +287,32 @@ function renderLastTrains(){
   html+='</tbody></table></div><p class="other-routes">Se muestra la '+(first?'primera':'última')+' salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la '+(first?'primera':'última')+' ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
   box.innerHTML=html;
 }
+
+function handleLastTrains(){
+  const button=$('showLastTrains'),box=$('lastTrainResults'),status=$('lastStatus');
+  if(!gtfs){
+    status.textContent='Los horarios GTFS todavía no terminan de cargar. Espera unos segundos y vuelve a consultar.';
+    return;
+  }
+  button.disabled=true;
+  button.textContent='Consultando…';
+  status.textContent='Calculando primeras y últimas salidas…';
+  window.setTimeout(()=>{
+    try{
+      renderLastTrains();
+      status.textContent='Consulta completada con los horarios GTFS cargados.';
+    }catch(error){
+      console.error('Error al consultar primeros/últimos trenes:',error);
+      box.innerHTML='<div class="no-route"><strong>No se pudo completar la consulta</strong><p>'+esc(error&&error.message?error.message:'Error inesperado al procesar los horarios.')+'</p><small>El error quedó registrado para poder corregir la causa.</small></div>';
+      status.textContent='Ocurrió un error al calcular las salidas.';
+    }finally{
+      button.disabled=false;
+      const first=$('trainDepartureMode').value==='first';
+      button.textContent='Consultar '+(first?'primeros':'últimos')+' trenes';
+    }
+  },0);
+}
+
 function renderSheet(index){
   const sheet=excelData.sheets[index];title.textContent=sheet.name;search.value='';
   let html='<table class="excel"><tbody>';
@@ -664,11 +690,11 @@ $('arrivalMode').addEventListener('change',()=>{arrivalLastMode=$('arrivalMode')
 $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('arrivalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')renderArrivals();});
-$('showLastTrains').addEventListener('click',renderLastTrains);
-$('showExpress').addEventListener('change',()=>{timetableCache.clear();if($('lastStationInput').value.trim())renderLastTrains();});
-$('trainDepartureMode').addEventListener('change',renderLastTrains);
-$('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')renderLastTrains();});
-$('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())renderLastTrains();});
+$('showLastTrains').addEventListener('click',handleLastTrains);
+$('showExpress').addEventListener('change',()=>{timetableCache.clear();if($('lastStationInput').value.trim())handleLastTrains();});
+$('trainDepartureMode').addEventListener('change',handleLastTrains);
+$('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')handleLastTrains();});
+$('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())handleLastTrains();});
 $('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';const stop=$('busStopFilterInput');if(stop)stop.value='';renderBus();});$('busStopFilterInput').addEventListener('input',renderBus);$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busStopFilterInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=document.getElementById('busDepartureMode').value==='first';document.getElementById('busQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' bus?';document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});

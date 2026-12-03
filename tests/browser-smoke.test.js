@@ -96,6 +96,9 @@ const assert = require('node:assert/strict');
     await page.waitForTimeout(500);
     assert.ok((await page.locator('#busResults').textContent()).length > 0);
 
+    // La app debe exponer la frecuencia de recarga automática de 60 minutos.
+    assert.equal(await page.evaluate(() => AUTO_REFRESH_INTERVAL_MS), 60 * 60 * 1000);
+
     assert.deepEqual(pageErrors, [], 'La aplicación no debe producir errores JavaScript');
     console.log('browser-smoke: navegación, planificador, llegadas, trenes y buses OK');
   } finally {

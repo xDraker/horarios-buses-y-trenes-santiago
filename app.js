@@ -96,12 +96,13 @@ function nearestStation(latitude,longitude,mode=null){
 }
 function useCurrentLocation(buttonId,mode,onStation){
   const button=$(buttonId);
+  const statusId=mode==='arrivals'?'arrivalStatus':mode==='last'?'lastStatus':'plannerStatus';
   if(!navigator.geolocation){
-    $(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent='Este navegador no permite acceder a la geolocalización.';
+    $(statusId).textContent='Este navegador no permite acceder a la geolocalización.';
     return;
   }
   if(!gtfs||!gtfs.stations.some(station=>Number.isFinite(station.lat)&&Number.isFinite(station.lon))){
-    $(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent='Las coordenadas de estaciones todavía se están preparando. Inténtalo nuevamente cuando se actualicen los datos.';
+    $(statusId).textContent='Las coordenadas de estaciones todavía se están preparando. Inténtalo nuevamente cuando se actualicen los datos.';
     return;
   }
   const original=button.textContent;
@@ -110,7 +111,7 @@ function useCurrentLocation(buttonId,mode,onStation){
     try{
       const found=nearestStation(position.coords.latitude,position.coords.longitude,mode);
       if(!found){
-        $(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent='No se encontró una estación cercana para el medio seleccionado.';
+        $(statusId).textContent='No se encontró una estación cercana para el medio seleccionado.';
         return;
       }
       onStation(found.station,found.distance);
@@ -119,7 +120,7 @@ function useCurrentLocation(buttonId,mode,onStation){
     }
   },error=>{
     const messages={1:'Permite el acceso a tu ubicación para encontrar la estación más cercana.',2:'No fue posible determinar tu ubicación. Comprueba el GPS o la conexión.',3:'La búsqueda de ubicación tardó demasiado. Inténtalo nuevamente.'};
-    $(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent=messages[error.code]||'No se pudo acceder a tu ubicación.';
+    $(statusId).textContent=messages[error.code]||'No se pudo acceder a tu ubicación.';
     button.disabled=false;button.textContent=original;
   },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
@@ -743,7 +744,11 @@ $('locateArrival').addEventListener('click',()=>useCurrentLocation('locateArriva
   $('arrivalStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m).';
   renderArrivals();
 }));
-
+$('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLastTrains',null,(station,distance)=>{
+  $('lastStationInput').value=station.name;
+  $('lastStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m). Consultando horarios…';
+  handleLastTrains();
+}));
 
 $('arrivalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')renderArrivals();});
 $('showLastTrains').addEventListener('click',handleLastTrains);

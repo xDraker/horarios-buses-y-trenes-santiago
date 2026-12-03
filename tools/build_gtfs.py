@@ -93,6 +93,8 @@ def main(source, destination):
         stop_defs.append([stop_id, station_key, name])
         station_meta.setdefault(station_key, {"key": station_key, "name": name, "routes": set(), "latitudes": [], "longitudes": []})
         coordinate_stop = stops.get(stop["parent_station"], stop) if stop.get("parent_station") else stop
+        if not coordinate_stop.get("stop_lat") or not coordinate_stop.get("stop_lon"):
+            coordinate_stop = stop
         try:
             latitude = float(coordinate_stop.get("stop_lat", ""))
             longitude = float(coordinate_stop.get("stop_lon", ""))

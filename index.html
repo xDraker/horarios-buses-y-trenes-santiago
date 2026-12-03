@@ -28,14 +28,14 @@
     <p class="sub">Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tablas Excel.</p>
   </section>
   <nav class="mode-switch" aria-label="Modo de consulta">
-    <button type="button" class="mode-button" data-mode="arrivals" aria-pressed="false">Próximas Llegadas</button>
-    <button type="button" class="mode-button active" data-mode="planner" aria-pressed="true">Planificador Metro</button>
+    <button type="button" class="mode-button active" data-mode="arrivals" aria-pressed="true">Próximas Llegadas</button>
+    <button type="button" class="mode-button" data-mode="planner" aria-pressed="false">Planificador Metro</button>
     <button type="button" class="mode-button" data-mode="last" aria-pressed="false">Primeros y Últimos Trenes</button>
     <button type="button" class="mode-button" data-mode="bus" aria-pressed="false">Primeras y Últimas Salidas de Buses RED Movilidad</button>
     <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false">Tablas Excel Metro Últimos Trenes y Combinaciones</button>
     <button type="button" class="mode-button" data-mode="redts" aria-pressed="false">Tabla Excel RED Primer y Último Hora Servicio</button>
   </nav>
-  <section id="arrivalsPanel" class="planner-panel" hidden>
+  <section id="arrivalsPanel" class="planner-panel">
     <div class="panel-heading">
       <div><p class="eyebrow">CONSULTA DE LLEGADAS</p><h2>¿Qué viene ahora?</h2><p class="sub">Consulta las próximas salidas programadas de Metro y Tren Nos por estación.</p></div>
       <span class="source-chip">Metro · Tren Nos · GTFS</span>
@@ -50,7 +50,7 @@
     <div id="arrivalResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Esperando consulta</strong><span>Selecciona el medio de transporte e ingresa una estación.</span></div></div>
     <aside class="method-note"><strong>Cómo interpretar los datos</strong><p>Las próximas salidas de Metro y Tren Nos se calculan con los horarios programados del GTFS vigente: no representan la ubicación ni el retraso real de los trenes. La consulta de estado operativo de Metro/Tren Nos es informativa y se muestra por separado cuando está disponible.</p></aside>
   </section>
-  <section id="plannerPanel" class="planner-panel">
+  <section id="plannerPanel" class="planner-panel" hidden>
     <div class="panel-heading">
       <div><p class="eyebrow">PLANIFICADOR DE METRO</p><h2>¿Cómo llego en Metro?</h2></div>
       <span class="source-chip" id="gtfsSource">Cargando GTFS…</span>

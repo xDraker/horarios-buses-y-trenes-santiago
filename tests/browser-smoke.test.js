@@ -1,0 +1,86 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  try {
+    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => {
+      const source = document.getElementById('gtfsSource');
+      return source && source.textContent.startsWith('GTFS ');
+    }, { timeout: 90000 });
+
+    const modes = [
+      ['arrivals', 'arrivalsPanel'],
+      ['planner', 'plannerPanel'],
+      ['last', 'lastPanel'],
+      ['bus', 'busPanel'],
+      ['sheets', 'sheetsPanel'],
+      ['redts', 'redtsPanel']
+    ];
+
+    for (const [mode, panelId] of modes) {
+      await page.locator('.mode-button[data-mode="' + mode + '"]').click();
+      await page.waitForFunction(id => !document.getElementById(id).hidden, panelId);
+      for (const [, otherId] of modes) {
+        if (otherId !== panelId) {
+          assert.equal(await page.locator('#' + otherId).isVisible(), false,
+            'Solo debe estar visible ' + panelId);
+        }
+      }
+    }
+
+    // Próximas Llegadas: consulta real contra el GTFS integrado.
+    await page.locator('.mode-button[data-mode="arrivals"]').click();
+    await page.locator('#arrivalMode').selectOption('metro');
+    await page.locator('#arrivalQuery').fill('Inés de Suárez');
+    await page.locator('#searchArrivals').click();
+    await page.waitForFunction(() =>
+      document.getElementById('arrivalStatus').textContent.includes('Horario programado consultado'),
+      { timeout: 20000 }
+    );
+
+    // Planificador: calcula una ruta entre dos estaciones conocidas.
+    await page.locator('.mode-button[data-mode="planner"]').click();
+    await page.locator('#originInput').fill('Los Héroes');
+    await page.locator('#destinationInput').fill('Inés de Suárez');
+    await page.locator('#plannerTime').fill('12:00');
+    await page.locator('#searchRoute').click();
+    await page.waitForFunction(() => {
+      const text = document.getElementById('plannerResults').textContent;
+      return text && !text.includes('Tu recorrido aparecerá aquí');
+    }, { timeout: 30000 });
+
+    // Primeros/últimos trenes: solicita servicios desde una estación real.
+    await page.locator('.mode-button[data-mode="last"]').click();
+    await page.locator('#lastStationInput').fill('Los Héroes');
+    await page.locator('#trainDepartureMode').selectOption('first');
+    await page.locator('#showLastTrains').click();
+    await page.waitForFunction(() => {
+      const text = document.getElementById('lastTrainResults').textContent;
+      return text && !text.includes('Selecciona una estación');
+    }, { timeout: 20000 });
+
+    // Buses: espera la carga de datos comprimidos y filtra un servicio.
+    await page.locator('.mode-button[data-mode="bus"]').click();
+    await page.waitForFunction(() => {
+      const text = document.getElementById('busResults').textContent;
+      return text && !text.includes('Cargando horarios de buses');
+    }, { timeout: 30000 });
+    await page.locator('#busSearchInput').fill('506');
+    await page.waitForTimeout(500);
+    assert.ok((await page.locator('#busResults').textContent()).length > 0);
+
+    assert.deepEqual(pageErrors, [], 'La aplicación no debe producir errores JavaScript');
+    console.log('browser-smoke: navegación, planificador, llegadas, trenes y buses OK');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

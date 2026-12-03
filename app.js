@@ -1,6 +1,77 @@
 const $=id=>document.getElementById(id);
 const select=$('sheetSelect'),title=$('sheetTitle'),wrap=$('tableWrap'),search=$('searchInput'),count=$('resultCount');
 let excelData=null,gtfs=null,stationByKey=new Map(),timetableCache=new Map(),redts=null,busData=null;
+
+// Recarga automática de los datos publicados cada 60 minutos.
+// Se conserva la consulta y la pestaña para restaurarlas después de recargar.
+const AUTO_REFRESH_INTERVAL_MS=60*60*1000;
+const AUTO_REFRESH_STATE_KEY='horarios-auto-refresh-state';
+let pendingAutoRefreshState=null,autoRefreshPending=false;
+function captureAutoRefreshState(){
+  const fields={};
+  document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{
+    fields[el.id]={value:el.value,checked:el.type==='checkbox'?el.checked:undefined};
+  });
+  return {
+    mode:document.querySelector('.mode-button.active')?.dataset.mode||'arrivals',
+    fields,
+    savedAt:Date.now()
+  };
+}
+function saveAutoRefreshState(){
+  try{sessionStorage.setItem(AUTO_REFRESH_STATE_KEY,JSON.stringify(captureAutoRefreshState()));}
+  catch(error){console.warn('No se pudo conservar la consulta antes de actualizar:',error);}
+}
+function restoreAutoRefreshState(){
+  try{
+    const raw=sessionStorage.getItem(AUTO_REFRESH_STATE_KEY);
+    if(!raw)return;
+    sessionStorage.removeItem(AUTO_REFRESH_STATE_KEY);
+    const state=JSON.parse(raw);
+    if(!state||!state.fields)return;
+    pendingAutoRefreshState=state;
+    Object.entries(state.fields).forEach(([id,saved])=>{
+      const el=$(id);if(!el||!saved)return;
+      if(el.type==='checkbox')el.checked=!!saved.checked;
+      else if(saved.value!==undefined)el.value=saved.value;
+    });
+    if(state.mode)setMode(state.mode);
+  }catch(error){console.warn('No se pudo restaurar la consulta anterior:',error);}
+}
+function restoreAutoRefreshDates(){
+  if(!pendingAutoRefreshState)return;
+  ['plannerDate','lastDate','busDate'].forEach(id=>{
+    const saved=pendingAutoRefreshState.fields[id];
+    const el=$(id);
+    if(saved&&el&&saved.value)el.value=saved.value;
+  });
+}
+function resumeAutoRefreshQuery(){
+  if(!pendingAutoRefreshState||!gtfs)return;
+  const mode=pendingAutoRefreshState.mode;
+  pendingAutoRefreshState=null;
+  if(mode==='arrivals'&&$('arrivalQuery').value.trim())renderArrivals();
+  else if(mode==='planner'&&$('originInput').value.trim()&&$('destinationInput').value.trim())runPlanner();
+  else if(mode==='last'&&$('lastStationInput').value.trim())handleLastTrains();
+  else if(mode==='bus')ensureBusData();
+  else if(mode==='sheets'&&excelData){renderSheet(Number(select.value));applySearch();}
+  else if(mode==='redts'&&redts){renderRedts();applyRedtsSearch();}
+}
+function attemptAutomaticRefresh(){
+  if(!autoRefreshPending)return;
+  const editing=document.activeElement?.matches('input,select,textarea,[contenteditable="true"]');
+  if(editing)return; // No recargar mientras la persona está editando una consulta.
+  autoRefreshPending=false;
+  saveAutoRefreshState();
+  window.location.reload();
+}
+window.setInterval(()=>{
+  autoRefreshPending=true;
+  attemptAutomaticRefresh();
+},AUTO_REFRESH_INTERVAL_MS);
+document.addEventListener('focusout',()=>window.setTimeout(attemptAutomaticRefresh,0));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)attemptAutomaticRefresh();});
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const ROUTE_FALLBACK={L1:'Línea 1',L2:'Línea 2',L3:'Línea 3',L4:'Línea 4',L4A:'Línea 4A',L5:'Línea 5',L6:'Línea 6',MTN:'Tren Nos'};
@@ -648,6 +719,7 @@ function setMode(mode){
 }
 function setDateLimits(){
   ['plannerDate','lastDate','busDate'].forEach(id=>{const el=$(id);el.min=gtfs.feedStart;el.max=gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
+  restoreAutoRefreshDates();
 }
 // Cargar GTFS y Excel de forma independiente: un fallo o demora del Excel
 // no debe bloquear el planificador, las llegadas ni los primeros/últimos trenes.
@@ -695,6 +767,7 @@ fetch('gtfs-data.json')
     $('lastStatus').textContent = 'Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.';
     $('busDate').value = $('plannerDate').value;
     arrivalOptions();
+    resumeAutoRefreshQuery();
   })
   .catch(error => {
     console.error('No se pudo inicializar el GTFS:', error);
@@ -723,7 +796,9 @@ fetch('data.json')
       option.textContent = sheet.name;
       select.appendChild(option);
     });
-    renderSheet(0);
+    const savedSheet=pendingAutoRefreshState?.fields.sheetSelect?.value;
+    renderSheet(savedSheet!==undefined?Number(savedSheet):0);
+    if(pendingAutoRefreshState?.mode==='sheets')applySearch();
   })
   .catch(error => {
     console.warn('No se pudo cargar la tabla Excel:', error);
@@ -735,6 +810,7 @@ fetch('data.json')
 loadRedts().then(sheet => {
   redts = sheet;
   renderRedts();
+  if(pendingAutoRefreshState?.mode==='redts')applyRedtsSearch();
 }).catch(error => console.warn('No se pudo cargar la tabla RED:', error));
 
 select.addEventListener('change',()=>renderSheet(Number(select.value)));
@@ -769,6 +845,7 @@ $('trainDepartureMode').addEventListener('change',handleLastTrains);
 $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')handleLastTrains();});
 $('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())handleLastTrains();});
 $('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';const stop=$('busStopFilterInput');if(stop)stop.value='';renderBus();});$('busStopFilterInput').addEventListener('input',renderBus);$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busStopFilterInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=document.getElementById('busDepartureMode').value==='first';document.getElementById('busQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' bus?';document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
+restoreAutoRefreshState();
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));
@@ -819,6 +896,7 @@ if (reloadButton) {
   reloadButton.addEventListener('click', async () => {
     reloadButton.disabled = true;
     reloadButton.textContent = 'Actualizando…';
+    saveAutoRefreshState();
     try {
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();

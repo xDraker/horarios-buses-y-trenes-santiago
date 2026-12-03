@@ -14,7 +14,7 @@ BASE = "https://www.dtpm.cl/descargas/gtfs/"
 
 
 class FeedSelectionTests(unittest.TestCase):
-    def test_latest_started_feed_is_selected_before_download(self):
+    def test_filename_only_orders_candidates_and_does_not_filter_by_date(self):
         links = [
             BASE + "GTFS_20260901_v1.zip",
             BASE + "GTFS_20261114_v2.zip",
@@ -25,14 +25,14 @@ class FeedSelectionTests(unittest.TestCase):
             [links[1], links[0], links[2]],
         )
 
-    def test_future_feeds_are_not_candidates(self):
+    def test_future_filename_is_not_used_to_reject_feed_before_reading_feed_info(self):
         links = [
             BASE + "GTFS_20270101_v1.zip",
             BASE + "GTFS_20261114_v2.zip",
         ]
         self.assertEqual(
             update_gtfs.order_feed_candidates(links, date(2026, 12, 2)),
-            [links[1]],
+            [links[0], links[1]],
         )
 
     def test_higher_version_wins_for_same_start_date(self):
@@ -56,11 +56,11 @@ class FeedSelectionTests(unittest.TestCase):
             [links[1]],
         )
 
-    def test_future_only_feed_list_is_empty(self):
+    def test_future_named_feed_remains_candidate_until_feed_info_is_read(self):
         links = [BASE + "GTFS_20270101_v1.zip"]
         self.assertEqual(
             update_gtfs.order_feed_candidates(links, date(2026, 12, 2)),
-            [],
+            links,
         )
 
     def test_duplicates_are_removed(self):

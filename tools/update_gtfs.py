@@ -81,18 +81,19 @@ def feed_sort_key(url):
     return start, version
 
 
-def order_feed_candidates(links, today):
-    """Filtra fechas futuras y prioriza publicaciones recientes antes de descargar."""
+def order_feed_candidates(links, today=None):
+    """Ordena por nombre como pista, pero nunca decide vigencia por la fecha del ZIP.
+
+    La vigencia real se determina exclusivamente con feed_start_date y
+    feed_end_date leídas desde feed_info.txt dentro de cada GTFS.
+    """
     unique = list(dict.fromkeys(links))
     dated = [(feed_sort_key(url), url) for url in unique]
-    eligible = [(key, url) for key, url in dated if key and key[0] <= today]
-    undated = [url for key, url in dated if key is None]
-    if eligible:
-        eligible.sort(key=lambda item: item[0], reverse=True)
-        return [url for _, url in eligible] + undated
-    if any(key for key, _ in dated):
-        return undated
-    return unique
+    dated.sort(
+        key=lambda item: item[0] or (date.min, 0),
+        reverse=True,
+    )
+    return [url for _, url in dated]
 
 
 def warn_and_keep_previous(message):

@@ -135,6 +135,16 @@ def validate_outputs(gtfs_path, bus_path):
             and len(gtfs.get("trips", [])) >= 100
             and gtfs.get("feedStart") and gtfs.get("feedEnd")):
         raise RuntimeError("La tabla GTFS de Metro/Tren generada no superó las validaciones de contenido.")
+    located_stations = sum(
+        isinstance(station.get("lat"), (int, float))
+        and isinstance(station.get("lon"), (int, float))
+        for station in gtfs.get("stations", [])
+    )
+    if located_stations < max(1, int(len(gtfs.get("stations", [])) * 0.8)):
+        raise RuntimeError(
+            f"El GTFS generado solo contiene coordenadas para {located_stations} "
+            f"de {len(gtfs.get('stations', []))} estaciones."
+        )
     if not (bus.get("r") and bus.get("s") and len(bus["s"]) >= 50
             and bus.get("m", {}).get("feedStart") and bus.get("m", {}).get("feedEnd")):
         raise RuntimeError("La tabla de buses generada no superó las validaciones de contenido.")

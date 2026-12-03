@@ -735,6 +735,7 @@ $('latestDepartureMode').addEventListener('change',()=>{$('plannerTime').disable
 
 $('arrivalMode').addEventListener('change',()=>{arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
+$('refreshArrivals').addEventListener('click',renderArrivals);
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance)=>{
   $('originInput').value=station.name;
   $('plannerStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m). Elige tu destino para planificar el viaje.';

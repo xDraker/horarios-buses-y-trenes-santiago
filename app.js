@@ -79,6 +79,51 @@ function resolveStation(value){
   const key=norm(value);
   return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm('Estación '+value)===norm(s.name))||null;
 }
+
+function distanceMeters(lat1,lon1,lat2,lon2){
+  const radians=value=>value*Math.PI/180,earth=6371000;
+  const dLat=radians(lat2-lat1),dLon=radians(lon2-lon1);
+  const a=Math.sin(dLat/2)**2+Math.cos(radians(lat1))*Math.cos(radians(lat2))*Math.sin(dLon/2)**2;
+  return 2*earth*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function nearestStation(latitude,longitude,mode=null){
+  const metroRoutes=['L1','L2','L3','L4','L4A','L5','L6'];
+  return gtfs.stations.filter(station=>
+    Number.isFinite(station.lat)&&Number.isFinite(station.lon)&&
+    (mode==='tren'?station.routes.includes('MTN'):mode==='metro'?station.routes.some(route=>metroRoutes.includes(route)):true)
+  ).map(station=>({station,distance:distanceMeters(latitude,longitude,station.lat,station.lon)}))
+    .sort((a,b)=>a.distance-b.distance)[0]||null;
+}
+function useCurrentLocation(buttonId,mode,onStation){
+  const button=$(buttonId);
+  if(!navigator.geolocation){
+    (mode==='arrivals'?'arrivalStatus':'plannerStatus') && ($(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent='Este navegador no permite acceder a la geolocalización.');
+    return;
+  }
+  if(!gtfs||!gtfs.stations.some(station=>Number.isFinite(station.lat)&&Number.isFinite(station.lon))){
+    $(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent='Las coordenadas de estaciones todavía se están preparando. Inténtalo nuevamente cuando se actualicen los datos.';
+    return;
+  }
+  const original=button.textContent;
+  button.disabled=true;button.textContent='Buscando…';
+  navigator.geolocation.getCurrentPosition(position=>{
+    try{
+      const found=nearestStation(position.coords.latitude,position.coords.longitude,mode);
+      if(!found){
+        $(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent='No se encontró una estación cercana para el medio seleccionado.';
+        return;
+      }
+      onStation(found.station,found.distance);
+    }finally{
+      button.disabled=false;button.textContent=original;
+    }
+  },error=>{
+    const messages={1:'Permite el acceso a tu ubicación para encontrar la estación más cercana.',2:'No fue posible determinar tu ubicación. Comprueba el GPS o la conexión.',3:'La búsqueda de ubicación tardó demasiado. Inténtalo nuevamente.'};
+    $(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent=messages[error.code]||'No se pudo acceder a tu ubicación.';
+    button.disabled=false;button.textContent=original;
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+
 function stationName(key){
   return stationByKey.get(key)?.name||key;
 }
@@ -689,7 +734,17 @@ $('latestDepartureMode').addEventListener('change',()=>{$('plannerTime').disable
 
 $('arrivalMode').addEventListener('change',()=>{arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
-$('refreshArrivals').addEventListener('click',renderArrivals);
+$('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance)=>{
+  $('originInput').value=station.name;
+  $('plannerStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m). Elige tu destino para planificar el viaje.';
+}));
+$('locateArrival').addEventListener('click',()=>useCurrentLocation('locateArrival',$('arrivalMode').value,(station,distance)=>{
+  $('arrivalQuery').value=station.name;
+  $('arrivalStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m).';
+  renderArrivals();
+}));
+
+
 $('arrivalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')renderArrivals();});
 $('showLastTrains').addEventListener('click',handleLastTrains);
 $('showExpress').addEventListener('change',()=>{timetableCache.clear();if($('lastStationInput').value.trim())handleLastTrains();});
@@ -758,3 +813,13 @@ if (reloadButton) {
     window.location.replace(window.location.pathname + '?refresh=' + Date.now() + window.location.hash);
   });
 }
+
+
+// Recalcular la cuenta regresiva de Próximas Llegadas cada 60 segundos.
+// Solo se ejecuta mientras la pestaña está visible y existe una estación consultada.
+window.setInterval(()=>{
+  if(!document.hidden&&!$('arrivalsPanel').hidden&&$('arrivalQuery').value.trim())renderArrivals();
+},60000);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&!$('arrivalsPanel').hidden&&$('arrivalQuery').value.trim())renderArrivals();
+});

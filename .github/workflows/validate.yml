@@ -6,11 +6,17 @@ on:
       - main
     paths:
       - "app.js"
+      - "service-worker.js"
+      - "eslint.config.js"
+      - "tests/**"
       - "tools/**/*.py"
       - ".github/workflows/validate.yml"
   pull_request:
     paths:
       - "app.js"
+      - "service-worker.js"
+      - "eslint.config.js"
+      - "tests/**"
       - "tools/**/*.py"
       - ".github/workflows/validate.yml"
   workflow_dispatch:
@@ -33,7 +39,15 @@ jobs:
         with:
           python-version: "3.x"
       - name: Check JavaScript syntax
-        run: node --check app.js
+        run: |
+          node --check app.js
+          node --check service-worker.js
+      - name: Detect undefined identifiers (ESLint)
+        run: |
+          npm install --no-save eslint@9 globals@15
+          npx eslint app.js service-worker.js
+      - name: Run application logic regression tests
+        run: node tests/app-logic.test.js
       - name: Compile Python tools
         run: python -m compileall -q tools
       - name: Run GTFS regression tests

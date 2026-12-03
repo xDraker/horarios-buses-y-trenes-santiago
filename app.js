@@ -744,7 +744,7 @@ $('locateArrival').addEventListener('click',()=>useCurrentLocation('locateArriva
   $('arrivalStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m).';
   renderArrivals();
 }));
-$('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLastTrains',null,(station,distance)=>{
+$('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLastTrains','last',(station,distance)=>{
   $('lastStationInput').value=station.name;
   $('lastStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m). Consultando horarios…';
   handleLastTrains();

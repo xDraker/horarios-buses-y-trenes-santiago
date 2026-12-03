@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(() => {
       const source = document.getElementById('gtfsSource');
       return source && source.textContent.startsWith('GTFS ');
-    }, { timeout: 90000 });
+    }, undefined, { timeout: 90000 });
 
     const modes = [
       ['arrivals', 'arrivalsPanel'],
@@ -53,7 +53,7 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(() => {
       const text = document.getElementById('plannerResults').textContent;
       return text && !text.includes('Tu recorrido aparecerá aquí');
-    }, { timeout: 30000 });
+    }, undefined, { timeout: 30000 });
 
     // Primeros/últimos trenes: solicita servicios desde una estación real.
     await page.locator('.mode-button[data-mode="last"]').click();
@@ -63,7 +63,7 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(() => {
       const text = document.getElementById('lastTrainResults').textContent;
       return text && !text.includes('Selecciona una estación');
-    }, { timeout: 20000 });
+    }, undefined, { timeout: 20000 });
 
     // Buses: espera la carga de datos comprimidos y filtra un servicio.
     await page.locator('.mode-button[data-mode="bus"]').click();

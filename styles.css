@@ -63,3 +63,15 @@ main,.sheets-panel,#redtsPanel{min-width:0;max-width:100%}
   .arrivals-table th{font-size:10px;letter-spacing:.4px;}
   .arrivals-table .last-time{font-size:14px;}
 }
+
+/* Regla explícita y sin :has para compatibilidad del diseño compacto móvil. */
+@media screen and (max-width: 600px) {
+  .arrivals-table thead tr > th:nth-of-type(1),
+  .arrivals-table thead tr > th:nth-of-type(2),
+  .arrivals-table tbody tr > td:nth-of-type(1),
+  .arrivals-table tbody tr > td:nth-of-type(2) { display: none !important; }
+  .last-table-wrap:has(table.arrivals-table) { overflow: hidden !important; }
+  table.arrivals-table { width: 100% !important; min-width: 0 !important; max-width: 100% !important; table-layout: fixed; }
+  .arrivals-table thead tr > th:nth-of-type(3), .arrivals-table tbody tr > td:nth-of-type(3) { width: 68%; }
+  .arrivals-table thead tr > th:nth-of-type(4), .arrivals-table tbody tr > td:nth-of-type(4) { width: 32%; text-align: center; }
+}

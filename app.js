@@ -58,6 +58,8 @@ function resumeAutoRefreshQuery(){
 }
 function attemptAutomaticRefresh(){
   if(!autoRefreshPending)return;
+  // La recarga horaria pertenece exclusivamente a Próximas Llegadas.
+  if($('arrivalsPanel').hidden){autoRefreshPending=false;return;}
   const editing=document.activeElement?.matches('input,select,textarea,[contenteditable="true"]');
   if(editing)return; // No recargar mientras la persona está editando una consulta.
   autoRefreshPending=false;
@@ -65,6 +67,7 @@ function attemptAutomaticRefresh(){
   window.location.reload();
 }
 window.setInterval(()=>{
+  if($('arrivalsPanel').hidden)return; // No programar recargas en las demás pestañas.
   autoRefreshPending=true;
   attemptAutomaticRefresh();
 },AUTO_REFRESH_INTERVAL_MS);
@@ -712,6 +715,7 @@ function ensureBusData(){
   return busDataPromise;
 }
 function setMode(mode){
+  if(mode!=='arrivals')autoRefreshPending=false;
   if(mode==='bus')ensureBusData();
   ['arrivals','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});

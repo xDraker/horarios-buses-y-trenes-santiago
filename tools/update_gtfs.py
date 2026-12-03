@@ -10,7 +10,8 @@ import tempfile
 import urllib.parse
 import urllib.request
 import zipfile
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -56,6 +57,59 @@ def discover_feeds():
     if not links:
         raise RuntimeError("No se encontró ningún ZIP GTFS en la página oficial DTPM.")
     return links
+
+
+
+def today_santiago():
+    """Fecha local de Santiago, independiente de la zona horaria del runner."""
+    return datetime.now(ZoneInfo("America/Santiago")).date()
+
+
+def feed_sort_key(url):
+    """Devuelve (fecha de inicio, versión) cuando el nombre identifica el feed."""
+    filename = Path(urllib.parse.urlparse(url).path).name
+    match = re.search(r"(?<!\d)(20\d{6})(?!\d)", filename)
+    if not match:
+        return None
+    try:
+        start = date(int(match.group(1)[:4]), int(match.group(1)[4:6]), int(match.group(1)[6:8]))
+    except ValueError:
+        return None
+    version_match = re.search(r"_v(\d+)", filename, re.IGNORECASE)
+    version = int(version_match.group(1)) if version_match else 0
+    return start, version
+
+
+def order_feed_candidates(links, today):
+    """Filtra fechas futuras y prioriza publicaciones recientes antes de descargar."""
+    unique = list(dict.fromkeys(links))
+    dated = [(feed_sort_key(url), url) for url in unique]
+    eligible = [(key, url) for key, url in dated if key and key[0] <= today]
+    undated = [url for key, url in dated if key is None]
+    if eligible:
+        eligible.sort(key=lambda item: item[0], reverse=True)
+        return [url for _, url in eligible] + undated
+    if any(key for key, _ in dated):
+        return undated
+    return unique
+
+
+def warn_and_keep_previous(message):
+    """No elimina ni reemplaza los datasets anteriores ante una actualización fallida."""
+    gtfs_path = ROOT / "gtfs-data.json"
+    bus_path = ROOT / "bus-data.json.gz"
+    if gtfs_path.exists() and bus_path.exists():
+        try:
+            current = json.loads(gtfs_path.read_text(encoding="utf-8"))
+            end = current.get("feedEnd", "fecha desconocida")
+        except (OSError, json.JSONDecodeError):
+            end = "fecha desconocida"
+        print(f"ADVERTENCIA: {message}")
+        print(f"Se conservan los últimos datos GTFS válidos (vigencia informada hasta {end}).")
+        if end != "fecha desconocida" and end < today_santiago().isoformat():
+            print("ADVERTENCIA: el GTFS conservado está vencido; los horarios pueden no estar vigentes.")
+        return True
+    return False
 
 
 def download(url, destination):
@@ -154,31 +208,52 @@ def main():
     marker_path = ROOT / "gtfs-source.json"
     old_marker = {}
     if marker_path.exists():
-        old_marker = json.loads(marker_path.read_text(encoding="utf-8"))
+        try:
+            old_marker = json.loads(marker_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            print("El marcador GTFS anterior no se puede leer; se volverá a validar el feed.")
+
+    today = today_santiago()
+    try:
+        candidates = order_feed_candidates(discover_feeds(), today)
+    except Exception as error:
+        if warn_and_keep_previous(f"No se pudo consultar la publicación DTPM: {error}"):
+            return
+        raise
+
+    if not candidates:
+        if warn_and_keep_previous(f"No hay publicaciones GTFS que hayan iniciado vigencia al {today.isoformat()}."):
+            return
+        raise RuntimeError("No hay un GTFS candidato y tampoco existen datos anteriores utilizables.")
 
     with tempfile.TemporaryDirectory(prefix="gtfs-update-") as temp_dir:
         temp_dir = Path(temp_dir)
-        today = date.today()
-        valid_feeds = []
-        for index, candidate_url in enumerate(discover_feeds()):
+        selected = None
+        for index, candidate_url in enumerate(candidates):
             candidate_path = temp_dir / f"dtpm-gtfs-{index}.zip"
-            candidate_sha = download(candidate_url, candidate_path)
             try:
+                candidate_sha = download(candidate_url, candidate_path)
                 candidate_metadata = validate_zip(candidate_path)
+                start = date.fromisoformat(candidate_metadata["feedStart"])
+                end = date.fromisoformat(candidate_metadata["feedEnd"])
+                if not start <= today <= end:
+                    print(
+                        f"Se descarta GTFS fuera de vigencia "
+                        f"({candidate_metadata['feedStart']} a {candidate_metadata['feedEnd']}): "
+                        f"{candidate_url}"
+                    )
+                    continue
+                selected = (candidate_url, candidate_sha, candidate_path, candidate_metadata)
+                break
             except Exception as error:
                 print(f"Se descarta GTFS {candidate_url}: {error}")
-                continue
-            start = date.fromisoformat(candidate_metadata["feedStart"])
-            end = date.fromisoformat(candidate_metadata["feedEnd"])
-            if start <= today <= end:
-                valid_feeds.append((start, end, candidate_url, candidate_sha, candidate_path, candidate_metadata))
-            else:
-                print(f"Se descarta GTFS fuera de vigencia ({candidate_metadata['feedStart']} a {candidate_metadata['feedEnd']}): {candidate_url}")
 
-        if not valid_feeds:
-            raise RuntimeError(f"No se encontró un GTFS DTPM válido y vigente para {today.isoformat()}.")
-        # Si hay más de una publicación vigente, preferir la de inicio más reciente.
-        _, _, source_url, sha256, zip_path, metadata = max(valid_feeds, key=lambda item: (item[0], item[1]))
+        if not selected:
+            if warn_and_keep_previous(f"No se encontró un GTFS DTPM válido y vigente para {today.isoformat()}."):
+                return
+            raise RuntimeError("No se encontró un GTFS válido y no hay datos anteriores que conservar.")
+
+        source_url, sha256, zip_path, metadata = selected
         existing_gtfs = ROOT / "gtfs-data.json"
         needs_bus_schedule = True
         needs_express_patterns = True
@@ -216,7 +291,7 @@ def main():
         )
         validate_outputs(gtfs_out, bus_out)
 
-        # Reemplazar los datos existentes solo después de que ambas tablas sean válidas.
+        # No tocar los datos publicados hasta que ambos nuevos datasets sean válidos.
         os.replace(gtfs_out, ROOT / "gtfs-data.json")
         os.replace(bus_out, ROOT / "bus-data.json.gz")
         marker = {

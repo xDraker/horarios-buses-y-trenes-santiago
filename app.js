@@ -97,7 +97,7 @@ function nearestStation(latitude,longitude,mode=null){
 function useCurrentLocation(buttonId,mode,onStation){
   const button=$(buttonId);
   if(!navigator.geolocation){
-    (mode==='arrivals'?'arrivalStatus':'plannerStatus') && ($(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent='Este navegador no permite acceder a la geolocalización.');
+    $(mode==='arrivals'?'arrivalStatus':'plannerStatus').textContent='Este navegador no permite acceder a la geolocalización.';
     return;
   }
   if(!gtfs||!gtfs.stations.some(station=>Number.isFinite(station.lat)&&Number.isFinite(station.lon))){

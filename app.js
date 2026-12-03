@@ -81,6 +81,9 @@ function resolveStation(value){
 function stationName(key){
   return stationByKey.get(key)?.name||key;
 }
+function stationHasRoute(station,routeId){
+  return Boolean(station&&Array.isArray(station.routes)&&station.routes.includes(routeId));
+}
 function routeMeta(id){
   return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
 }

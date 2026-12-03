@@ -69,6 +69,10 @@ const assert = require('node:assert/strict');
     }
     assert.ok(await arrivalsTable.evaluate(el => el.scrollWidth <= el.clientWidth),
       'La tabla de llegadas no debe desbordarse horizontalmente en móvil');
+    assert.ok(await page.locator('#arrivalResults .last-table-wrap').evaluate(el => el.scrollWidth <= el.clientWidth),
+      'El contenedor de Próximas Llegadas no debe requerir arrastre horizontal');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+      'La página completa no debe desbordarse horizontalmente en móvil');
     await page.setViewportSize({ width: 1280, height: 900 });
 
     // Planificador: calcula una ruta entre dos estaciones conocidas.

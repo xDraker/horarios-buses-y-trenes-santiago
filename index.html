@@ -90,7 +90,7 @@
     </div>
     <div class="last-form">
       <div class="field"><label for="trainDepartureMode">Tipo de salida</label><select id="trainDepartureMode"><option value="first">Primeros trenes</option><option value="last" selected>Últimos trenes</option></select></div>
-      <div class="field"><label for="lastStationInput">Estación</label><input id="lastStationInput" list="lastStationOptions" autocomplete="off" placeholder="Ej. Los Héroes"></div>
+      <div class="field location-field"><label for="lastStationInput">Estación</label><div class="location-input-row"><input id="lastStationInput" list="lastStationOptions" autocomplete="off" placeholder="Ej. Los Héroes"><button id="locateLastTrains" class="geo-button" type="button">Usar mi ubicación</button></div></div>
       <datalist id="lastStationOptions"></datalist>
       <div class="field"><label for="lastDate">Fecha de servicio</label><input id="lastDate" type="date"></div>
       <label class="express-filter" for="showExpress"><input id="showExpress" type="checkbox" checked><span>Incluir servicio expreso (ruta verde/roja)</span></label>

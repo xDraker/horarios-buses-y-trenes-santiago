@@ -21,6 +21,10 @@ on:
       - ".github/workflows/validate.yml"
   workflow_dispatch:
 
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

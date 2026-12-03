@@ -46,14 +46,14 @@ class FeedSelectionTests(unittest.TestCase):
             [links[1], links[2], links[0]],
         )
 
-    def test_undated_links_are_kept_as_fallback(self):
+    def test_undated_links_are_kept_after_dated_candidates(self):
         links = [
             BASE + "GTFS_20270101_v1.zip",
             BASE + "gtfs_actual.zip",
         ]
         self.assertEqual(
             update_gtfs.order_feed_candidates(links, date(2026, 12, 2)),
-            [links[1]],
+            [links[0], links[1]],
         )
 
     def test_future_named_feed_remains_candidate_until_feed_info_is_read(self):

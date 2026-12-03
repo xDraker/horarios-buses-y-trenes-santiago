@@ -2,11 +2,9 @@ const $=id=>document.getElementById(id);
 const select=$('sheetSelect'),title=$('sheetTitle'),wrap=$('tableWrap'),search=$('searchInput'),count=$('resultCount');
 let excelData=null,gtfs=null,stationByKey=new Map(),timetableCache=new Map(),redts=null,busData=null;
 
-// Recarga automática de los datos publicados cada 60 minutos.
-// Se conserva la consulta y la pestaña para restaurarlas después de recargar.
-const AUTO_REFRESH_INTERVAL_MS=60*60*1000;
+// Conserva la consulta y la pestaña al usar el botón manual de recarga.
 const AUTO_REFRESH_STATE_KEY='horarios-auto-refresh-state';
-let pendingAutoRefreshState=null,autoRefreshPending=false;
+let pendingAutoRefreshState=null;
 function captureAutoRefreshState(){
   const fields={};
   document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{
@@ -56,24 +54,6 @@ function resumeAutoRefreshQuery(){
   else if(mode==='sheets'&&excelData){renderSheet(Number(select.value));applySearch();}
   else if(mode==='redts'&&redts){renderRedts();applyRedtsSearch();}
 }
-function attemptAutomaticRefresh(){
-  if(!autoRefreshPending)return;
-  // La recarga horaria pertenece exclusivamente a Próximas Llegadas.
-  if($('arrivalsPanel').hidden){autoRefreshPending=false;return;}
-  const editing=document.activeElement?.matches('input,select,textarea,[contenteditable="true"]');
-  if(editing)return; // No recargar mientras la persona está editando una consulta.
-  autoRefreshPending=false;
-  saveAutoRefreshState();
-  window.location.reload();
-}
-window.setInterval(()=>{
-  if($('arrivalsPanel').hidden)return; // No programar recargas en las demás pestañas.
-  autoRefreshPending=true;
-  attemptAutomaticRefresh();
-},AUTO_REFRESH_INTERVAL_MS);
-document.addEventListener('focusout',()=>window.setTimeout(attemptAutomaticRefresh,0));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)attemptAutomaticRefresh();});
-
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const ROUTE_FALLBACK={L1:'Línea 1',L2:'Línea 2',L3:'Línea 3',L4:'Línea 4',L4A:'Línea 4A',L5:'Línea 5',L6:'Línea 6',MTN:'Tren Nos'};
@@ -715,7 +695,6 @@ function ensureBusData(){
   return busDataPromise;
 }
 function setMode(mode){
-  if(mode!=='arrivals')autoRefreshPending=false;
   if(mode==='bus')ensureBusData();
   ['arrivals','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
@@ -913,8 +892,8 @@ if (reloadButton) {
 }
 
 
-// Recalcular la cuenta regresiva de Próximas Llegadas cada 60 segundos.
-// Solo se ejecuta mientras la pestaña está visible y existe una estación consultada.
+// Actualizar Próximas Llegadas cada 60 segundos, sin recargar la página.
+// Solo se ejecuta mientras esa pestaña está visible y existe una estación consultada.
 window.setInterval(()=>{
   if(!document.hidden&&!$('arrivalsPanel').hidden&&$('arrivalQuery').value.trim())renderArrivals();
 },60000);

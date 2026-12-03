@@ -49,7 +49,6 @@ function restoreAutoRefreshDates(){
 function resumeAutoRefreshQuery(){
   if(!pendingAutoRefreshState||!gtfs)return;
   const mode=pendingAutoRefreshState.mode;
-  pendingAutoRefreshState=null;
   if(mode==='arrivals'&&$('arrivalQuery').value.trim())renderArrivals();
   else if(mode==='planner'&&$('originInput').value.trim()&&$('destinationInput').value.trim())runPlanner();
   else if(mode==='last'&&$('lastStationInput').value.trim())handleLastTrains();

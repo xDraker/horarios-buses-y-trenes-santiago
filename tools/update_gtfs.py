@@ -46,15 +46,16 @@ def request(url):
     return urllib.request.urlopen(req, timeout=90)
 
 
-def discover_feed():
+def discover_feeds():
     with request(SOURCE_PAGE) as response:
         html = response.read().decode("utf-8", errors="replace")
     parser = GTFSLinkParser()
     parser.feed(html)
-    # La página oficial presenta primero el enlace vigente y luego el histórico.
-    if not parser.links:
-        raise RuntimeError("No se encontró un ZIP GTFS vigente en la página oficial DTPM.")
-    return parser.links[0]
+    # No confiar en el orden HTML: puede incluir publicaciones históricas.
+    links = list(dict.fromkeys(parser.links))
+    if not links:
+        raise RuntimeError("No se encontró ningún ZIP GTFS en la página oficial DTPM.")
+    return links
 
 
 def download(url, destination):
@@ -140,7 +141,6 @@ def validate_outputs(gtfs_path, bus_path):
 
 
 def main():
-    source_url = discover_feed()
     marker_path = ROOT / "gtfs-source.json"
     old_marker = {}
     if marker_path.exists():
@@ -148,8 +148,27 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="gtfs-update-") as temp_dir:
         temp_dir = Path(temp_dir)
-        zip_path = temp_dir / "dtpm-gtfs.zip"
-        sha256 = download(source_url, zip_path)
+        today = date.today()
+        valid_feeds = []
+        for index, candidate_url in enumerate(discover_feeds()):
+            candidate_path = temp_dir / f"dtpm-gtfs-{index}.zip"
+            candidate_sha = download(candidate_url, candidate_path)
+            try:
+                candidate_metadata = validate_zip(candidate_path)
+            except Exception as error:
+                print(f"Se descarta GTFS {candidate_url}: {error}")
+                continue
+            start = date.fromisoformat(candidate_metadata["feedStart"])
+            end = date.fromisoformat(candidate_metadata["feedEnd"])
+            if start <= today <= end:
+                valid_feeds.append((start, end, candidate_url, candidate_sha, candidate_path, candidate_metadata))
+            else:
+                print(f"Se descarta GTFS fuera de vigencia ({candidate_metadata['feedStart']} a {candidate_metadata['feedEnd']}): {candidate_url}")
+
+        if not valid_feeds:
+            raise RuntimeError(f"No se encontró un GTFS DTPM válido y vigente para {today.isoformat()}.")
+        # Si hay más de una publicación vigente, preferir la de inicio más reciente.
+        _, _, source_url, sha256, zip_path, metadata = max(valid_feeds, key=lambda item: (item[0], item[1]))
         existing_gtfs = ROOT / "gtfs-data.json"
         needs_bus_schedule = True
         needs_express_patterns = True
@@ -172,8 +191,7 @@ def main():
             print("El GTFS publicado por DTPM no cambió; se conservan los datos actuales.")
             return
 
-        print("Nueva versión GTFS detectada:", source_url)
-        metadata = validate_zip(zip_path)
+        print("GTFS vigente seleccionado:", source_url)
         gtfs_out = temp_dir / "gtfs-data.json"
         bus_out = temp_dir / "bus-data.json.gz"
         subprocess.run(

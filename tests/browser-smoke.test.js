@@ -5,6 +5,14 @@ const assert = require('node:assert/strict');
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   const pageErrors = [];
+  await page.addInitScript(() => {
+    window.__intervalDelays = [];
+    const originalSetInterval = window.setInterval.bind(window);
+    window.setInterval = (callback, delay, ...args) => {
+      window.__intervalDelays.push(delay);
+      return originalSetInterval(callback, delay, ...args);
+    };
+  });
   page.on('pageerror', error => pageErrors.push(error.message));
 
   try {
@@ -96,8 +104,11 @@ const assert = require('node:assert/strict');
     await page.waitForTimeout(500);
     assert.ok((await page.locator('#busResults').textContent()).length > 0);
 
-    // La app debe exponer la frecuencia de recarga automática de 60 minutos.
-    assert.equal(await page.evaluate(() => AUTO_REFRESH_INTERVAL_MS), 60 * 60 * 1000);
+    // Próximas Llegadas debe programar su actualización automática cada 60 segundos.
+    assert.ok(await page.evaluate(() => window.__intervalDelays.includes(60 * 1000)),
+      'Próximas Llegadas debe actualizarse automáticamente cada 60 segundos');
+    assert.equal(await page.evaluate(() => window.__intervalDelays.includes(60 * 60 * 1000)), false,
+      'No debe existir una recarga automática de página cada 60 minutos');
 
     assert.deepEqual(pageErrors, [], 'La aplicación no debe producir errores JavaScript');
     console.log('browser-smoke: navegación, planificador, llegadas, trenes y buses OK');

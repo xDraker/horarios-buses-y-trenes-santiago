@@ -573,34 +573,83 @@ function setMode(mode){
 function setDateLimits(){
   ['plannerDate','lastDate','busDate'].forEach(id=>{const el=$(id);el.min=gtfs.feedStart;el.max=gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
 }
-Promise.all([
-  fetch('data.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar data.json');return r.json();}),
-  fetch('gtfs-data.json').then(r=>{if(!r.ok)throw new Error('No se pudo cargar gtfs-data.json');return r.json();})
-]).then(([excel,feed])=>{
-  // La tabla Excel y los horarios ferroviarios se muestran sin esperar los
-  // archivos comprimidos grandes de RED.
-  excelData=excel;gtfs=feed;gtfs.routeMap=Object.fromEntries(gtfs.routes.map(r=>[r.id,r]));stationByKey=new Map(gtfs.stations.map(s=>[s.key,s]));
-  excelData.sheets.forEach((sheet,index)=>{const option=document.createElement('option');option.value=index;option.textContent=sheet.name;select.appendChild(option);});
-  renderSheet(0);
-  const names=gtfs.stations.map(s=>s.name).sort((a,b)=>a.localeCompare(b,'es'));
-  ['stationOptions','lastStationOptions'].forEach(id=>{const list=$(id);names.forEach(name=>{const option=document.createElement('option');option.value=name;list.appendChild(option);});});
-  setDateLimits();
-  $('gtfsSource').textContent='GTFS '+gtfs.version+' · '+gtfs.feedStart+' a '+gtfs.feedEnd;
-  $('searchRoute').disabled=false;$('showLastTrains').disabled=false;$('searchArrivals').disabled=false;
-  const exactCount=gtfs.trips.filter(t=>t[5]===0).length,estimatedCount=gtfs.trips.filter(t=>t[5]===1).length;
-  $('plannerStatus').textContent=exactCount.toLocaleString('es-CL')+' viajes con horario exacto de Metro · '+estimatedCount.toLocaleString('es-CL')+' salidas estimadas por frecuencia de Tren Nos.';
-  $('lastStatus').textContent='Selecciona estación y fecha para consultar el último servicio por línea y sentido.';
-  $('busDate').value=$('plannerDate').value;
-  arrivalOptions();
+// Cargar GTFS y Excel de forma independiente: un fallo o demora del Excel
+// no debe bloquear el planificador, las llegadas ni los primeros/últimos trenes.
+fetch('gtfs-data.json')
+  .then(response => {
+    if (!response.ok) throw new Error('No se pudo cargar gtfs-data.json (HTTP ' + response.status + ')');
+    return response.json();
+  })
+  .then(feed => {
+    if (!feed || !Array.isArray(feed.trips) || !Array.isArray(feed.stations)) {
+      throw new Error('El archivo GTFS no contiene una estructura válida de viajes y estaciones.');
+    }
+    gtfs = feed;
+    gtfs.routeMap = Object.fromEntries(gtfs.routes.map(route => [route.id, route]));
+    stationByKey = new Map(gtfs.stations.map(station => [station.key, station]));
+    const names = gtfs.stations.map(station => station.name).sort((a, b) => a.localeCompare(b, 'es'));
+    ['stationOptions', 'lastStationOptions'].forEach(id => {
+      const list = $(id);
+      list.replaceChildren();
+      names.forEach(name => {
+        const option = document.createElement('option');
+        option.value = name;
+        list.appendChild(option);
+      });
+    });
+    setDateLimits();
+    $('gtfsSource').textContent = 'GTFS ' + gtfs.version + ' · ' + gtfs.feedStart + ' a ' + gtfs.feedEnd;
+    $('searchRoute').disabled = false;
+    $('showLastTrains').disabled = false;
+    $('searchArrivals').disabled = false;
+    const exactCount = gtfs.trips.filter(trip => trip[5] === 0).length;
+    const estimatedCount = gtfs.trips.filter(trip => trip[5] === 1).length;
+    $('plannerStatus').textContent = exactCount.toLocaleString('es-CL') + ' viajes con horario exacto de Metro · ' + estimatedCount.toLocaleString('es-CL') + ' salidas estimadas por frecuencia de Tren Nos.';
+    $('lastStatus').textContent = 'Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.';
+    $('busDate').value = $('plannerDate').value;
+    arrivalOptions();
+  })
+  .catch(error => {
+    console.error('No se pudo inicializar el GTFS:', error);
+    const message = esc(error.message || 'Error desconocido al cargar los horarios.');
+    $('gtfsSource').textContent = 'GTFS no disponible';
+    $('plannerStatus').textContent = 'No fue posible inicializar los horarios ferroviarios.';
+    $('lastStatus').textContent = 'No fue posible inicializar los horarios ferroviarios.';
+    $('plannerResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p><small>Comprueba la conexión y pulsa Recargar para volver a intentarlo.</small></div>';
+    $('lastTrainResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p></div>';
+    $('arrivalResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p></div>';
+  });
 
-  // RED Excel se carga en segundo plano; los datos de buses (~8,5 MB) solo al abrir su pestaña.
-  loadRedts().then(sheet=>{redts=sheet;renderRedts();}).catch(error=>console.warn('No se pudo cargar la tabla RED:',error));
+// La tabla Excel se carga por separado y conserva su disponibilidad aunque falle GTFS.
+fetch('data.json')
+  .then(response => {
+    if (!response.ok) throw new Error('No se pudo cargar data.json (HTTP ' + response.status + ')');
+    return response.json();
+  })
+  .then(data => {
+    if (!data || !Array.isArray(data.sheets)) throw new Error('La estructura del Excel no es válida.');
+    excelData = data;
+    select.replaceChildren();
+    excelData.sheets.forEach((sheet, index) => {
+      const option = document.createElement('option');
+      option.value = index;
+      option.textContent = sheet.name;
+      select.appendChild(option);
+    });
+    renderSheet(0);
+  })
+  .catch(error => {
+    console.warn('No se pudo cargar la tabla Excel:', error);
+    title.textContent = 'Tabla Excel no disponible';
+    wrap.innerHTML = '<div class="empty-state"><strong>No se pudo cargar la tabla Excel</strong><span>' + esc(error.message) + '</span></div>';
+  });
 
-}).catch(error=>{
-  $('plannerResults').innerHTML='<div class="no-route"><strong>No fue posible cargar el GTFS</strong><p>'+esc(error.message)+'</p><small>La tabla Excel sigue disponible. Si este mensaje persiste, comprueba que gtfs-data.json se encuentre en la raíz del proyecto.</small></div>';
-  $('lastTrainResults').innerHTML='<div class="empty-state"><strong>Datos GTFS no disponibles</strong><span>'+esc(error.message)+'</span></div>';
-  fetch('data.json').then(r=>r.json()).then(data=>{excelData=data;excelData.sheets.forEach((sheet,index)=>{const option=document.createElement('option');option.value=index;option.textContent=sheet.name;select.appendChild(option);});renderSheet(0);}).catch(()=>{wrap.innerHTML='<div class="loading">No fue posible cargar los datos Excel.</div>';});
-});
+// RED Excel se carga en segundo plano; los datos de buses se solicitan al abrir su pestaña.
+loadRedts().then(sheet => {
+  redts = sheet;
+  renderRedts();
+}).catch(error => console.warn('No se pudo cargar la tabla RED:', error));
+
 select.addEventListener('change',()=>renderSheet(Number(select.value)));
 search.addEventListener('input',applySearch);
 $('clearSearch').addEventListener('click',()=>{search.value='';applySearch();search.focus();});

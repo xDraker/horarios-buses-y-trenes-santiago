@@ -674,6 +674,17 @@ fetch('gtfs-data.json')
       });
     });
     setDateLimits();
+    const feedNotice=$('feedNotice');
+    if(feedNotice){
+      const today=dateISO(),expired=today>gtfs.feedEnd,notStarted=today<gtfs.feedStart;
+      if(expired||notStarted){
+        feedNotice.hidden=false;
+        feedNotice.classList.toggle('feed-notice--expired',expired);
+        feedNotice.textContent=expired
+          ? 'Aviso: el GTFS disponible venció el '+gtfs.feedEnd+'. Se conservan los últimos horarios descargados, pero podrían no estar vigentes hasta que DTPM publique un nuevo feed.'
+          : 'Aviso: el GTFS disponible comienza su vigencia el '+gtfs.feedStart+'. Los horarios podrían no corresponder a la fecha actual.';
+      }
+    }
     $('gtfsSource').textContent = 'GTFS ' + gtfs.version + ' · ' + gtfs.feedStart + ' a ' + gtfs.feedEnd;
     $('searchRoute').disabled = false;
     $('showLastTrains').disabled = false;

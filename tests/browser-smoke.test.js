@@ -14,6 +14,13 @@ const assert = require('node:assert/strict');
       return source && source.textContent.startsWith('GTFS ');
     }, undefined, { timeout: 90000 });
 
+    // La página debe abrir directamente en Próximas Llegadas.
+    assert.equal(await page.locator('#arrivalsPanel').isVisible(), true,
+      'Próximas Llegadas debe ser la pestaña inicial');
+    assert.equal(await page.locator('.mode-button[data-mode="arrivals"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#plannerPanel').isVisible(), false,
+      'El Planificador no debe ser la pestaña inicial');
+
     const modes = [
       ['arrivals', 'arrivalsPanel'],
       ['planner', 'plannerPanel'],

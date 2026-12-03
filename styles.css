@@ -75,3 +75,18 @@ main,.sheets-panel,#redtsPanel{min-width:0;max-width:100%}
   .arrivals-table thead tr > th:nth-of-type(3), .arrivals-table tbody tr > td:nth-of-type(3) { width: 68%; }
   .arrivals-table thead tr > th:nth-of-type(4), .arrivals-table tbody tr > td:nth-of-type(4) { width: 32%; text-align: center; }
 }
+
+
+/* Selectores directos para garantizar el modo compacto en Próximas Llegadas. */
+@media (max-width: 600px) {
+  #arrivalResults table.arrivals-table { width:100% !important; min-width:0 !important; table-layout:fixed !important; }
+  #arrivalResults table.arrivals-table th:nth-child(1),
+  #arrivalResults table.arrivals-table td:nth-child(1),
+  #arrivalResults table.arrivals-table th:nth-child(2),
+  #arrivalResults table.arrivals-table td:nth-child(2) { display:none !important; }
+  #arrivalResults table.arrivals-table th:nth-child(3),
+  #arrivalResults table.arrivals-table td:nth-child(3) { width:68% !important; }
+  #arrivalResults table.arrivals-table th:nth-child(4),
+  #arrivalResults table.arrivals-table td:nth-child(4) { width:32% !important; text-align:center !important; }
+  #arrivalResults .last-table-wrap { overflow:hidden !important; }
+}

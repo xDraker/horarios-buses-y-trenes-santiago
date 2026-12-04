@@ -44,8 +44,15 @@ jobs:
           if [ -n "$QUERY_DATE" ]; then args+=(--date "$QUERY_DATE"); fi
           if [ "$COVERAGE" = "all-stations" ]; then args+=(--all-stations); fi
           python tools/update_efe.py "${args[@]}"
+      - name: Reconstruct EFE trips
+        if: inputs.coverage == 'all-stations'
+        run: |
+          python -m unittest discover -s tools -p "test_reconstruct_efe.py"
+          python tools/reconstruct_efe.py
       - uses: actions/upload-artifact@v4
         with:
           name: efe-pilot
-          path: efe-data.json
+          path: |
+            efe-data.json
+            efe-trips.json
           if-no-files-found: error

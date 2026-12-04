@@ -103,3 +103,6 @@ main,.sheets-panel,#redtsPanel{min-width:0;max-width:100%}
 }
 
 .creator-signature{margin-top:8px;font-size:12px;line-height:1.5;color:#52647a;overflow-wrap:anywhere}.creator-signature strong{color:#243b55;font-weight:700}
+
+footer .creator-signature{max-width:420px;margin:12px auto 0;padding:12px 8px 0;border-top:1px solid #e1e7ee;display:grid;gap:4px;text-align:center}
+footer .creator-copyright{font-size:11px;color:#68798b}

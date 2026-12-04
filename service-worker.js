@@ -3,7 +3,7 @@
 //   así se ve el horario más reciente con conexión y sigue funcionando sin ella.
 // - Archivos versionados (?v=...): caché primero, porque su URL cambia al publicar.
 // Sube APP_ASSET_VERSION en cada publicación para renovar la caché.
-const APP_ASSET_VERSION = '20261204-iconos';
+const APP_ASSET_VERSION = '20261204-combinaciones-dia';
 const CACHE = 'horarios-' + APP_ASSET_VERSION;
 const NETWORK_TIMEOUT_MS = 3500;
 

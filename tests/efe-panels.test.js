@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
+const code=source.slice(source.indexOf('let efeFeed=null;'),source.indexOf("let arrivalLastMode='metro';"));
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const api=new Function('norm',code+';return {validEfe,efeRows,efeFor,efeName,set:f=>efeFeed=f};')(norm);
+const trip={origin:'Estación Central',destination:'Buin',stops:[{station:'Estación Central',arrival:null,departure:'09:45'},{station:'Buin',arrival:'10:12',departure:null}]};
+const feed={source:'EFE',schemaVersion:1,date:'2026-12-05',tripCount:1,trips:[trip]};
+assert.ok(api.validEfe(feed));api.set(feed);
+assert.equal(api.efeRows('Estación Central',feed.date,0,10)[0].direction,'Buin');
+assert.equal(api.efeRows('Buin',feed.date,0,10).length,0);
+assert.equal(api.efeRows('Estación Central','2026-12-06',0,10).length,0);
+assert.equal(api.efeFor('metro',feed.date),false);
+assert.equal(api.efeName('Alameda'),'Estación Central');
+assert.equal(api.validEfe({...feed,tripCount:2}),false);
+console.log('EFE panel tests passed');

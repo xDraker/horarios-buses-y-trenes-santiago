@@ -640,6 +640,52 @@ function renderBus(){
 }
 const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('No se pudo cargar bus-data.json.gz');return r.arrayBuffer()}).then(async bytes=>{const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()});
 
+
+// EFE is scoped to the two departure panels, not the GTFS planner.
+let efeFeed=null;
+const efeStations=['Estación Central','San Bernardo','BuinZoo','Buin','Linderos','Paine','Hospital','San Francisco','Graneros','Rancagua','Requínoa','Rosario','Rengo','San Fernando'];
+function efeName(value){
+  const key=norm(value);
+  return efeStations.find(s=>norm(s)===key||norm('Estación '+s)===key)||(key==='alameda'||key==='estacionalameda'?'Estación Central':null);
+}
+function validEfe(feed){
+  const time=t=>typeof t==='string'&&/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(t);
+  return feed?.source==='EFE'&&feed.schemaVersion===1&&/^\d{4}-\d{2}-\d{2}$/.test(feed.date)&&Array.isArray(feed.trips)&&feed.trips.length>0&&feed.tripCount===feed.trips.length&&feed.trips.every(t=>Array.isArray(t.stops)&&t.stops.length>=2&&t.origin===t.stops[0].station&&t.destination===t.stops.at(-1).station&&t.stops.every((s,i)=>efeStations.includes(s.station)&&(i===0?s.arrival===null:time(s.arrival))&&(i===t.stops.length-1?s.departure===null:time(s.departure))));
+}
+function efeFor(mode,date){return mode==='rancagua'&&efeFeed?.date===date;}
+function efeRows(name,date,seconds,limit){
+  if(!efeFor('rancagua',date))return [];
+  const rows=[];
+  for(const t of efeFeed.trips){
+    const i=t.stops.findIndex(s=>s.station===name);
+    if(i<0||i===t.stops.length-1)continue;
+    const [h,m]=t.stops[i].departure.split(':').map(Number),departure=h*3600+m*60;
+    if(departure>=seconds)rows.push({trip:[t.origin==='San Fernando'||t.destination==='San Fernando'?'EFE-SF':'MTR',null,null,null,null,0],departure,direction:t.destination});
+  }
+  return rows.sort((a,b)=>a.departure-b.departure).slice(0,limit);
+}
+function panelStation(value,mode){
+  if(mode==='rancagua'){
+    const name=efeName(value);
+    if(name)return {name,key:resolveStation(name)?.key||'efe:'+name,routes:['MTR']};
+  }
+  return resolveStation(value);
+}
+function panelRows(station,mode,date,seconds,limit){
+  return efeFor(mode,date)?efeRows(station.name,date,seconds,limit):upcomingDepartures(station.key,mode,date,seconds,limit);
+}
+function panelMeta(id){return id==='EFE-SF'?{name:'Tren San Fernando',color:'#65A30D'}:routeMeta(id);}
+function panelSource(mode,date){return efeFor(mode,date)?'EFE · '+date:mode==='rancagua'?'GTFS (respaldo; sin San Fernando)':'GTFS';}
+function panelAvailable(station,mode,date){return efeFor(mode,date)||(!station.key.startsWith('efe:')&&date>=gtfs.feedStart&&date<=gtfs.feedEnd);}
+async function loadEfe(){
+  try{
+    const response=await fetch('efe-trips.json',{cache:'no-cache'});
+    if(!response.ok)return;
+    const data=await response.json();
+    if(validEfe(data))efeFeed=data;
+  }catch(error){console.warn('EFE no disponible:',error);}
+}
+
 let arrivalLastMode='metro';
 function arrivalRouteMatches(route,mode){return mode==='rancagua'?route==='MTR':mode==='tren'?route==='MTN':route.startsWith('L');}
 function arrivalOptions(){
@@ -649,9 +695,10 @@ function arrivalOptions(){
   const relevant=new Set();
   gtfs.trips.filter(t=>arrivalRouteMatches(t[0],arrivalLastMode)).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
   gtfs.stations.filter(st=>relevant.has(st.key)).forEach(st=>{const o=document.createElement('option');o.value=st.name;list.appendChild(o);});
+  if(arrivalLastMode==='rancagua'){list.replaceChildren();efeStations.forEach(name=>{const o=document.createElement('option');o.value=name;list.appendChild(o);});}
   $('arrivalQueryLabel').textContent='Estación';
   $('arrivalQuery').placeholder=arrivalLastMode==='rancagua'?'Ej.: Rancagua o Estación Central':arrivalLastMode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
-  $('arrivalSourceNote').textContent='Metro, Tren Nos y Tren Rancagua: próximas salidas según horarios programados GTFS; no es seguimiento en vivo.';
+  $('arrivalSourceNote').textContent='Metro y Tren Nos: GTFS. Rancagua y San Fernando: EFE cuando disponible; GTFS como respaldo de Rancagua. No es seguimiento en vivo.';
 }
 // Salidas programadas desde una estación a partir de `seconds` (hora de Santiago).
 // Incluye los viajes del servicio de ayer cuyo horario GTFS supera las 24:00.
@@ -682,6 +729,7 @@ function dailyOptions(){
   $('dailyExpressFilter').hidden=mode!=='metro';
   list.replaceChildren();
   if(!gtfs)return;
+  if(mode==='rancagua'){efeStations.forEach(name=>{const o=document.createElement('option');o.value=name;list.appendChild(o);});return;}
   gtfs.stations.filter(st=>st.routes.some(r=>arrivalRouteMatches(r,mode))).forEach(st=>{
     const o=document.createElement('option');o.value=st.name;list.appendChild(o);
   });
@@ -693,51 +741,52 @@ function dailyStationLines(station,mode){return [...new Set(station.routes.filte
 function dailyDirectionKey(row){return JSON.stringify([row.trip[0],row.direction]);}
 function renderDaily(){
   if(!gtfs)return;
-  const box=$('dailyResults'),mode=$('dailyMode').value,station=resolveStation($('dailyStation').value.trim()),date=$('dailyDate').value,filter=$('dailyDirection'),previous=filter.value,line=$('dailyLine'),previousLine=line.value;
+  const box=$('dailyResults'),mode=$('dailyMode').value,station=panelStation($('dailyStation').value.trim(),mode),date=$('dailyDate').value,filter=$('dailyDirection'),previous=filter.value,line=$('dailyLine'),previousLine=line.value;
   line.replaceChildren(new Option('Todas las líneas',''));
   $('dailyLineField').hidden=true;
   filter.replaceChildren(new Option('Todos los sentidos',''));
   if(!station||!station.routes.some(r=>arrivalRouteMatches(r,mode))){
     box.textContent='Selecciona una estación válida del servicio elegido.';return;
   }
-  if(!date||date<gtfs.feedStart||date>gtfs.feedEnd){box.textContent='Selecciona una fecha dentro de la vigencia del GTFS.';return;}
-  const lines=dailyStationLines(station,mode);
+  if(!date||!panelAvailable(station,mode,date)){box.textContent='No hay datos vigentes para esta estación y fecha.';return;}
+  const allRows=panelRows(station,mode,date,0,Infinity).filter(r=>r.departure<86400);
+  const lines=efeFor(mode,date)?[...new Set(allRows.map(r=>r.trip[0]))]:dailyStationLines(station,mode);
   $('dailyLineField').hidden=lines.length<2;
-  lines.forEach(id=>line.add(new Option(routeMeta(id).name,id)));
+  lines.forEach(id=>line.add(new Option(panelMeta(id).name,id)));
   if(lines.length>1&&lines.includes(previousLine))line.value=previousLine;
-  const rows=dailyDepartures(station.key,mode,date).filter(r=>(!line.value||r.trip[0]===line.value)&&(mode!=='metro'||$('dailyExpress').checked||r.trip[7]!==1));
+  const rows=allRows.filter(r=>(!line.value||r.trip[0]===line.value)&&(mode!=='metro'||$('dailyExpress').checked||r.trip[7]!==1));
   const directions=new Map();
-  rows.forEach(r=>directions.set(dailyDirectionKey(r),routeMeta(r.trip[0]).name+' · '+r.direction));
+  rows.forEach(r=>directions.set(dailyDirectionKey(r),panelMeta(r.trip[0]).name+' · '+r.direction));
   [...directions].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([key,label])=>filter.add(new Option(label,key)));
   if(directions.has(previous))filter.value=previous;
   const visible=rows.filter(r=>!filter.value||dailyDirectionKey(r)===filter.value);
   const body=visible.map(r=>{
-    const meta=routeMeta(r.trip[0]);
+    const meta=panelMeta(r.trip[0]);
     return '<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(r.direction)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
   }).join('');
-  box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div>'+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">No hay salidas programadas para esta consulta.</div>');
+  box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div><p class="other-routes">Fuente: '+esc(panelSource(mode,date))+'</p>'+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">No hay salidas programadas para esta consulta.</div>');
 }
 async function renderTrainArrivals(){
   const raw=$('arrivalQuery').value.trim(),box=$('arrivalResults'),mode=$('arrivalMode').value;
-  const station=resolveStation(raw);
+  const station=panelStation(raw,mode);
   if(!raw||!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación válida</strong><span>Elige una estación del listado para consultar sus próximas salidas.</span></div>';return;}
   if(!station.routes.some(route=>arrivalRouteMatches(route,mode))){box.innerHTML='<div class="no-route"><strong>Selecciona una estación del servicio elegido</strong><p>Elige una estación del listado correspondiente.</p></div>';return;}
   const date=dateISO();
-  if(date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Horario GTFS no vigente para hoy</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
+  if(!panelAvailable(station,mode,date)){box.innerHTML='<div class="no-route"><strong>No hay horarios vigentes para esta estación</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
   // Consulta directa del GTFS: recorre los viajes activos y sus paradas,
   // sin depender del índice de primeras/últimas salidas ni del filtro expreso.
   const now=new Date(),seconds=santiagoNow(now).seconds;
-  const rows=upcomingDepartures(station.key,mode,date,seconds,10);
+  const rows=panelRows(station,mode,date,seconds,10);
   box.innerHTML='<div class="loading">Calculando próximas salidas…</div>';
-  const statusLabel='No disponible (se muestran horarios GTFS)';
+  const statusLabel='No disponible · Fuente: '+panelSource(mode,date);
   let body='';
   rows.forEach(({trip,departure,direction})=>{
-    const meta=routeMeta(trip[0]),mins=Math.max(0,Math.ceil((departure-seconds)/60));
+    const meta=panelMeta(trip[0]),mins=Math.max(0,Math.ceil((departure-seconds)/60));
     body+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(direction||'Dirección no informada')+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Estado operativo: '+esc(statusLabel)+'</p>'+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>No quedan salidas programadas para hoy</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
-    '<p class="other-routes">Horas calculadas desde el GTFS vigente. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
+    '<p class="other-routes">Horarios programados. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
 }
 async function renderArrivals(){
@@ -778,7 +827,8 @@ fetch('gtfs-data.json')
     if (!response.ok) throw new Error('No se pudo cargar gtfs-data.json (HTTP ' + response.status + ')');
     return response.json();
   })
-  .then(feed => {
+  .then(async feed => {
+    await loadEfe();
     if (!feed || !Array.isArray(feed.trips) || !Array.isArray(feed.stations)) {
       throw new Error('El archivo GTFS no contiene una estructura válida de viajes y estaciones.');
     }

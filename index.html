@@ -7,17 +7,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261204-fecha-linea">
+<link rel="manifest" href="manifest.json?v=20261204-efe-integracion">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261204-fecha-linea">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261204-fecha-linea">
-<link rel="stylesheet" href="styles.css?v=20261204-fecha-linea">
+<link rel="icon" type="image/png" href="favicon.png?v=20261204-efe-integracion">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261204-efe-integracion">
+<link rel="stylesheet" href="styles.css?v=20261204-efe-integracion">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#inicio" aria-label="Inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261204-fecha-linea" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua</small></span>
+    <img class="brand-icon" src="icon-192.png?v=20261204-efe-integracion" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS PROGRAMADOS GTFS</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -40,22 +40,22 @@
   <section id="arrivalsPanel" class="planner-panel">
     <div class="panel-heading">
       <div><p class="eyebrow">CONSULTA DE LLEGADAS</p><h2>¿Qué viene ahora?</h2><p class="sub">Consulta las próximas salidas programadas de Metro, Tren Nos y Tren Rancagua por estación.</p></div>
-      <span class="source-chip">Metro · Tren Nos · Tren Rancagua · GTFS</span>
+      <span class="source-chip">Metro · Tren Nos · Rancagua / San Fernando · GTFS / EFE</span>
     </div>
     <div class="arrivals-form">
-      <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="metro" selected>Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option><option value="rancagua">Tren Rancagua · Próximos trenes</option></select></div>
+      <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="metro" selected>Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option><option value="rancagua">Tren Rancagua / San Fernando · Próximos trenes</option></select></div>
       <div class="field location-field"><label id="arrivalQueryLabel" for="arrivalQuery">Estación</label><div class="location-input-row"><input id="arrivalQuery" list="arrivalOptions" autocomplete="off" placeholder="Ej.: Los Héroes"><button id="locateArrival" class="geo-button" type="button">Usar mi ubicación</button></div><datalist id="arrivalOptions"></datalist></div>
       <button id="searchArrivals" class="primary-button" type="button">Consultar llegadas</button>
     </div>
     <div class="arrivals-toolbar"><span id="arrivalSourceNote">Próximas salidas según horarios programados GTFS · actualización automática cada 60 segundos.</span><button id="refreshArrivals" class="refresh-arrivals" type="button"><span aria-hidden="true">↻ </span>Actualizar ahora</button></div>
     <p class="planner-hint" id="arrivalStatus" aria-live="polite">Selecciona el servicio ferroviario e ingresa una estación.</p>
     <div id="arrivalResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Esperando consulta</strong><span>Selecciona el medio de transporte e ingresa una estación.</span></div></div>
-    <aside class="method-note"><strong>Cómo interpretar los datos</strong><p>Las próximas salidas de Metro, Tren Nos y Tren Rancagua se calculan con los horarios programados del GTFS vigente: no representan la ubicación ni el retraso real de los trenes. La consulta de estado operativo de Metro/Tren Nos es informativa y se muestra por separado cuando está disponible.</p></aside>
+    <aside class="method-note"><strong>Cómo interpretar los datos</strong><p>Las próximas salidas usan GTFS para Metro y Tren Nos, y EFE para Rancagua y San Fernando cuando hay datos de la fecha consultada: no representan la ubicación ni el retraso real de los trenes. La consulta de estado operativo de Metro/Tren Nos es informativa y se muestra por separado cuando está disponible.</p></aside>
   </section>
   <section id="dailyPanel" class="planner-panel" hidden>
     <div class="panel-heading"><div><p class="eyebrow">ITINERARIO COMPLETO</p><h2>Salidas Programadas del Día</h2><p class="sub">Consulta todas las salidas de una estación, incluso las horas anteriores.</p></div><span class="source-chip">GTFS</span></div>
     <div class="arrivals-form">
-      <div class="field"><label for="dailyMode">Medio de transporte</label><select id="dailyMode"><option value="metro">Metro</option><option value="tren">Tren Nos</option><option value="rancagua">Tren Rancagua</option></select></div>
+      <div class="field"><label for="dailyMode">Medio de transporte</label><select id="dailyMode"><option value="metro">Metro</option><option value="tren">Tren Nos</option><option value="rancagua">Tren Rancagua / San Fernando</option></select></div>
       <div class="field"><label for="dailyStation">Estación</label><input id="dailyStation" list="dailyOptions" autocomplete="off" placeholder="Ej.: Los Héroes"><datalist id="dailyOptions"></datalist></div>
       <button id="dailySearch" class="primary-button" type="button" disabled>Consultar salidas</button>
     </div>
@@ -173,7 +173,7 @@
     <div class="creator-copyright">© 2026 · Proyecto independiente</div>
   </div>
 </footer>
-<script src="app.js?v=20261204-fecha-linea"></script>
+<script src="app.js?v=20261204-efe-integracion"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

@@ -7,19 +7,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261204-fuente-horarios">
+<link rel="manifest" href="manifest.json?v=20261204-efe-integracion">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261204-fuente-horarios">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261204-fuente-horarios">
-<link rel="stylesheet" href="styles.css?v=20261204-fuente-horarios">
+<link rel="icon" type="image/png" href="favicon.png?v=20261204-efe-integracion">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261204-efe-integracion">
+<link rel="stylesheet" href="styles.css?v=20261204-efe-integracion">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#inicio" aria-label="Inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261204-fuente-horarios" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua</small></span>
+    <img class="brand-icon" src="icon-192.png?v=20261204-efe-integracion" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua</small></span>
   </a>
-  <div class="top-actions"><span class="source">HORARIOS PROGRAMADOS GTFS</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
+  <div class="top-actions"><span class="source">HORARIOS PROGRAMADOS GTFS / EFE</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
 <main id="inicio">
   <div id="feedNotice" class="feed-notice" role="status" aria-live="polite" hidden></div>
@@ -93,7 +93,7 @@
     </div>
     <aside class="method-note">
       <strong>Cómo se calculan las conexiones</strong>
-      <p>Se utilizan los horarios de cada viaje publicados en el GTFS y el calendario correspondiente a la fecha elegida. El motor respeta las reglas de subida y bajada del feed (pickup_type y drop_off_type), por lo que no cuenta trenes que pasan por una estación sin permitir abordar. Metro y Tren Rancagua tienen horarios por viaje; Tren Nos publica ventanas de frecuencia, por lo que sus salidas se muestran como estimaciones. El margen de transbordo es configurable, no un tiempo peatonal medido. No se reflejan retrasos ni cambios en tiempo real.</p>
+      <p>Se utilizan los horarios EFE para Rancagua y San Fernando cuando coinciden con la fecha consultada, y GTFS para Metro, Tren Nos y respaldo de Rancagua (sin San Fernando). El motor respeta las reglas de subida y bajada del feed (pickup_type y drop_off_type), por lo que no cuenta trenes que pasan por una estación sin permitir abordar. Metro y los servicios EFE tienen horarios por viaje; Tren Nos publica ventanas de frecuencia, por lo que sus salidas se muestran como estimaciones. El margen de transbordo es configurable, no un tiempo peatonal medido. No se reflejan retrasos ni cambios en tiempo real.</p>
     </aside>
   </section>
   <section id="lastPanel" class="planner-panel" hidden>
@@ -111,7 +111,7 @@
     </div>
     <p class="planner-hint" id="lastStatus">Cargando horarios…</p>
     <div id="lastTrainResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Selecciona una estación</strong><span>Se mostrará el último servicio por línea y sentido.</span></div></div>
-    <aside class="method-note"><strong>Importante</strong><p>Los primeros y últimos trenes se calculan usando la primera o última salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la primera o última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada.</p></aside>
+    <aside class="method-note"><strong>Importante</strong><p>Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respaldo de Rancagua, sin San Fernando. Los primeros y últimos trenes se calculan usando la primera o última salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la primera o última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada.</p></aside>
   </section>
   <section id="busPanel" class="planner-panel" hidden>
     <div class="panel-heading">
@@ -173,7 +173,7 @@
     <div class="creator-copyright">© 2026 · Proyecto independiente</div>
   </div>
 </footer>
-<script src="app.js?v=20261204-fuente-horarios"></script>
+<script src="app.js?v=20261204-efe-integracion"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

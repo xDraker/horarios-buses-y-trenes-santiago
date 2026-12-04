@@ -90,3 +90,14 @@ main,.sheets-panel,#redtsPanel{min-width:0;max-width:100%}
   #busResults .bus-table .bus-time{font-size:12px;white-space:nowrap;}
   #busResults .bus-table td small{font-size:9px;line-height:1.25;}
 }
+
+/* Tablas Excel: adaptar los anchos originales al espacio móvil sin ocultar datos. */
+@media(max-width:600px){
+  #tableWrap,#redtsTableWrap{width:100%;max-width:100%;min-width:0;}
+  #tableWrap>.excel,#redtsTableWrap>.redts-excel{width:100%;min-width:0;max-width:100%;table-layout:fixed;}
+  #tableWrap>.excel td,#redtsTableWrap>.redts-excel td{
+    min-width:0!important;max-width:none;padding:5px 2px;
+    font-size:10px!important;line-height:1.25;
+    white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
+  }
+}

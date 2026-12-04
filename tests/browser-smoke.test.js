@@ -120,6 +120,33 @@ const assert = require('node:assert/strict');
     }
     await page.setViewportSize({width:1280,height:900});
 
+    // Excel Metro y RED: conservar todas las columnas renderizadas sin arrastre.
+    async function assertExcelFits(selector, label) {
+      const table = page.locator(selector+' > table');
+      await table.waitFor({state:'visible',timeout:90000});
+      assert.ok(await table.evaluate(el => el.scrollWidth <= el.clientWidth),label+' debe caber en móvil');
+      assert.ok(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth),label+' no debe requerir arrastre horizontal');
+      assert.ok(await table.evaluate(el => [...el.querySelectorAll('tr:not([hidden]) td')].every(td => getComputedStyle(td).display !== 'none')),label+' debe conservar las celdas visibles');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),label+' no debe desbordar la página');
+    }
+    for (const width of [360,390,412]) {
+      await page.setViewportSize({width,height:844});
+      await page.locator('.mode-button[data-mode="sheets"]').click();
+      await page.locator('#tableWrap > table').waitFor({state:'visible',timeout:90000});
+      const sheets = await page.locator('#sheetSelect option').evaluateAll(options => options.map(o=>o.value));
+      for (const sheet of sheets) {
+        await page.locator('#sheetSelect').selectOption(sheet);
+        await assertExcelFits('#tableWrap','Excel Metro hoja '+sheet);
+      }
+      await page.locator('.mode-button[data-mode="redts"]').click();
+      await page.locator('#redtsTableWrap > table').waitFor({state:'visible',timeout:90000});
+      for (const day of ['todos','laboral','sabado','domingo']) {
+        await page.locator('#redtsDaySelect').selectOption(day);
+        await assertExcelFits('#redtsTableWrap','Excel RED '+day);
+      }
+    }
+    await page.setViewportSize({width:1280,height:900});
+
     // Próximas Llegadas debe programar su actualización automática cada 60 segundos.
     assert.ok(await page.evaluate(() => window.__intervalDelays.includes(60 * 1000)),
       'Próximas Llegadas debe actualizarse automáticamente cada 60 segundos');

@@ -724,7 +724,7 @@ async function loadEfe(){
   }catch(error){console.warn('EFE no disponible:',error);}
 }
 
-function isRailInterchange(station){return Boolean(station?.routes.some(r=>r.startsWith('L'))&&station.routes.some(r=>['MTN','MTR','EFE-SF'].includes(r)));}
+function isRailInterchange(station){const routes=station?.routes||[];return (routes.some(r=>r.startsWith('L'))&&routes.some(r=>['MTN','MTR','EFE-SF'].includes(r)))||(routes.includes('MTN')&&routes.some(r=>r==='MTR'||r==='EFE-SF'));}
 let arrivalLastMode='metro';
 function arrivalRouteMatches(route,mode){return mode==='rancagua'?route==='MTR':mode==='tren'?route==='MTN':route.startsWith('L');}
 function arrivalOptions(){
@@ -736,7 +736,7 @@ function arrivalOptions(){
   gtfs.stations.filter(st=>arrivalLastMode==='all'?isRailInterchange(st):relevant.has(st.key)).forEach(st=>{const o=document.createElement('option');o.value=st.name;list.appendChild(o);});
   if(arrivalLastMode==='rancagua'){list.replaceChildren();efeStations.forEach(name=>{const o=document.createElement('option');o.value=name;list.appendChild(o);});}
   $('arrivalQueryLabel').textContent='Estación';
-  $('arrivalQuery').placeholder=arrivalLastMode==='all'?'Ej.: Estación Central o Lo Valledor':arrivalLastMode==='rancagua'?'Ej.: Rancagua o Estación Central':arrivalLastMode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
+  $('arrivalQuery').placeholder=arrivalLastMode==='all'?'Ej.: Estación Central, Lo Valledor o San Bernardo':arrivalLastMode==='rancagua'?'Ej.: Rancagua o Estación Central':arrivalLastMode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
   $('arrivalSourceNote').textContent='Metro y Tren Nos: GTFS. Rancagua y San Fernando: EFE cuando disponible; GTFS como respaldo de Rancagua. No es seguimiento en vivo.';
 }
 // Salidas programadas desde una estación a partir de `seconds` (hora de Santiago).

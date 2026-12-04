@@ -7,17 +7,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261204-rancagua">
+<link rel="manifest" href="manifest.json?v=20261204-rancagua-fix">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261204-rancagua">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261204-rancagua">
-<link rel="stylesheet" href="styles.css?v=20261204-rancagua">
+<link rel="icon" type="image/png" href="favicon.png?v=20261204-rancagua-fix">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261204-rancagua-fix">
+<link rel="stylesheet" href="styles.css?v=20261204-rancagua-fix">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#inicio" aria-label="Inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261204-rancagua" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua</small></span>
+    <img class="brand-icon" src="icon-192.png?v=20261204-rancagua-fix" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS PROGRAMADOS GTFS</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -30,7 +30,7 @@
   </section>
   <nav class="mode-switch" aria-label="Modo de consulta">
     <button type="button" class="mode-button active" data-mode="arrivals" aria-pressed="true">Próximas Llegadas</button>
-    <button type="button" class="mode-button" data-mode="planner" aria-pressed="false">Planificador de Trenes</button>
+    <button type="button" class="mode-button" data-mode="planner" aria-pressed="false">Planificador Metro y Trenes</button>
     <button type="button" class="mode-button" data-mode="last" aria-pressed="false">Primeros y Últimos Trenes</button>
     <button type="button" class="mode-button" data-mode="bus" aria-pressed="false">Primeras y Últimas Salidas de Buses RED Movilidad</button>
     <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false">Tablas Excel Metro Últimos Trenes y Combinaciones</button>
@@ -71,7 +71,7 @@
     </div>
     <div class="planner-options">
       <div class="field"><label for="plannerDate">Fecha del viaje</label><input id="plannerDate" type="date"></div>
-      <div class="field"><label for="plannerTime">Hora de salida</label><input id="plannerTime" type="time" value="20:00"></div>
+      <div class="field"><label for="plannerTime">Hora de salida</label><input id="plannerTime" type="time"></div>
       <div class="field"><label for="transferMinutes">Margen mínimo por transbordo</label><select id="transferMinutes"><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="3" selected>3 minutos</option><option value="4">4 minutos</option><option value="5">5 minutos</option></select></div>
       <label class="planner-latest-option"><input id="latestDepartureMode" type="checkbox"><span><strong>Buscar usando las últimas salidas disponibles</strong><small>Calcula la última salida desde el origen que permite llegar al destino con las combinaciones necesarias. No necesitas indicar una hora.</small></span></label>
     </div>
@@ -161,7 +161,7 @@
     <div class="creator-copyright">© 2026 · Proyecto independiente</div>
   </div>
 </footer>
-<script src="app.js?v=20261204-rancagua"></script>
+<script src="app.js?v=20261204-rancagua-fix"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

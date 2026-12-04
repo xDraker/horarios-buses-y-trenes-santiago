@@ -75,6 +75,17 @@ const assert = require('node:assert/strict');
       'La página completa no debe desbordarse horizontalmente en móvil');
     await page.setViewportSize({ width: 1280, height: 900 });
 
+    await page.locator('.mode-button[data-mode="planner"]').click();
+    assert.equal(await page.locator('.mode-button[data-mode="planner"]').textContent(),'Planificador Metro y Trenes');
+    assert.ok(await page.evaluate(()=>{
+      const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+      const now=Date.now(),value=document.getElementById('plannerTime').value;
+      return [fmt.format(new Date(now)),fmt.format(new Date(now-60000))].includes(value);
+    }));
+    await page.locator('#plannerTime').fill('12:34');
+    await page.locator('.mode-button[data-mode="arrivals"]').click();
+    await page.locator('.mode-button[data-mode="planner"]').click();
+    assert.equal(await page.locator('#plannerTime').inputValue(),'12:34');
     // Planificador: calcula una ruta entre dos estaciones conocidas.
     await page.locator('.mode-button[data-mode="planner"]').click();
     await page.locator('#originInput').fill('Los Héroes');

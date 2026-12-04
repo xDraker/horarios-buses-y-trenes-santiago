@@ -28,6 +28,7 @@ function restoreAutoRefreshState(){
     const state=JSON.parse(raw);
     if(!state||!state.fields)return;
     pendingAutoRefreshState=state;
+    if(state.fields.plannerTime?.value)plannerTimeEdited=true;
     Object.entries(state.fields).forEach(([id,saved])=>{
       const el=$(id);if(!el||!saved)return;
       if(el.type==='checkbox')el.checked=!!saved.checked;
@@ -694,7 +695,12 @@ function ensureBusData(){
   });
   return busDataPromise;
 }
+let plannerTimeEdited=false;
+function setCurrentPlannerTime(){if(!plannerTimeEdited)$('plannerTime').value=formatTime(santiagoNow().seconds);}
+setCurrentPlannerTime();
+$('plannerTime').addEventListener('input',()=>{plannerTimeEdited=true;});
 function setMode(mode){
+  if(mode==='planner')setCurrentPlannerTime();
   if(mode==='bus')ensureBusData();
   ['arrivals','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});

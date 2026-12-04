@@ -101,3 +101,5 @@ main,.sheets-panel,#redtsPanel{min-width:0;max-width:100%}
     white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
   }
 }
+
+.creator-signature{margin-top:8px;font-size:12px;line-height:1.5;color:#52647a;overflow-wrap:anywhere}.creator-signature strong{color:#243b55;font-weight:700}

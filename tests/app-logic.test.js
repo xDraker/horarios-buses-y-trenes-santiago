@@ -43,7 +43,7 @@ const gtfs = {
 };
 
 const api = new Function('gtfs', code +
-  ';return {santiagoNow,shiftDate,activeServices,upcomingDepartures,dailyDepartures,stationHasRoute};'
+  ';return {santiagoNow,shiftDate,activeServices,upcomingDepartures,dailyDepartures,dailyStationLines,stationHasRoute};'
 )(gtfs);
 
 // Hora de Santiago en verano (UTC-3) e invierno (UTC-4).
@@ -104,6 +104,9 @@ assert.deepEqual(api.dailyDepartures('EST1','metro','2026-12-02').map(r=>r.depar
 assert.equal(api.dailyDepartures('EST1','metro','2026-12-25').length,1);
 assert.equal(api.dailyDepartures('EST1','tren','2026-12-02').length,1);
 assert.equal(api.dailyDepartures('EST1','rancagua','2026-12-02').length,1);
+assert.deepEqual(api.dailyStationLines({routes:['L6','L1','MTN','L1']},'metro'),['L1','L6']);
+assert.deepEqual(api.dailyStationLines({routes:['L6','MTN','MTR']},'tren'),['MTN']);
+assert.deepEqual(api.dailyStationLines({routes:['L6','MTN','MTR']},'rancagua'),['MTR']);
 console.log('app-logic: OK');
 
 // Verificar los datos publicados de Rancagua, no solo los ejemplos sintéticos.

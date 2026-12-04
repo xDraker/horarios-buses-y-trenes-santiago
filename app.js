@@ -39,7 +39,7 @@ function restoreAutoRefreshState(){
 }
 function restoreAutoRefreshDates(){
   if(!pendingAutoRefreshState)return;
-  ['plannerDate','lastDate','busDate'].forEach(id=>{
+  ['plannerDate','lastDate','busDate','dailyDate'].forEach(id=>{
     const saved=pendingAutoRefreshState.fields[id];
     const el=$(id);
     if(saved&&el&&saved.value)el.value=saved.value;
@@ -49,7 +49,11 @@ function resumeAutoRefreshQuery(){
   if(!pendingAutoRefreshState||!gtfs)return;
   const mode=pendingAutoRefreshState.mode;
   if(mode==='arrivals'&&$('arrivalQuery').value.trim())renderArrivals();
-  else if(mode==='daily'&&$('dailyStation').value.trim())renderDaily();
+  else if(mode==='daily'&&$('dailyStation').value.trim()){
+    if(pendingAutoRefreshState.fields.dailyLine?.value){const value=pendingAutoRefreshState.fields.dailyLine.value;$('dailyLine').add(new Option(value,value));$('dailyLine').value=value;}
+    if(pendingAutoRefreshState.fields.dailyDirection?.value){const value=pendingAutoRefreshState.fields.dailyDirection.value;$('dailyDirection').add(new Option(value,value));$('dailyDirection').value=value;}
+    renderDaily();
+  }
   else if(mode==='planner'&&$('originInput').value.trim()&&$('destinationInput').value.trim())runPlanner();
   else if(mode==='last'&&$('lastStationInput').value.trim())handleLastTrains();
   else if(mode==='bus')ensureBusData();
@@ -685,16 +689,23 @@ function dailyOptions(){
 function dailyDepartures(key,mode,date){
   return upcomingDepartures(key,mode,date,0,Infinity).filter(row=>row.departure<86400);
 }
+function dailyStationLines(station,mode){return [...new Set(station.routes.filter(r=>arrivalRouteMatches(r,mode)))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));}
 function dailyDirectionKey(row){return JSON.stringify([row.trip[0],row.direction]);}
 function renderDaily(){
   if(!gtfs)return;
-  const box=$('dailyResults'),mode=$('dailyMode').value,station=resolveStation($('dailyStation').value.trim()),date=dateISO(),filter=$('dailyDirection'),previous=filter.value;
+  const box=$('dailyResults'),mode=$('dailyMode').value,station=resolveStation($('dailyStation').value.trim()),date=$('dailyDate').value,filter=$('dailyDirection'),previous=filter.value,line=$('dailyLine'),previousLine=line.value;
+  line.replaceChildren(new Option('Todas las líneas',''));
+  $('dailyLineField').hidden=true;
   filter.replaceChildren(new Option('Todos los sentidos',''));
   if(!station||!station.routes.some(r=>arrivalRouteMatches(r,mode))){
     box.textContent='Selecciona una estación válida del servicio elegido.';return;
   }
-  if(date<gtfs.feedStart||date>gtfs.feedEnd){box.textContent='El GTFS disponible no cubre la fecha de hoy.';return;}
-  const rows=dailyDepartures(station.key,mode,date).filter(r=>mode!=='metro'||$('dailyExpress').checked||r.trip[7]!==1);
+  if(!date||date<gtfs.feedStart||date>gtfs.feedEnd){box.textContent='Selecciona una fecha dentro de la vigencia del GTFS.';return;}
+  const lines=dailyStationLines(station,mode);
+  $('dailyLineField').hidden=lines.length<2;
+  lines.forEach(id=>line.add(new Option(routeMeta(id).name,id)));
+  if(lines.length>1&&lines.includes(previousLine))line.value=previousLine;
+  const rows=dailyDepartures(station.key,mode,date).filter(r=>(!line.value||r.trip[0]===line.value)&&(mode!=='metro'||$('dailyExpress').checked||r.trip[7]!==1));
   const directions=new Map();
   rows.forEach(r=>directions.set(dailyDirectionKey(r),routeMeta(r.trip[0]).name+' · '+r.direction));
   [...directions].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([key,label])=>filter.add(new Option(label,key)));
@@ -757,7 +768,7 @@ function setMode(mode){
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
 function setDateLimits(){
-  ['plannerDate','lastDate','busDate'].forEach(id=>{const el=$(id);el.min=gtfs.feedStart;el.max=gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
+  ['plannerDate','lastDate','busDate','dailyDate'].forEach(id=>{const el=$(id);el.min=gtfs.feedStart;el.max=gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
   restoreAutoRefreshDates();
 }
 // Cargar GTFS y Excel de forma independiente: un fallo o demora del Excel
@@ -862,10 +873,12 @@ document.querySelectorAll('.mode-button').forEach(button=>button.addEventListene
 $('searchRoute').addEventListener('click',runPlanner);
 $('latestDepartureMode').addEventListener('change',()=>{$('plannerTime').disabled=$('latestDepartureMode').checked;$('plannerTime').closest('.field').classList.toggle('field-disabled',$('latestDepartureMode').checked);$('plannerTime').title=$('latestDepartureMode').checked?'La hora se calcula automáticamente':'Indica la hora de salida';});
 
-$('dailyMode').addEventListener('change',()=>{$('dailyStation').value='';dailyOptions();renderDaily();});
+$('dailyMode').addEventListener('change',()=>{$('dailyStation').value='';$('dailyLine').value='';dailyOptions();renderDaily();});
 $('dailySearch').addEventListener('click',renderDaily);
-$('dailyStation').addEventListener('change',()=>{$('dailyDirection').value='';renderDaily();});
+$('dailyStation').addEventListener('change',()=>{$('dailyLine').value='';$('dailyDirection').value='';renderDaily();});
 $('dailyStation').addEventListener('keydown',e=>{if(e.key==='Enter')renderDaily();});
+$('dailyDate').addEventListener('change',renderDaily);
+$('dailyLine').addEventListener('change',()=>{$('dailyDirection').value='';renderDaily();});
 $('dailyDirection').addEventListener('change',renderDaily);
 $('dailyExpress').addEventListener('change',renderDaily);
 

@@ -136,10 +136,13 @@ function buildIndex(dateValue,filterExpress=false){
   if(timetableCache.size>16)timetableCache.delete(timetableCache.keys().next().value);
   return result;
 }
+function displayStationName(value){
+  return norm(value)==='estacioncentral'?'Estación Central':String(value).replace(/^Estaci[oó]n\s+/i,'');
+}
 function resolveStation(value){
   const key=norm(value);
   if(key==='alameda'||key==='estacionalameda'||key==='estacioncentral'){const central=gtfs.stations.find(s=>s.key==='EL');if(central)return central;}
-  return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm('Estación '+value)===norm(s.name))||gtfs.stations.find(s=>typeof efeName==='function'&&efeName(s.name)&&efeName(s.name)===efeName(value))||null;
+  return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm(displayStationName(s.name))===norm(displayStationName(value)))||gtfs.stations.find(s=>typeof efeName==='function'&&efeName(s.name)&&efeName(s.name)===efeName(value))||null;
 }
 
 function distanceMeters(lat1,lon1,lat2,lon2){
@@ -857,6 +860,8 @@ fetch('gtfs-data.json')
       throw new Error('El archivo GTFS no contiene una estructura válida de viajes y estaciones.');
     }
     gtfs = feed;
+    for(const station of gtfs.stations)station.name=displayStationName(station.name);
+    for(const stop of gtfs.stops)stop[2]=displayStationName(stop[2]);
     gtfs.routeMap = Object.fromEntries(gtfs.routes.map(route => [route.id, route]));
     stationByKey = new Map(gtfs.stations.map(station => [station.key, station]));
     integrateEfe();

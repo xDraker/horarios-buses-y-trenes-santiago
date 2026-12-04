@@ -706,13 +706,6 @@ function renderDaily(){
   }).join('');
   box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div>'+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">No hay salidas programadas para esta consulta.</div>');
 }
-$('dailyMode').addEventListener('change',()=>{$('dailyStation').value='';dailyOptions();renderDaily();});
-$('dailySearch').addEventListener('click',renderDaily);
-$('dailyStation').addEventListener('change',()=>{$('dailyDirection').value='';renderDaily();});
-$('dailyStation').addEventListener('keydown',e=>{if(e.key==='Enter')renderDaily();});
-$('dailyDirection').addEventListener('change',renderDaily);
-$('dailyExpress').addEventListener('change',renderDaily);
-
 async function renderTrainArrivals(){
   const raw=$('arrivalQuery').value.trim(),box=$('arrivalResults'),mode=$('arrivalMode').value;
   const station=resolveStation(raw);
@@ -868,6 +861,13 @@ $('clearSearch').addEventListener('click',()=>{search.value='';applySearch();sea
 document.querySelectorAll('.mode-button').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.mode)));
 $('searchRoute').addEventListener('click',runPlanner);
 $('latestDepartureMode').addEventListener('change',()=>{$('plannerTime').disabled=$('latestDepartureMode').checked;$('plannerTime').closest('.field').classList.toggle('field-disabled',$('latestDepartureMode').checked);$('plannerTime').title=$('latestDepartureMode').checked?'La hora se calcula automáticamente':'Indica la hora de salida';});
+
+$('dailyMode').addEventListener('change',()=>{$('dailyStation').value='';dailyOptions();renderDaily();});
+$('dailySearch').addEventListener('click',renderDaily);
+$('dailyStation').addEventListener('change',()=>{$('dailyDirection').value='';renderDaily();});
+$('dailyStation').addEventListener('keydown',e=>{if(e.key==='Enter')renderDaily();});
+$('dailyDirection').addEventListener('change',renderDaily);
+$('dailyExpress').addEventListener('change',renderDaily);
 
 $('arrivalMode').addEventListener('change',()=>{arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);

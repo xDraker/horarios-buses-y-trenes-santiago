@@ -131,6 +131,7 @@ function buildIndex(dateValue,filterExpress=false){
 }
 function resolveStation(value){
   const key=norm(value);
+  if(key==='alameda'||key==='estacionalameda')return gtfs.stations.find(s=>s.key==='EL')||null;
   return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm('Estación '+value)===norm(s.name))||null;
 }
 
@@ -626,13 +627,14 @@ const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('N
 let arrivalLastMode='metro';
 function arrivalRouteMatches(route,mode){return mode==='rancagua'?route==='MTR':mode==='tren'?route==='MTN':route.startsWith('L');}
 function arrivalOptions(){
+  arrivalLastMode=$('arrivalMode').value;
   const list=$('arrivalOptions');list.innerHTML='';
   if(!gtfs)return;
   const relevant=new Set();
   gtfs.trips.filter(t=>arrivalRouteMatches(t[0],arrivalLastMode)).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
   gtfs.stations.filter(st=>relevant.has(st.key)).forEach(st=>{const o=document.createElement('option');o.value=st.name;list.appendChild(o);});
   $('arrivalQueryLabel').textContent='Estación';
-  $('arrivalQuery').placeholder=arrivalLastMode==='rancagua'?'Ej.: Rancagua o Alameda':arrivalLastMode==='tren'?'Ej.: Nos o Alameda':'Ej.: Los Héroes';
+  $('arrivalQuery').placeholder=arrivalLastMode==='rancagua'?'Ej.: Rancagua o Estación Central':arrivalLastMode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
   $('arrivalSourceNote').textContent='Metro, Tren Nos y Tren Rancagua: próximas salidas según horarios programados GTFS; no es seguimiento en vivo.';
 }
 // Salidas programadas desde una estación a partir de `seconds` (hora de Santiago).

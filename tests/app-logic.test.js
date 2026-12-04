@@ -100,3 +100,14 @@ for(const [mode,route] of [['metro','L1'],['tren','MTN'],['rancagua','MTR']]){
   assert.ok(rows.every(row=>row.direction==='Nos'));
 }
 console.log('app-logic: OK');
+
+// Verificar los datos publicados de Rancagua, no solo los ejemplos sintéticos.
+const published=JSON.parse(fs.readFileSync(path.join(__dirname,'..','gtfs-data.json'),'utf8'));
+if(published.routes.some(r=>r.id==='MTR')){
+  const real=new Function('gtfs',code+';return {upcomingDepartures};')(published);
+  const station=published.stations.find(s=>s.routes.includes('MTR')&&s.key==='EL');
+  assert.ok(station);
+  const rows=real.upcomingDepartures(station.key,'rancagua',published.feedStart,0,100);
+  assert.ok(rows.length>0,'Estación Central debe tener salidas de Rancagua');
+  assert.ok(rows.every(r=>r.trip[0]==='MTR'));
+}

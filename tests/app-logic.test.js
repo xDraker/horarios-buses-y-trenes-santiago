@@ -119,3 +119,43 @@ if(published.routes.some(r=>r.id==='MTR')){
   assert.ok(rows.length>0,'Estación Central debe tener salidas de Rancagua');
   assert.ok(rows.every(r=>r.trip[0]==='MTR'));
 }
+
+// EFE: índice compartido, fecha exacta, terminales y planificación con el feed publicado.
+const efePath=path.join(__dirname,'..','efe-trips.json');
+if(fs.existsSync(efePath)){
+  const efe=JSON.parse(fs.readFileSync(efePath,'utf8'));
+  const fixture=JSON.parse(JSON.stringify(published));
+  fixture.routeMap=Object.fromEntries(fixture.routes.map(r=>[r.id,r]));
+  const integrationCode=[
+    extract('const esc=', 'function dateLabel'),
+    extract('function buildIndex', 'function distanceMeters'),
+    extract('function stationName', 'function renderJourneys'),
+    extract('function findLatestJourneys', 'function runPlanner'),
+    extract('let efeFeed=null;', 'async function loadEfe')
+  ].join('\n');
+  const api2=new Function('gtfs','feed',
+    'let stationByKey=new Map(gtfs.stations.map(s=>[s.key,s])),timetableCache=new Map();const $=()=>({checked:true});'+integrationCode+
+    ';if(!validEfe(feed))throw Error("Invalid EFE fixture");efeFeed=feed;integrateEfe();return {buildIndex,resolveStation,findJourneys,findLatestJourneys,efeRoute,parseTime};'
+  )(fixture,efe);
+  const index=api2.buildIndex(efe.date,true);
+  const central=api2.resolveStation('Estación Central');
+  const sf=api2.resolveStation('San Fernando');
+  assert.ok(central&&sf);
+  assert.ok(index.byStation.get(central.key).every(o=>{const t=fixture.trips[o.tripIndex];return t[0]!=='MTR'||t[1]==='EFE-DATED';}));
+  for(const name of new Set(efe.trips.flatMap(t=>t.stops.map(s=>s.station)))){
+    const station=api2.resolveStation(name);
+    assert.ok(station,name);
+    const expected=new Map();
+    for(const t of efe.trips){const s=t.stops.find(s=>s.station===name);if(!s?.departure)continue;const key=api2.efeRoute(t)+'|'+t.destination;const times=expected.get(key)||[];times.push(api2.parseTime(s.departure));expected.set(key,times);}
+    for(const [key,times] of expected){for(const [map,fn] of [[index.firstByStation,Math.min],[index.lastByStation,Math.max]]){const row=[...map.get(station.key).values()].find(r=>r.routeId+'|'+r.direction===key);assert.ok(row,key);assert.equal(row.departure,fn(...times));assert.equal(fixture.trips[row.tripIndex][1],'EFE-DATED');}}
+  }
+  const otherDate=api.shiftDate(efe.date,1);
+  const fallback=api2.buildIndex(otherDate);
+  assert.ok([...fallback.byStation.values()].flat().every(o=>fixture.trips[o.tripIndex][1]!=='EFE-DATED'));
+  const direct=api2.findJourneys('Estación Central','San Fernando',efe.date,0,5);
+  assert.ok(direct.journeys.some(j=>j.legs.some(l=>l.source==='EFE'&&l.routeId==='EFE-SF')));
+  const latest=api2.findLatestJourneys('San Fernando','Estación Central',efe.date,5);
+  assert.ok(latest.journeys.length>0);
+  assert.equal(latest.journeys[0].legs[0].departure,Math.max(...efe.trips.filter(t=>t.origin==='San Fernando').map(t=>api2.parseTime(t.stops[0].departure))));
+  console.log('EFE first/last and planner: OK');
+}

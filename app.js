@@ -189,7 +189,7 @@ function stationHasRoute(station,routeId){
 function routeMeta(id){
   return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
 }
-function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null){
+function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null,requiredLastRoute=null){
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
   if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
@@ -243,6 +243,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
         const leg={routeId,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
         const next={station:nextStation,time:row[1],lastRoute:routeId,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg]};
         if(nextStation===target){
+          if(requiredLastRoute&&routeId!==requiredLastRoute)continue;
           const signature=next.legs.map(l=>l.routeId+':'+l.fromKey+'>'+l.toKey).join('|');
           if(!signatures.has(signature)){signatures.add(signature);found.push(next);}
         }else{
@@ -359,6 +360,16 @@ function findJourneysByLine(originValue,destinationValue,dateValue,departureSeco
       break;
     }
     if(journeys.length===3)break;
+  }
+  // Ofrecer también alternativas que llegan por otro servicio, aunque salgan por la misma línea.
+  const represented=new Set(journeys.map(j=>j.legs[j.legs.length-1].routeId));
+  for(const routeId of destination.routes){
+    if(represented.has(routeId))continue;
+    const result=findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,null,routeId);
+    const journey=result.journeys?.[0];
+    if(!journey)continue;
+    journeys.push(journey);
+    represented.add(routeId);
   }
   journeys.sort((a,b)=>a.legs[0].departure-b.legs[0].departure||a.time-b.time);
   return {journeys,dateValue,transferMinutes};

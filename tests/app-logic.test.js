@@ -159,3 +159,12 @@ if(fs.existsSync(efePath)){
   assert.equal(latest.journeys[0].legs[0].departure,Math.max(...efe.trips.filter(t=>t.origin==='San Fernando').map(t=>api2.parseTime(t.stops[0].departure))));
   console.log('EFE first/last and planner: OK');
 }
+
+// Los nombres visibles se acortan sin cambiar los identificadores de estación.
+const nameCode=extract('function displayStationName','function distanceMeters');
+const nameApi=new Function('gtfs','norm',nameCode+';return {displayStationName,resolveStation};')({stations:[{key:'EL',name:'Estación Central'},{key:'EFE:estacionnos',name:'Nos'},{key:'EFE:estacionrancagua',name:'Rancagua'}]},s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''));
+assert.equal(nameApi.displayStationName('Estación Central'),'Estación Central');
+assert.equal(nameApi.displayStationName('Estación Nos'),'Nos');
+assert.equal(nameApi.resolveStation('Estación Nos').key,'EFE:estacionnos');
+assert.equal(nameApi.resolveStation('Nos').key,'EFE:estacionnos');
+assert.equal(nameApi.resolveStation('Alameda').key,'EL');

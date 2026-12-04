@@ -62,7 +62,7 @@ function resumeAutoRefreshQuery(){
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const ROUTE_FALLBACK={L1:'Línea 1',L2:'Línea 2',L3:'Línea 3',L4:'Línea 4',L4A:'Línea 4A',L5:'Línea 5',L6:'Línea 6',MTN:'Tren Nos',MTR:'Tren Rancagua'};
+const ROUTE_FALLBACK={L1:'Línea 1',L2:'Línea 2',L3:'Línea 3',L4:'Línea 4',L4A:'Línea 4A',L5:'Línea 5',L6:'Línea 6',MTN:'Tren Nos',MTR:'Tren Rancagua','EFE-SF':'Tren San Fernando'};
 function formatTime(seconds){
   if(seconds===null||seconds===undefined||!Number.isFinite(seconds))return '—';
   const day=Math.floor(seconds/86400),within=((seconds%86400)+86400)%86400;
@@ -92,6 +92,7 @@ function activeServices(dateValue){
   const active=new Set();
   gtfs.calendar.forEach(c=>{if(c.start_date<=date&&c.end_date>=date&&c[dayNames[weekday]]==='1')active.add(c.service_id);});
   gtfs.exceptions.forEach(e=>{if(e.date===date){if(e.exception_type==='1')active.add(e.service_id);else if(e.exception_type==='2')active.delete(e.service_id);}});
+  if(typeof efeFeed!=='undefined'&&efeFeed?.date===dateValue)active.add('EFE-DATED');
   return active;
 }
 function dateLabel(dateValue){
@@ -104,7 +105,7 @@ function buildIndex(dateValue,filterExpress=false){
   if(timetableCache.has(cacheKey))return timetableCache.get(cacheKey);
   const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
   gtfs.trips.forEach((trip,tripIndex)=>{
-    if(!active.has(trip[1]))return;
+    if(!active.has(trip[1])||(trip[0]==='MTR'&&trip[1]!=='EFE-DATED'&&active.has('EFE-DATED')))return;
     if(filterExpress&&!includeExpress&&trip[7]===1)return;
     trip[4].forEach((stopTime,pos)=>{
       const stop=gtfs.stops[stopTime[0]],stationKey=stop[1];
@@ -137,7 +138,7 @@ function buildIndex(dateValue,filterExpress=false){
 function resolveStation(value){
   const key=norm(value);
   if(key==='alameda'||key==='estacionalameda')return gtfs.stations.find(s=>s.key==='EL')||null;
-  return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm('Estación '+value)===norm(s.name))||null;
+  return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm('Estación '+value)===norm(s.name))||gtfs.stations.find(s=>typeof efeName==='function'&&efeName(s.name)&&efeName(s.name)===efeName(value))||null;
 }
 
 function distanceMeters(lat1,lon1,lat2,lon2){
@@ -192,6 +193,7 @@ function stationHasRoute(station,routeId){
   return Boolean(station&&Array.isArray(station.routes)&&station.routes.includes(routeId));
 }
 function routeMeta(id){
+  if(id==='EFE-SF')return {id,name:'Tren San Fernando',color:'#65A30D'};
   return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
 }
 function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null,requiredLastRoute=null){
@@ -201,7 +203,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
   const index=buildIndex(dateValue);
   if(!index.active.size)return {error:'No hay servicios programados para esta fecha.'};
   const target=destination.key,queue=[],best=new Map(),found=[],signatures=new Set();
-  const stateKey=state=>state.station+'|'+(state.lastRoute||'-')+'|'+state.transfers;
+  const stateKey=state=>state.station+'|'+(state.lastRoute||'-')+'|'+state.transfers+'|'+(state.lastEfeTrip??'-');
   const push=state=>{
     let i=queue.length;queue.push(state);
     while(i>0){const p=(i-1)>>1;if(queue[p].time<=state.time)break;queue[i]=queue[p];i=p;}
@@ -235,7 +237,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
     }
     const occurrences=index.byStation.get(state.station)||[];
     for(const occurrence of occurrences){
-      const trip=gtfs.trips[occurrence.tripIndex],routeId=trip[0],routeChange=state.lastRoute!==null&&state.lastRoute!==routeId;
+      const trip=gtfs.trips[occurrence.tripIndex],routeId=trip[0],isEfe=trip[1]==='EFE-DATED',routeChange=state.lastRoute!==null&&(state.lastRoute!==routeId||(isEfe&&state.lastEfeTrip!==occurrence.tripIndex));
       if(state.legs.length===0&&requiredFirstRoute&&routeId!==requiredFirstRoute)continue;
       if(routeChange&&state.transfers>=3)continue;
       const minWait=routeChange?transferMinutes*60:0;
@@ -245,8 +247,8 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
         const row=seq[j];if(row[4]!==1)continue;
         const stop=gtfs.stops[row[0]],nextStation=stop[1];
         if(nextStation===state.station)continue;
-        const leg={routeId,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
-        const next={station:nextStation,time:row[1],lastRoute:routeId,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg]};
+        const leg={routeId,source:isEfe?'EFE':'GTFS',tripIndex:occurrence.tripIndex,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
+        const next={station:nextStation,time:row[1],lastRoute:routeId,lastEfeTrip:isEfe?occurrence.tripIndex:null,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg]};
         if(nextStation===target){
           if(requiredLastRoute&&routeId!==requiredLastRoute)continue;
           const signature=next.legs.map(l=>l.routeId+':'+l.fromKey+'>'+l.toKey).join('|');
@@ -264,7 +266,7 @@ function renderJourneys(result,origin,destination,dateValue){
   const box=$('plannerResults');
   if(result.error){box.innerHTML='<div class="empty-state"><strong>'+esc(result.error)+'</strong><span>Revisa la fecha y las estaciones seleccionadas.</span></div>';return;}
   if(!result.journeys.length){
-    box.innerHTML='<div class="no-route"><strong>No encontramos una combinación para esos criterios</strong><p>No se encontró una secuencia de servicios que permita llegar desde '+esc(origin)+' hasta '+esc(destination)+' en la fecha y hora seleccionadas.</p><small>Prueba una hora de salida anterior o reduce el margen mínimo de transbordo. La búsqueda considera los viajes publicados en el GTFS, no incidencias ni cambios operacionales en tiempo real.</small></div>';return;
+    box.innerHTML='<div class="no-route"><strong>No encontramos una combinación para esos criterios</strong><p>No se encontró una secuencia de servicios que permita llegar desde '+esc(origin)+' hasta '+esc(destination)+' en la fecha y hora seleccionadas.</p><small>Prueba una hora de salida anterior o reduce el margen mínimo de transbordo. La búsqueda considera los horarios publicados en GTFS y EFE, no incidencias ni cambios operacionales en tiempo real.</small></div>';return;
   }
   let html='<div class="results-heading"><strong>'+result.journeys.length+' itinerario(s) encontrado(s)</strong><span>'+esc(dateLabel(dateValue))+(result.latestDeparture?' · última salida disponible':'')+'</span></div>';
   result.journeys.forEach((journey,i)=>{
@@ -272,16 +274,17 @@ function renderJourneys(result,origin,destination,dateValue){
     const displayLegs=[];
     journey.legs.forEach(leg=>{
       const prev=displayLegs[displayLegs.length-1];
-      if(prev&&prev.routeId===leg.routeId&&prev.direction===leg.direction&&stationName(prev.toKey)===stationName(leg.fromKey)){
+      if(prev&&prev.routeId===leg.routeId&&(leg.source!=='EFE'||prev.tripIndex===leg.tripIndex)&&prev.direction===leg.direction&&stationName(prev.toKey)===stationName(leg.fromKey)){
         prev.toKey=leg.toKey;prev.to=leg.to;prev.arrival=leg.arrival;
         prev.approximate=prev.approximate||leg.approximate;
       }else displayLegs.push({...leg});
     });
-    const displayTransfers=displayLegs.slice(1).filter((leg,j)=>leg.routeId!==displayLegs[j].routeId).length;
-    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado GTFS')+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
+    const isTransfer=(prev,next)=>prev.routeId!==next.routeId||(next.source==='EFE'&&prev.tripIndex!==next.tripIndex);
+    const displayTransfers=displayLegs.slice(1).filter((leg,j)=>isTransfer(displayLegs[j],leg)).length;
+    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado '+[...new Set(displayLegs.map(l=>l.source))].join(' / '))+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
     displayLegs.forEach((leg,j)=>{
-      html+='<div class="route-leg"><span class="line-dot" style="background:'+esc(leg.color)+'"></span><div class="leg-copy"><strong>'+esc(leg.routeName)+' · dirección '+esc(leg.direction)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
-      if(j<displayLegs.length-1&&displayLegs[j+1].routeId!==leg.routeId){
+      html+='<div class="route-leg"><span class="line-dot" style="background:'+esc(leg.color)+'"></span><div class="leg-copy"><strong>'+esc(leg.routeName)+' · dirección '+esc(leg.direction)+' · '+esc(leg.source)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
+      if(j<displayLegs.length-1&&isTransfer(leg,displayLegs[j+1])){
         const next=displayLegs[j+1],wait=next.departure-leg.arrival;
         html+='<div class="connection"><span>↳ Transbordo en <strong>'+esc(leg.to)+'</strong></span><span>Espera disponible: <strong>'+Math.floor(wait/60)+' min '+String(wait%60).padStart(2,'0')+' s</strong> · mínimo configurado: '+result.transferMinutes+' min</span></div>';
       }
@@ -383,7 +386,7 @@ function runPlanner(){
   if(!gtfs)return;
   const origin=$('originInput').value.trim(),destination=$('destinationInput').value.trim(),date=$('plannerDate').value,time=parseTime($('plannerTime').value),transfer=Number($('transferMinutes').value),latest=$('latestDepartureMode').checked;
   if(!date||(!latest&&time===null)){$('plannerResults').innerHTML='<div class="empty-state"><strong>'+(latest?'Selecciona la fecha del viaje':'Completa fecha y hora')+'</strong><span>Selecciona la fecha y los datos necesarios para consultar itinerarios.</span></div>';return;}
-  if(date<gtfs.feedStart||date>gtfs.feedEnd){$('plannerResults').innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>Este archivo cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
+  if((date<gtfs.feedStart||date>gtfs.feedEnd)&&efeFeed?.date!==date){$('plannerResults').innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>Este archivo cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
   renderJourneys(latest?findLatestJourneys(origin,destination,date,transfer):findJourneysByLine(origin,destination,date,time,transfer),origin,destination,date);
 }
 function renderLastTrains(){
@@ -393,14 +396,14 @@ function renderLastTrains(){
   $('trainQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' tren?';
   $('showLastTrains').textContent='Consultar '+(first?'primeros':'últimos')+' trenes';
   if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
-  if(!date||date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
+  if(!date||((date<gtfs.feedStart||date>gtfs.feedEnd)&&efeFeed?.date!==date)){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
   const index=buildIndex(date,true),map=(first?index.firstByStation:index.lastByStation).get(station.key);
   if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
   let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
-    const meta=routeMeta(row.routeId);
-    html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(row.direction)+(row.express?' · Expreso':' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
+    const meta=routeMeta(row.routeId),source=gtfs.trips[row.tripIndex][1]==='EFE-DATED'?'EFE':row.routeId==='MTR'?'GTFS (respaldo)':'GTFS';
+    html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong><small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(row.direction)+(row.express?' · Expreso':' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
   });
   html+='</tbody></table></div><p class="other-routes">Se muestra la '+(first?'primera':'última')+' salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la '+(first?'primera':'última')+' ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
   box.innerHTML=html;
@@ -418,7 +421,7 @@ function handleLastTrains(){
   window.setTimeout(()=>{
     try{
       renderLastTrains();
-      status.textContent='Consulta completada con los horarios GTFS cargados.';
+      status.textContent='Consulta completada con horarios programados GTFS / EFE según disponibilidad.';
     }catch(error){
       console.error('Error al consultar primeros/últimos trenes:',error);
       box.innerHTML='<div class="no-route"><strong>No se pudo completar la consulta</strong><p>'+esc(error&&error.message?error.message:'Error inesperado al procesar los horarios.')+'</p><small>El error quedó registrado para poder corregir la causa.</small></div>';
@@ -652,6 +655,25 @@ function validEfe(feed){
   const time=t=>typeof t==='string'&&/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(t);
   return feed?.source==='EFE'&&feed.schemaVersion===1&&/^\d{4}-\d{2}-\d{2}$/.test(feed.date)&&Array.isArray(feed.trips)&&feed.trips.length>0&&feed.tripCount===feed.trips.length&&feed.trips.every(t=>Array.isArray(t.stops)&&t.stops.length>=2&&t.origin===t.stops[0].station&&t.destination===t.stops.at(-1).station&&t.stops.every((s,i)=>efeStations.includes(s.station)&&(i===0?s.arrival===null:time(s.arrival))&&(i===t.stops.length-1?s.departure===null:time(s.departure))));
 }
+// Adaptar los viajes EFE al índice compartido sin reemplazar el GTFS base.
+function integrateEfe(){
+  if(!efeFeed)return;
+  const stops=new Map();
+  for(const name of efeStations){
+    let station=resolveStation(name);
+    if(!station){station={key:'efe:'+name,name,routes:[]};gtfs.stations.push(station);stationByKey.set(station.key,station);}
+    const routes=efeFeed.trips.filter(t=>t.stops.some(s=>s.station===name)).map(efeRoute);
+    station.routes=[...new Set([...station.routes,...routes])];
+    stops.set(name,gtfs.stops.length);
+    gtfs.stops.push(['efe:'+name,station.key,station.name]);
+  }
+  for(const t of efeFeed.trips){
+    const seq=t.stops.map(s=>[stops.get(s.station),parseTime(s.arrival??s.departure),parseTime(s.departure??s.arrival),s.departure===null?0:1,s.arrival===null?0:1]);
+    gtfs.trips.push([efeRoute(t),'EFE-DATED',t.destination,0,seq,0,0,0]);
+  }
+  timetableCache.clear();
+}
+function efeRoute(t){return t.origin==='San Fernando'||t.destination==='San Fernando'?'EFE-SF':'MTR';}
 function efeFor(mode,date){return mode==='rancagua'&&efeFeed?.date===date;}
 function efeRows(name,date,seconds,limit){
   if(!efeFor('rancagua',date))return [];
@@ -660,7 +682,7 @@ function efeRows(name,date,seconds,limit){
     const i=t.stops.findIndex(s=>s.station===name);
     if(i<0||i===t.stops.length-1)continue;
     const [h,m]=t.stops[i].departure.split(':').map(Number),departure=h*3600+m*60;
-    if(departure>=seconds)rows.push({trip:[t.origin==='San Fernando'||t.destination==='San Fernando'?'EFE-SF':'MTR',null,null,null,null,0],departure,direction:t.destination});
+    if(departure>=seconds)rows.push({trip:[efeRoute(t),null,null,null,null,0],departure,direction:t.destination});
   }
   return rows.sort((a,b)=>a.departure-b.departure).slice(0,limit);
 }
@@ -708,7 +730,7 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
   [[date,0],[shiftDate(date,-1),86400]].forEach(([serviceDate,offset])=>{
     const active=activeServices(serviceDate);
     gtfs.trips.forEach(trip=>{
-      if(!active.has(trip[1])||!arrivalRouteMatches(trip[0],mode))return;
+      if(trip[1]==='EFE-DATED'||!active.has(trip[1])||!arrivalRouteMatches(trip[0],mode))return;
       trip[4].forEach((stopTime,pos)=>{
         const stop=gtfs.stops[stopTime[0]];
         if(!stop||stop[1]!==stationKey||stopTime[3]!==1)return;
@@ -817,7 +839,7 @@ function setMode(mode){
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
 function setDateLimits(){
-  ['plannerDate','lastDate','busDate','dailyDate'].forEach(id=>{const el=$(id);el.min=gtfs.feedStart;el.max=gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
+  ['plannerDate','lastDate','busDate','dailyDate'].forEach(id=>{const el=$(id);el.min=id!=='busDate'&&efeFeed?.date<gtfs.feedStart?efeFeed.date:gtfs.feedStart;el.max=id!=='busDate'&&efeFeed?.date>gtfs.feedEnd?efeFeed.date:gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
   restoreAutoRefreshDates();
 }
 // Cargar GTFS y Excel de forma independiente: un fallo o demora del Excel
@@ -835,7 +857,8 @@ fetch('gtfs-data.json')
     gtfs = feed;
     gtfs.routeMap = Object.fromEntries(gtfs.routes.map(route => [route.id, route]));
     stationByKey = new Map(gtfs.stations.map(station => [station.key, station]));
-    const names = gtfs.stations.map(station => station.name).sort((a, b) => a.localeCompare(b, 'es'));
+    integrateEfe();
+    const names = [...new Set(gtfs.stations.map(station => station.name))].sort((a, b) => a.localeCompare(b, 'es'));
     ['stationOptions', 'lastStationOptions'].forEach(id => {
       const list = $(id);
       list.replaceChildren();
@@ -861,9 +884,9 @@ fetch('gtfs-data.json')
     $('searchRoute').disabled = false;
     $('showLastTrains').disabled = false;
     $('searchArrivals').disabled = false;
-    const exactCount = gtfs.trips.filter(trip => trip[5] === 0).length;
+    const exactCount = gtfs.trips.filter(trip => trip[5] === 0&&trip[1]!=='EFE-DATED').length;
     const estimatedCount = gtfs.trips.filter(trip => trip[5] === 1).length;
-    $('plannerStatus').textContent = exactCount.toLocaleString('es-CL') + ' viajes con horario programado de Metro y Tren Rancagua · ' + estimatedCount.toLocaleString('es-CL') + ' salidas estimadas por frecuencia de Tren Nos.';
+    $('plannerStatus').textContent = exactCount.toLocaleString('es-CL') + ' viajes con horario programado de Metro y Tren Rancagua · ' + estimatedCount.toLocaleString('es-CL') + ' salidas estimadas por frecuencia de Tren Nos.'+(efeFeed?' EFE: '+efeFeed.tripCount+' trenes para '+efeFeed.date+'.':'');
     $('lastStatus').textContent = 'Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.';
     $('busDate').value = $('plannerDate').value;
     arrivalOptions();

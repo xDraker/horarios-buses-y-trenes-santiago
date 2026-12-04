@@ -105,6 +105,20 @@ const assert = require('node:assert/strict');
     await page.locator('#busSearchInput').fill('506');
     await page.waitForTimeout(500);
     assert.ok((await page.locator('#busResults').textContent()).length > 0);
+    const busTable = page.locator('#busResults .bus-table');
+    await busTable.waitFor({state:'visible'});
+    for (const width of [360, 390, 412]) {
+      await page.setViewportSize({width,height:844});
+      for (const mode of ['first','last']) {
+        await page.locator('#busDepartureMode').selectOption(mode);
+        await busTable.waitFor({state:'visible'});
+        assert.equal(await busTable.locator('thead th:visible').count(),5,'Las cinco columnas de buses deben estar visibles');
+        assert.ok(await busTable.evaluate(el => el.scrollWidth <= el.clientWidth),'La tabla de buses debe caber en móvil');
+        assert.ok(await page.locator('#busResults .bus-table-wrap').evaluate(el => el.scrollWidth <= el.clientWidth),'La tabla de buses no debe requerir arrastre horizontal');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),'La página de buses no debe desbordarse');
+      }
+    }
+    await page.setViewportSize({width:1280,height:900});
 
     // Próximas Llegadas debe programar su actualización automática cada 60 segundos.
     assert.ok(await page.evaluate(() => window.__intervalDelays.includes(60 * 1000)),

@@ -13,6 +13,14 @@ on:
           - all-stations
           - single-pair
         default: all-stations
+      service:
+        description: 'Servicio EFE'
+        type: choice
+        options:
+          - both
+          - '1'
+          - '9'
+        default: both
 permissions:
   contents: read
 jobs:
@@ -28,10 +36,11 @@ jobs:
       - run: python tools/test_update_efe.py
       - name: Consultar EFE
         env:
+          SERVICE: ${{ inputs.service }}
           COVERAGE: ${{ inputs.coverage }}
           QUERY_DATE: ${{ inputs.date }}
         run: |
-          args=()
+          args=(--service "$SERVICE")
           if [ -n "$QUERY_DATE" ]; then args+=(--date "$QUERY_DATE"); fi
           if [ "$COVERAGE" = "all-stations" ]; then args+=(--all-stations); fi
           python tools/update_efe.py "${args[@]}"

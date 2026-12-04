@@ -43,11 +43,11 @@ def main(source, destination):
         feed_info = read_csv(archive, "feed_info.txt")
 
     metro_agencies = {row["agency_id"] for row in agencies if row["agency_id"] == "M"}
-    routes = [r for r in routes_all if r["agency_id"] in metro_agencies or r["route_id"] == "MTN"]
+    routes = [r for r in routes_all if r["agency_id"] in metro_agencies or r["route_id"] in ("MTN", "MTR")]
     route_ids = {r["route_id"] for r in routes}
     route_map = {}
     for row in routes:
-        name = row["route_long_name"] if row["route_id"] == "MTN" else ("Línea " + row["route_short_name"][1:] if row["route_short_name"].startswith("L") else (row["route_short_name"] or row["route_long_name"]))
+        name = row["route_long_name"] if row["route_id"] in ("MTN", "MTR") else ("Línea " + row["route_short_name"][1:] if row["route_short_name"].startswith("L") else (row["route_short_name"] or row["route_long_name"]))
         route_map[row["route_id"]] = {
             "id": row["route_id"],
             "name": name,
@@ -168,7 +168,7 @@ def main(source, destination):
                     trip_rows.append([
                         trip["route_id"], trip["service_id"], trip["trip_headsign"],
                         trip["direction_id"], shifted, approximate, headway if approximate else 0,
-                        1 if trip_pattern.get(trip_id) in express_patterns else 0
+                        1 if trip["route_id"].startswith("L") and trip_pattern.get(trip_id) in express_patterns else 0
                     ])
         else:
             trip_rows.append([
@@ -188,6 +188,7 @@ def main(source, destination):
     info = feed_info[0] if feed_info else {}
     result = {
         "expressPatternVersion": 2,
+        "railNetworkVersion": 2,
         "stationCoordinatesVersion": 1,
         "version": info.get("feed_version") or "GTFS",
         "feedStart": iso_date(info.get("feed_start_date", "")),

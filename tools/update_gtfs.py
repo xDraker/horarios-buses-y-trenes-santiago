@@ -157,7 +157,7 @@ def validate_zip(path):
         feed_info = read_rows("feed_info.txt")
 
     agency_ids = {row.get("agency_id", "") for row in agencies}
-    metro_routes = [row for row in routes if row.get("agency_id") == "M" or row.get("route_id") == "MTN"]
+    metro_routes = [row for row in routes if row.get("agency_id") == "M" or row.get("route_id") in ("MTN", "MTR")]
     bus_routes = [row for row in routes if row.get("agency_id") in ("RM", "BAA")]
     if not metro_routes or not bus_routes:
         raise RuntimeError(
@@ -269,7 +269,7 @@ def main():
         if existing_gtfs.exists():
             try:
                 current_gtfs = json.loads(existing_gtfs.read_text(encoding="utf-8"))
-                needs_express_patterns = current_gtfs.get("expressPatternVersion") != 2
+                needs_express_patterns = current_gtfs.get("expressPatternVersion") != 2 or current_gtfs.get("railNetworkVersion") != 2
                 needs_station_coordinates = current_gtfs.get("stationCoordinatesVersion") != 1
             except (OSError, json.JSONDecodeError):
                 needs_express_patterns = True

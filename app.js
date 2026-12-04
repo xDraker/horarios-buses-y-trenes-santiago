@@ -56,7 +56,7 @@ function resumeAutoRefreshQuery(){
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const ROUTE_FALLBACK={L1:'Línea 1',L2:'Línea 2',L3:'Línea 3',L4:'Línea 4',L4A:'Línea 4A',L5:'Línea 5',L6:'Línea 6',MTN:'Tren Nos'};
+const ROUTE_FALLBACK={L1:'Línea 1',L2:'Línea 2',L3:'Línea 3',L4:'Línea 4',L4A:'Línea 4A',L5:'Línea 5',L6:'Línea 6',MTN:'Tren Nos',MTR:'Tren Rancagua'};
 function formatTime(seconds){
   if(seconds===null||seconds===undefined||!Number.isFinite(seconds))return '—';
   const day=Math.floor(seconds/86400),within=((seconds%86400)+86400)%86400;
@@ -143,13 +143,13 @@ function nearestStation(latitude,longitude,mode=null){
   const metroRoutes=['L1','L2','L3','L4','L4A','L5','L6'];
   return gtfs.stations.filter(station=>
     Number.isFinite(station.lat)&&Number.isFinite(station.lon)&&
-    (mode==='tren'?station.routes.includes('MTN'):mode==='metro'?station.routes.some(route=>metroRoutes.includes(route)):true)
+    (mode==='rancagua'?station.routes.includes('MTR'):mode==='tren'?station.routes.includes('MTN'):mode==='metro'?station.routes.some(route=>metroRoutes.includes(route)):true)
   ).map(station=>({station,distance:distanceMeters(latitude,longitude,station.lat,station.lon)}))
     .sort((a,b)=>a.distance-b.distance)[0]||null;
 }
 function useCurrentLocation(buttonId,mode,onStation){
   const button=$(buttonId);
-  const statusId=mode==='arrivals'?'arrivalStatus':mode==='last'?'lastStatus':'plannerStatus';
+  const statusId=buttonId==='locateArrival'?'arrivalStatus':mode==='last'?'lastStatus':'plannerStatus';
   if(!navigator.geolocation){
     $(statusId).textContent='Este navegador no permite acceder a la geolocalización.';
     return;
@@ -623,24 +623,25 @@ function renderBus(){
 const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('No se pudo cargar bus-data.json.gz');return r.arrayBuffer()}).then(async bytes=>{const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()});
 
 let arrivalLastMode='metro';
+function arrivalRouteMatches(route,mode){return mode==='rancagua'?route==='MTR':mode==='tren'?route==='MTN':route.startsWith('L');}
 function arrivalOptions(){
   const list=$('arrivalOptions');list.innerHTML='';
   if(!gtfs)return;
   const relevant=new Set();
-  gtfs.trips.filter(t=>(t[0]==='MTN')===(arrivalLastMode==='tren')).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
+  gtfs.trips.filter(t=>arrivalRouteMatches(t[0],arrivalLastMode)).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
   gtfs.stations.filter(st=>relevant.has(st.key)).forEach(st=>{const o=document.createElement('option');o.value=st.name;list.appendChild(o);});
   $('arrivalQueryLabel').textContent='Estación';
-  $('arrivalQuery').placeholder=arrivalLastMode==='tren'?'Ej.: Nos o Alameda':'Ej.: Los Héroes';
-  $('arrivalSourceNote').textContent='Metro y Tren Nos: próximas salidas según horarios programados GTFS; no es seguimiento en vivo.';
+  $('arrivalQuery').placeholder=arrivalLastMode==='rancagua'?'Ej.: Rancagua o Alameda':arrivalLastMode==='tren'?'Ej.: Nos o Alameda':'Ej.: Los Héroes';
+  $('arrivalSourceNote').textContent='Metro, Tren Nos y Tren Rancagua: próximas salidas según horarios programados GTFS; no es seguimiento en vivo.';
 }
 // Salidas programadas desde una estación a partir de `seconds` (hora de Santiago).
 // Incluye los viajes del servicio de ayer cuyo horario GTFS supera las 24:00.
-function upcomingDepartures(stationKey,isNos,date,seconds,limit){
+function upcomingDepartures(stationKey,mode,date,seconds,limit){
   const rows=[];
   [[date,0],[shiftDate(date,-1),86400]].forEach(([serviceDate,offset])=>{
     const active=activeServices(serviceDate);
     gtfs.trips.forEach(trip=>{
-      if(!active.has(trip[1])||(isNos?trip[0]!=='MTN':trip[0]==='MTN'))return;
+      if(!active.has(trip[1])||!arrivalRouteMatches(trip[0],mode))return;
       trip[4].forEach(stopTime=>{
         const stop=gtfs.stops[stopTime[0]];
         if(!stop||stop[1]!==stationKey||stopTime[3]!==1)return;
@@ -654,17 +655,16 @@ function upcomingDepartures(stationKey,isNos,date,seconds,limit){
   return rows.slice(0,limit);
 }
 async function renderTrainArrivals(){
-  const raw=$('arrivalQuery').value.trim(),box=$('arrivalResults'),mode=$('arrivalMode').value,isNos=mode==='tren';
+  const raw=$('arrivalQuery').value.trim(),box=$('arrivalResults'),mode=$('arrivalMode').value;
   const station=resolveStation(raw);
   if(!raw||!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación válida</strong><span>Elige una estación del listado para consultar sus próximas salidas.</span></div>';return;}
-  if(isNos&&!stationHasRoute(station,'MTN')){box.innerHTML='<div class="no-route"><strong>Selecciona una estación de Tren Nos</strong><p>Elige una estación correspondiente al servicio Alameda–Nos.</p></div>';return;}
-  if(!isNos&&!stationHasRoute(station,'L1')&&!stationHasRoute(station,'L2')&&!stationHasRoute(station,'L3')&&!stationHasRoute(station,'L4')&&!stationHasRoute(station,'L4A')&&!stationHasRoute(station,'L5')&&!stationHasRoute(station,'L6')){box.innerHTML='<div class="no-route"><strong>Selecciona una estación de Metro</strong><p>Para consultar Tren Nos, cambia el medio de transporte.</p></div>';return;}
+  if(!station.routes.some(route=>arrivalRouteMatches(route,mode))){box.innerHTML='<div class="no-route"><strong>Selecciona una estación del servicio elegido</strong><p>Elige una estación del listado correspondiente.</p></div>';return;}
   const date=dateISO();
   if(date<gtfs.feedStart||date>gtfs.feedEnd){box.innerHTML='<div class="no-route"><strong>Horario GTFS no vigente para hoy</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
   // Consulta directa del GTFS: recorre los viajes activos y sus paradas,
   // sin depender del índice de primeras/últimas salidas ni del filtro expreso.
   const now=new Date(),seconds=santiagoNow(now).seconds;
-  const rows=upcomingDepartures(station.key,isNos,date,seconds,10);
+  const rows=upcomingDepartures(station.key,mode,date,seconds,10);
   box.innerHTML='<div class="loading">Calculando próximas salidas…</div>';
   const statusLabel='No disponible (se muestran horarios GTFS)';
   let body='';
@@ -745,7 +745,7 @@ fetch('gtfs-data.json')
     $('searchArrivals').disabled = false;
     const exactCount = gtfs.trips.filter(trip => trip[5] === 0).length;
     const estimatedCount = gtfs.trips.filter(trip => trip[5] === 1).length;
-    $('plannerStatus').textContent = exactCount.toLocaleString('es-CL') + ' viajes con horario exacto de Metro · ' + estimatedCount.toLocaleString('es-CL') + ' salidas estimadas por frecuencia de Tren Nos.';
+    $('plannerStatus').textContent = exactCount.toLocaleString('es-CL') + ' viajes con horario programado de Metro y Tren Rancagua · ' + estimatedCount.toLocaleString('es-CL') + ' salidas estimadas por frecuencia de Tren Nos.';
     $('lastStatus').textContent = 'Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.';
     $('busDate').value = $('plannerDate').value;
     arrivalOptions();

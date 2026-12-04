@@ -19,6 +19,12 @@ def normalize(value):
     return re.sub(r"[^a-z0-9]", "", value)
 
 
+def display_station_name(value):
+    if normalize(value) == 'estacioncentral':
+        return 'Estación Central'
+    return re.sub(r'^Estaci[oó]n\s+', '', value, flags=re.I)
+
+
 def seconds(value):
     if not value:
         return 0
@@ -89,6 +95,7 @@ def main(source, destination):
                 if normalize(short) in metro_name_keys:
                     candidate = short
             station_key = metro_name_keys.get(normalize(candidate), "EFE:" + normalize(name))
+        name = display_station_name(name)
         stop_index[stop_id] = len(stop_defs)
         stop_defs.append([stop_id, station_key, name])
         station_meta.setdefault(station_key, {"key": station_key, "name": name, "routes": set(), "latitudes": [], "longitudes": []})

@@ -675,6 +675,7 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
 
 function dailyOptions(){
   const mode=$('dailyMode').value,list=$('dailyOptions');
+  $('dailyExpressFilter').hidden=mode!=='metro';
   list.replaceChildren();
   if(!gtfs)return;
   gtfs.stations.filter(st=>st.routes.some(r=>arrivalRouteMatches(r,mode))).forEach(st=>{
@@ -693,7 +694,7 @@ function renderDaily(){
     box.textContent='Selecciona una estación válida del servicio elegido.';return;
   }
   if(date<gtfs.feedStart||date>gtfs.feedEnd){box.textContent='El GTFS disponible no cubre la fecha de hoy.';return;}
-  const rows=dailyDepartures(station.key,mode,date).filter(r=>$('dailyExpress').checked||r.trip[7]!==1);
+  const rows=dailyDepartures(station.key,mode,date).filter(r=>mode!=='metro'||$('dailyExpress').checked||r.trip[7]!==1);
   const directions=new Map();
   rows.forEach(r=>directions.set(dailyDirectionKey(r),routeMeta(r.trip[0]).name+' · '+r.direction));
   [...directions].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([key,label])=>filter.add(new Option(label,key)));

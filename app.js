@@ -105,6 +105,7 @@ function buildIndex(dateValue,filterExpress=false){
   if(timetableCache.has(cacheKey))return timetableCache.get(cacheKey);
   const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
   gtfs.trips.forEach((trip,tripIndex)=>{
+    if(trip[1]!=='EFE-DATED'&&(dateValue<gtfs.feedStart||dateValue>gtfs.feedEnd))return;
     if(!active.has(trip[1])||(trip[0]==='MTR'&&trip[1]!=='EFE-DATED'&&active.has('EFE-DATED')))return;
     if(filterExpress&&!includeExpress&&trip[7]===1)return;
     trip[4].forEach((stopTime,pos)=>{
@@ -137,7 +138,7 @@ function buildIndex(dateValue,filterExpress=false){
 }
 function resolveStation(value){
   const key=norm(value);
-  if(key==='alameda'||key==='estacionalameda')return gtfs.stations.find(s=>s.key==='EL')||null;
+  if(key==='alameda'||key==='estacionalameda'||key==='estacioncentral')return gtfs.stations.find(s=>s.key==='EL')||null;
   return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm('Estación '+value)===norm(s.name))||gtfs.stations.find(s=>typeof efeName==='function'&&efeName(s.name)&&efeName(s.name)===efeName(value))||null;
 }
 
@@ -247,7 +248,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
         const row=seq[j];if(row[4]!==1)continue;
         const stop=gtfs.stops[row[0]],nextStation=stop[1];
         if(nextStation===state.station)continue;
-        const leg={routeId,source:isEfe?'EFE':'GTFS',tripIndex:occurrence.tripIndex,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
+        const leg={routeId,source:isEfe?'EFE':routeId==='MTR'?'GTFS (respaldo)':'GTFS',tripIndex:occurrence.tripIndex,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
         const next={station:nextStation,time:row[1],lastRoute:routeId,lastEfeTrip:isEfe?occurrence.tripIndex:null,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg]};
         if(nextStation===target){
           if(requiredLastRoute&&routeId!==requiredLastRoute)continue;
@@ -398,14 +399,14 @@ function renderLastTrains(){
   if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
   if(!date||((date<gtfs.feedStart||date>gtfs.feedEnd)&&efeFeed?.date!==date)){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
   const index=buildIndex(date,true),map=(first?index.firstByStation:index.lastByStation).get(station.key);
-  if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.</span></div>';return;}
+  if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
   let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId),source=gtfs.trips[row.tripIndex][1]==='EFE-DATED'?'EFE':row.routeId==='MTR'?'GTFS (respaldo)':'GTFS';
     html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong><small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(row.direction)+(row.express?' · Expreso':' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
   });
-  html+='</tbody></table></div><p class="other-routes">Se muestra la '+(first?'primera':'última')+' salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la '+(first?'primera':'última')+' ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
+  html+='</tbody></table></div>'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?'<p class="other-routes">EFE no disponible para esta fecha. GTFS de respaldo no incluye San Fernando.</p>':'')+'<p class="other-routes">Se muestra la '+(first?'primera':'última')+' salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la '+(first?'primera':'última')+' ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
   box.innerHTML=html;
 }
 
@@ -649,6 +650,7 @@ let efeFeed=null;
 const efeStations=['Estación Central','San Bernardo','BuinZoo','Buin','Linderos','Paine','Hospital','San Francisco','Graneros','Rancagua','Requínoa','Rosario','Rengo','San Fernando'];
 function efeName(value){
   const key=norm(value);
+  if(key==='estacioncentral'||key==='alameda'||key==='estacionalameda')return 'Estación Central';
   return efeStations.find(s=>norm(s)===key||norm('Estación '+s)===key)||(key==='alameda'||key==='estacionalameda'?'Estación Central':null);
 }
 function validEfe(feed){
@@ -657,7 +659,7 @@ function validEfe(feed){
 }
 // Adaptar los viajes EFE al índice compartido sin reemplazar el GTFS base.
 function integrateEfe(){
-  if(!efeFeed)return;
+  if(!efeFeed||gtfs.trips.some(t=>t[1]==='EFE-DATED'))return;
   const stops=new Map();
   for(const name of efeStations){
     let station=resolveStation(name);

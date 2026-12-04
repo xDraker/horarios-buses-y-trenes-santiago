@@ -894,9 +894,21 @@ if (reloadButton) {
 
 // Actualizar Próximas Llegadas cada 60 segundos, sin recargar la página.
 // Solo se ejecuta mientras esa pestaña está visible y existe una estación consultada.
-window.setInterval(()=>{
-  if(!document.hidden&&!$('arrivalsPanel').hidden&&$('arrivalQuery').value.trim())renderArrivals();
-},60000);
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&!$('arrivalsPanel').hidden&&$('arrivalQuery').value.trim())renderArrivals();
-});
+// Evitar anuncios repetitivos durante el refresco automático.
+function refreshArrivalsInBackground(){
+  if(document.hidden||$('arrivalsPanel').hidden||!$('arrivalQuery').value.trim())return;
+  const regions=[$('arrivalResults'),$('arrivalStatus')];
+  const previous=regions.map(el=>el.getAttribute('aria-live'));
+  regions.forEach(el=>el.setAttribute('aria-live','off'));
+  return Promise.resolve().then(renderArrivals).catch(error=>console.warn('No se pudieron actualizar las llegadas:',error)).finally(()=>{
+    regions.forEach((el,i)=>previous[i]===null?el.removeAttribute('aria-live'):el.setAttribute('aria-live',previous[i]));
+  });
+}
+window.setInterval(refreshArrivalsInBackground,60000);
+document.addEventListener('visibilitychange',refreshArrivalsInBackground);
+
+const cleanUrl=new URL(window.location.href);
+if(cleanUrl.searchParams.has('refresh')){
+  cleanUrl.searchParams.delete('refresh');
+  window.history.replaceState(window.history.state,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+}

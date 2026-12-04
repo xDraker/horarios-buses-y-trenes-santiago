@@ -52,6 +52,8 @@ jobs:
           npx eslint app.js service-worker.js
       - name: Run application logic regression tests
         run: node tests/app-logic.test.js
+      - name: Check source hygiene (escaped newlines)
+        run: node tests/source-hygiene.test.js
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save eslint@9 globals@15 playwright@1.57.0

@@ -168,3 +168,18 @@ assert.equal(nameApi.displayStationName('Estación Nos'),'Nos');
 assert.equal(nameApi.resolveStation('Estación Nos').key,'EFE:estacionnos');
 assert.equal(nameApi.resolveStation('Nos').key,'EFE:estacionnos');
 assert.equal(nameApi.resolveStation('Alameda').key,'EL');
+
+// Modo Todos: intercambio Metro/tren o Nos/tren regional.
+const allCode=[extract('const esc=', 'function dateLabel'),extract('let efeFeed=null;', 'async function loadEfe'),extract('function isRailInterchange','function arrivalOptions'),extract('// Salidas programadas desde','function dailyOptions')].join('\n');
+const allApi=new Function('gtfs','feed',allCode+';efeFeed=feed;return {isRailInterchange,panelRows,panelSource};')(published,fs.existsSync(efePath)?JSON.parse(fs.readFileSync(efePath,'utf8')):null);
+const interchanges=published.stations.filter(allApi.isRailInterchange);
+assert.deepEqual(interchanges.map(s=>s.key).sort(),['EFE:estacionsanbernardo','EL','LVA'].sort());
+assert.ok(!allApi.isRailInterchange({routes:['L1','L2']}));
+assert.ok(!allApi.isRailInterchange({routes:['MTR','EFE-SF']}));
+assert.ok(allApi.isRailInterchange({routes:['MTN','MTR']}));
+for(const s of interchanges){const rows=allApi.panelRows(s,'all',published.feedStart,0,Infinity);assert.ok(rows.some(r=>r.trip[0]==='MTN'));assert.ok(rows.some(r=>r.trip[0]!=='MTN'));assert.ok(rows.every((r,i)=>i===0||rows[i-1].departure<=r.departure));}
+if(fs.existsSync(efePath)){
+ const efe=JSON.parse(fs.readFileSync(efePath,'utf8'));
+ for(const s of interchanges.filter(s=>s.routes.includes('MTR'))){const name=s.key==='EL'?'Estación Central':'San Bernardo';const rows=allApi.panelRows(s,'all',efe.date,0,Infinity);assert.equal(rows.filter(r=>r.trip[0]==='MTR'||r.trip[0]==='EFE-SF').length,efe.trips.filter(t=>t.stops.some(s=>s.station===name&&s.departure)).length);assert.ok(allApi.panelSource('all',efe.date,s).includes('EFE'));}
+}
+console.log('Arrivals all interchanges: OK');

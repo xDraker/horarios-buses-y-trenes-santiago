@@ -765,11 +765,12 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
 
 function dailyOptions(){
   const mode=$('dailyMode').value,list=$('dailyOptions');
-  $('dailyExpressFilter').hidden=mode!=='metro';
+  $('dailyExpressFilter').hidden=mode!=='metro'&&mode!=='all';
+  $('dailyStation').placeholder=mode==='all'?'Ej.: Estación Central, Lo Valledor o San Bernardo':mode==='rancagua'?'Ej.: Rancagua o Estación Central':mode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
   list.replaceChildren();
   if(!gtfs)return;
   if(mode==='rancagua'){efeStations.forEach(name=>{const o=document.createElement('option');o.value=name;list.appendChild(o);});return;}
-  gtfs.stations.filter(st=>st.routes.some(r=>arrivalRouteMatches(r,mode))).forEach(st=>{
+  gtfs.stations.filter(st=>mode==='all'?isRailInterchange(st):st.routes.some(r=>arrivalRouteMatches(r,mode))).forEach(st=>{
     const o=document.createElement('option');o.value=st.name;list.appendChild(o);
   });
 }
@@ -784,16 +785,16 @@ function renderDaily(){
   line.replaceChildren(new Option('Todas las líneas',''));
   $('dailyLineField').hidden=true;
   filter.replaceChildren(new Option('Todos los sentidos',''));
-  if(!station||!station.routes.some(r=>arrivalRouteMatches(r,mode))){
+  if(!station||!(mode==='all'?isRailInterchange(station):station.routes.some(r=>arrivalRouteMatches(r,mode)))){
     box.textContent='Selecciona una estación válida del servicio elegido.';return;
   }
   if(!date||!panelAvailable(station,mode,date)){box.textContent='No hay datos vigentes para esta estación y fecha.';return;}
   const allRows=panelRows(station,mode,date,0,Infinity).filter(r=>r.departure<86400);
-  const lines=efeFor(mode,date)?[...new Set(allRows.map(r=>r.trip[0]))]:dailyStationLines(station,mode);
+  const lines=mode==='all'||efeFor(mode,date)?[...new Set(allRows.map(r=>r.trip[0]))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true})):dailyStationLines(station,mode);
   $('dailyLineField').hidden=lines.length<2;
   lines.forEach(id=>line.add(new Option(panelMeta(id).name,id)));
   if(lines.length>1&&lines.includes(previousLine))line.value=previousLine;
-  const rows=allRows.filter(r=>(!line.value||r.trip[0]===line.value)&&(mode!=='metro'||$('dailyExpress').checked||r.trip[7]!==1));
+  const rows=allRows.filter(r=>(!line.value||r.trip[0]===line.value)&&((mode!=='metro'&&mode!=='all')||$('dailyExpress').checked||!r.trip[0].startsWith('L')||r.trip[7]!==1));
   const directions=new Map();
   rows.forEach(r=>directions.set(dailyDirectionKey(r),panelMeta(r.trip[0]).name+' · '+r.direction));
   [...directions].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([key,label])=>filter.add(new Option(label,key)));

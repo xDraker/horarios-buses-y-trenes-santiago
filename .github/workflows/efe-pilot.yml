@@ -6,27 +6,35 @@ on:
         description: 'Fecha YYYY-MM-DD (vacío = hoy en Santiago)'
         required: false
         type: string
+      coverage:
+        description: 'Cobertura de la prueba'
+        type: choice
+        options:
+          - all-stations
+          - single-pair
+        default: all-stations
 permissions:
   contents: read
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install requests==2.32.5 beautifulsoup4==4.13.5
+      - run: python tools/test_update_efe.py
       - name: Consultar EFE
         env:
+          COVERAGE: ${{ inputs.coverage }}
           QUERY_DATE: ${{ inputs.date }}
         run: |
-          if [ -n "$QUERY_DATE" ]; then
-            python tools/update_efe.py --date "$QUERY_DATE"
-          else
-            python tools/update_efe.py
-          fi
+          args=()
+          if [ -n "$QUERY_DATE" ]; then args+=(--date "$QUERY_DATE"); fi
+          if [ "$COVERAGE" = "all-stations" ]; then args+=(--all-stations); fi
+          python tools/update_efe.py "${args[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: efe-pilot

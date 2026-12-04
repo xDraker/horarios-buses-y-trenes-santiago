@@ -3,6 +3,8 @@ import argparse
 import json
 import re
 import tempfile
+import time
+from itertools import combinations
 from datetime import datetime, date, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
@@ -51,31 +53,58 @@ def main():
     p.add_argument("--destination", choices=STATIONS, default="7")
     p.add_argument("--output", default="efe-data.json")
     p.add_argument("--html", type=Path, help="HTML local para pruebas sin red")
+    p.add_argument("--all-stations", action="store_true")
     args = p.parse_args()
+    if args.html and args.all_stations:
+        p.error("--html solo admite una pareja")
     day = date.fromisoformat(args.date).isoformat()
     if args.origin == args.destination:
         p.error("Estaciones deben ser distintas")
-    params = dict(empresa=1, hsalida="", hregreso="", usuario=1, ida=2, origen=args.origin, destino=args.destination, salida=day, regreso=day)
-    url = BASE + "/planificador/?" + urlencode(params)
+    pairs = list(combinations(STATIONS, 2)) if args.all_stations else [(args.origin,args.destination)]
+    def query_url(a,b):
+        return BASE + "/planificador/?" + urlencode(dict(empresa=1, hsalida="", hregreso="", usuario=1, ida=2, origen=a, destino=b, salida=day, regreso=day))
+    result = []
+    urls = []
     if args.html:
-        html = args.html.read_text(encoding="utf-8")
+        urls.append(query_url(*pairs[0]))
+        result.extend(parse(args.html.read_text(encoding="utf-8"), *pairs[0], day))
     else:
         with requests.Session() as session:
             session.headers["User-Agent"] = AGENT
             robots = session.get(BASE+"/robots.txt", timeout=30)
+            rules = RobotFileParser()
+            delay = 5
             if robots.status_code != 404:
                 robots.raise_for_status()
                 if robots.status_code != 200 or "<html" in robots.text.lower():
                     raise ValueError("robots.txt no verificable")
-                rules = RobotFileParser()
                 rules.parse(robots.text.splitlines())
-                if not rules.can_fetch(AGENT, url):
+                delay = max(delay, rules.crawl_delay(AGENT) or 0)
+                rate = rules.request_rate(AGENT)
+                if rate and rate.requests:
+                    delay = max(delay, rate.seconds / rate.requests)
+            for i,(a,b) in enumerate(pairs,1):
+                url = query_url(a,b)
+                if robots.status_code != 404 and not rules.can_fetch(AGENT,url):
                     raise PermissionError("robots.txt no permite la consulta")
-            response = session.get(url, timeout=45)
-            response.raise_for_status()
-            html = response.text
-    result = parse(html, args.origin, args.destination, day)
-    data = {"schemaVersion":1,"source":"EFE","sourceUrl":url,"mode":"offline" if args.html else "live","fetchedAt":datetime.now(ZoneInfo("America/Santiago")).isoformat(),"coverage":"single-pair","services":result}
+                if i > 1:
+                    time.sleep(delay)
+                print(f"[{i}/{len(pairs)}] {STATIONS[a]} <-> {STATIONS[b]}", flush=True)
+                response = session.get(url, timeout=45)
+                response.raise_for_status()
+                try:
+                    records = parse(response.text,a,b,day)
+                except ValueError as exc:
+                    raise ValueError(f"{STATIONS[a]} / {STATIONS[b]}: {exc}") from exc
+                result.extend(records)
+                urls.append(url)
+                print("Sentidos:", [len(x["journeys"]) for x in records], flush=True)
+    expected = {(STATIONS[a],STATIONS[b]) for a,b in pairs} | {(STATIONS[b],STATIONS[a]) for a,b in pairs}
+    actual = {(x["origin"],x["destination"]) for x in result}
+    if actual != expected or len(result) != len(expected):
+        raise ValueError("Cobertura incompleta o duplicada")
+    data = {"schemaVersion":1,"source":"EFE","sourceUrl":urls[0],"sourceUrls":urls,"mode":"offline" if args.html else "live","fetchedAt":datetime.now(ZoneInfo("America/Santiago")).isoformat(),"coverage":"all-pairs" if args.all_stations else "single-pair","date":day,"pairCount":len(pairs),"directionCount":len(result),"journeyCount":sum(len(x["journeys"]) for x in result),"services":result}
+    print(f"Cobertura: {len(pairs)} parejas, {len(result)} sentidos, {data['journeyCount']} itinerarios", flush=True)
     target = Path(args.output)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete=False) as f:
         json.dump(data,f,ensure_ascii=False,indent=2)

@@ -183,3 +183,30 @@ if(fs.existsSync(efePath)){
  for(const s of interchanges.filter(s=>s.routes.includes('MTR'))){const name=s.key==='EL'?'Estación Central':'San Bernardo';const rows=allApi.panelRows(s,'all',efe.date,0,Infinity);assert.equal(rows.filter(r=>r.trip[0]==='MTR'||r.trip[0]==='EFE-SF').length,efe.trips.filter(t=>t.stops.some(s=>s.station===name&&s.departure)).length);assert.ok(allApi.panelSource('all',efe.date,s).includes('EFE'));}
 }
 console.log('Arrivals all interchanges: OK');
+
+// Salidas del día: el mismo conjunto de intercambios y filtros de línea/sentido.
+const dailyCode=allCode+'\n'+extract('function dailyOptions','async function renderTrainArrivals');
+function dailyFixture(station,date){
+  const fields=new Map();
+  function option(label,value){this.label=label;this.value=value;}
+  function element(){return {value:'',checked:true,hidden:false,children:[],replaceChildren(...options){this.children=options;this.value='';},add(o){this.children.push(o);},appendChild(o){this.children.push(o);}};}
+  const $=id=>{if(!fields.has(id))fields.set(id,element());return fields.get(id);};
+  $('dailyMode').value='all';$('dailyStation').value=station.name;$('dailyDate').value=date;
+  const doc={createElement:()=>({value:''})};
+  const extra='function panelStation(value){return gtfs.stations.find(s=>s.name===value);}';
+  const api=new Function('gtfs','feed','$','Option','document','formatTime','dateLabel','routeMeta',dailyCode+extra+';efeFeed=feed;return {dailyOptions,renderDaily};')(published,fs.existsSync(efePath)?JSON.parse(fs.readFileSync(efePath,'utf8')):null,$,option,doc,String,String,id=>({name:id,color:'#000'}));
+  api.dailyOptions();api.renderDaily();return {$,api};
+}
+for(const station of interchanges){
+ const date=published.feedStart;const {$,api}=dailyFixture(station,date);
+ assert.deepEqual($('dailyOptions').children.map(o=>o.value).sort(),interchanges.map(s=>s.name).sort());
+ assert.equal($('dailyLineField').hidden,false);
+ const expected=allApi.panelRows(station,'all',date,0,Infinity).filter(r=>r.departure<86400);
+ assert.ok(expected.length>10);
+ assert.equal(($('dailyResults').innerHTML.match(/<tr>/g)||[]).length-1,expected.length);
+ $('dailyLine').value='MTN';api.renderDaily();
+ assert.equal(($('dailyResults').innerHTML.match(/<tr>/g)||[]).length-1,expected.filter(r=>r.trip[0]==='MTN').length);
+ $('dailyLine').value='';$('dailyDirection').value='';$('dailyExpress').checked=false;api.renderDaily();
+ assert.equal(($('dailyResults').innerHTML.match(/<tr>/g)||[]).length-1,expected.filter(r=>!r.trip[0].startsWith('L')||r.trip[7]!==1).length);
+}
+console.log('Daily all interchanges: OK');

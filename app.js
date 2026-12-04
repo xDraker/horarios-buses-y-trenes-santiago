@@ -49,6 +49,7 @@ function resumeAutoRefreshQuery(){
   if(!pendingAutoRefreshState||!gtfs)return;
   const mode=pendingAutoRefreshState.mode;
   if(mode==='arrivals'&&$('arrivalQuery').value.trim())renderArrivals();
+  else if(mode==='daily'&&$('dailyStation').value.trim())renderDaily();
   else if(mode==='planner'&&$('originInput').value.trim()&&$('destinationInput').value.trim())runPlanner();
   else if(mode==='last'&&$('lastStationInput').value.trim())handleLastTrains();
   else if(mode==='bus')ensureBusData();
@@ -671,6 +672,46 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
   rows.sort((a,b)=>a.departure-b.departure);
   return rows.slice(0,limit);
 }
+
+function dailyOptions(){
+  const mode=$('dailyMode').value,list=$('dailyOptions');
+  list.replaceChildren();
+  if(!gtfs)return;
+  gtfs.stations.filter(st=>st.routes.some(r=>arrivalRouteMatches(r,mode))).forEach(st=>{
+    const o=document.createElement('option');o.value=st.name;list.appendChild(o);
+  });
+}
+function dailyDepartures(key,mode,date){
+  return upcomingDepartures(key,mode,date,0,Infinity).filter(row=>row.departure<86400);
+}
+function dailyDirectionKey(row){return JSON.stringify([row.trip[0],row.direction]);}
+function renderDaily(){
+  if(!gtfs)return;
+  const box=$('dailyResults'),mode=$('dailyMode').value,station=resolveStation($('dailyStation').value.trim()),date=dateISO(),filter=$('dailyDirection'),previous=filter.value;
+  filter.replaceChildren(new Option('Todos los sentidos',''));
+  if(!station||!station.routes.some(r=>arrivalRouteMatches(r,mode))){
+    box.textContent='Selecciona una estación válida del servicio elegido.';return;
+  }
+  if(date<gtfs.feedStart||date>gtfs.feedEnd){box.textContent='El GTFS disponible no cubre la fecha de hoy.';return;}
+  const rows=dailyDepartures(station.key,mode,date).filter(r=>$('dailyExpress').checked||r.trip[7]!==1);
+  const directions=new Map();
+  rows.forEach(r=>directions.set(dailyDirectionKey(r),routeMeta(r.trip[0]).name+' · '+r.direction));
+  [...directions].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([key,label])=>filter.add(new Option(label,key)));
+  if(directions.has(previous))filter.value=previous;
+  const visible=rows.filter(r=>!filter.value||dailyDirectionKey(r)===filter.value);
+  const body=visible.map(r=>{
+    const meta=routeMeta(r.trip[0]);
+    return '<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(r.direction)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
+  }).join('');
+  box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div>'+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">No hay salidas programadas para esta consulta.</div>');
+}
+$('dailyMode').addEventListener('change',()=>{$('dailyStation').value='';dailyOptions();renderDaily();});
+$('dailySearch').addEventListener('click',renderDaily);
+$('dailyStation').addEventListener('change',()=>{$('dailyDirection').value='';renderDaily();});
+$('dailyStation').addEventListener('keydown',e=>{if(e.key==='Enter')renderDaily();});
+$('dailyDirection').addEventListener('change',renderDaily);
+$('dailyExpress').addEventListener('change',renderDaily);
+
 async function renderTrainArrivals(){
   const raw=$('arrivalQuery').value.trim(),box=$('arrivalResults'),mode=$('arrivalMode').value;
   const station=resolveStation(raw);
@@ -718,7 +759,7 @@ $('plannerTime').addEventListener('input',()=>{plannerTimeEdited=true;});
 function setMode(mode){
   if(mode==='planner')setCurrentPlannerTime();
   if(mode==='bus')ensureBusData();
-  ['arrivals','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
+  ['arrivals','daily','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
 function setDateLimits(){
@@ -771,6 +812,8 @@ fetch('gtfs-data.json')
     $('lastStatus').textContent = 'Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.';
     $('busDate').value = $('plannerDate').value;
     arrivalOptions();
+    dailyOptions();
+    $('dailySearch').disabled=false;
     resumeAutoRefreshQuery();
   })
   .catch(error => {
@@ -781,6 +824,7 @@ fetch('gtfs-data.json')
     $('lastStatus').textContent = 'No fue posible inicializar los horarios ferroviarios.';
     $('plannerResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p><small>Comprueba la conexión y pulsa Recargar para volver a intentarlo.</small></div>';
     $('lastTrainResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p></div>';
+    $('dailyResults').textContent='No fue posible cargar los horarios GTFS.';
     $('arrivalResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p></div>';
   });
 

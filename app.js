@@ -643,12 +643,15 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
     const active=activeServices(serviceDate);
     gtfs.trips.forEach(trip=>{
       if(!active.has(trip[1])||!arrivalRouteMatches(trip[0],mode))return;
-      trip[4].forEach(stopTime=>{
+      trip[4].forEach((stopTime,pos)=>{
         const stop=gtfs.stops[stopTime[0]];
         if(!stop||stop[1]!==stationKey||stopTime[3]!==1)return;
+        const terminal=gtfs.stops[trip[4][trip[4].length-1][0]];
+        if(!terminal||terminal[1]===stationKey)return;
+        if(!trip[4].slice(pos+1).some(row=>row[4]===1&&gtfs.stops[row[0]]?.[1]!==stationKey))return;
         const departure=stopTime[2]-offset;
         if(departure<seconds||(offset&&stopTime[2]<offset))return;
-        rows.push({trip,departure});
+        rows.push({trip,departure,direction:trip[7]===1?trip[2]:terminal[2]||trip[2]});
       });
     });
   });
@@ -669,9 +672,9 @@ async function renderTrainArrivals(){
   box.innerHTML='<div class="loading">Calculando próximas salidas…</div>';
   const statusLabel='No disponible (se muestran horarios GTFS)';
   let body='';
-  rows.forEach(({trip,departure})=>{
+  rows.forEach(({trip,departure,direction})=>{
     const meta=routeMeta(trip[0]),mins=Math.max(0,Math.ceil((departure-seconds)/60));
-    body+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(trip[2]||'Dirección no informada')+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
+    body+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(direction||'Dirección no informada')+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Estado operativo: '+esc(statusLabel)+'</p>'+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>No quedan salidas programadas para hoy</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+

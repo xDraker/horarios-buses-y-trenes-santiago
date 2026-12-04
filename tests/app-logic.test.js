@@ -32,13 +32,13 @@ const gtfs = {
     ...weekdays
   }],
   exceptions: [{ service_id: 'S1', date: '20261225', exception_type: '2' }],
-  stops: [['stop-1', 'EST1']],
+  stops: [['stop-1', 'EST1','Nos'],['stop-2','EST2','Alameda']],
   trips: [
-    ['L1', 'S1', 'Dirección', 0, [[0, 0, 85800, 1]]],
-    ['L1', 'S1', 'Dirección', 0, [[0, 0, 87600, 1]]],
-    ['L1', 'S1', 'Dirección', 0, [[0, 0, 21600, 1]]],
-    ['MTN', 'S1', 'Nos', 0, [[0, 0, 22000, 1]]],
-    ['MTR', 'S1', 'Rancagua', 0, [[0, 0, 23000, 1]]]
+    ['L1', 'S1', 'Dirección', 0, [[0, 0, 85800, 1, 1], [1, 86400, 86400, 1, 1]]],
+    ['L1', 'S1', 'Dirección', 0, [[0, 0, 87600, 1, 1], [1, 88200, 88200, 1, 1]]],
+    ['L1', 'S1', 'Dirección', 0, [[0, 0, 21600, 1, 1], [1, 22200, 22200, 1, 1]]],
+    ['MTN', 'S1', 'Nos', 0, [[0, 0, 22000, 1, 1], [1, 22600, 22600, 1, 1]]],
+    ['MTR', 'S1', 'Rancagua', 0, [[0, 0, 23000, 1, 1], [1, 23600, 23600, 1, 1]]]
   ]
 };
 
@@ -90,5 +90,13 @@ for(const [mode,route] of [['metro','L1'],['tren','MTN'],['rancagua','MTR']]){
   const rows=api.upcomingDepartures('EST1',mode,'2026-12-02',0,10);
   assert.ok(rows.length>0);
   assert.ok(rows.every(row=>row.trip[0]===route));
+}
+// Un tren que termina en la estación no es una salida, aunque permita subir.
+for(const [mode,route] of [['metro','L1'],['tren','MTN'],['rancagua','MTR']]){
+  assert.equal(api.upcomingDepartures('EST2',mode,'2026-12-02',0,10).length,0);
+  gtfs.trips.push([route,'S1','Nos',1,[[1,24000,24000,1,1],[0,24600,24600,1,1]]]);
+  const rows=api.upcomingDepartures('EST2',mode,'2026-12-02',0,10);
+  assert.ok(rows.length>0);
+  assert.ok(rows.every(row=>row.direction==='Nos'));
 }
 console.log('app-logic: OK');

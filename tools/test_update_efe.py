@@ -13,6 +13,9 @@ class PilotTests(unittest.TestCase):
         rows = parse(table*2,'1','7','2026-12-04')
         self.assertEqual(rows[0]['journeys'][0]['departure'],'06:10')
         self.assertEqual(rows[1]['origin'],'Buin')
+        for label in ["1 h 7 min", "1 hr 7 min", "1 hora 7 minutos", "01:07", "67 min"]:
+            long_table = table.replace("06:37","07:17").replace("27 min",label)
+            self.assertEqual(parse(long_table*2,'1','12','2026-12-04')[0]['journeys'][0]['durationMinutes'],67)
         with self.assertRaises(ValueError):
             parse(table,'1','7','2026-12-04')
         with self.assertRaises(ValueError):

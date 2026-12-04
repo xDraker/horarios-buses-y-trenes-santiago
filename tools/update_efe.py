@@ -34,13 +34,25 @@ def parse(html, origin, destination, day):
             if len(cells) != 4 or not all(re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", x) for x in cells[:2]):
                 raise ValueError("Fila inesperada")
             departure, arrival = cells[:2]
-            duration = re.fullmatch(r"(\d+)\s*min", cells[2])
-            if not duration:
-                raise ValueError("Duración inesperada")
             minutes = lambda t: int(t[:2])*60+int(t[3:])
-            if (minutes(arrival)-minutes(departure)) % 1440 != int(duration[1]):
-                raise ValueError("Duración inconsistente")
-            rows.append({"departure": departure, "arrival": arrival, "durationMinutes": int(duration[1])})
+            elapsed = (minutes(arrival)-minutes(departure)) % 1440
+            raw = cells[2]
+            normalized = re.sub(r"\s+", " ", raw.lower()).strip()
+            duration = re.fullmatch(r"(\d+)\s*(?:min(?:uto)?s?\.?)", normalized)
+            hours = re.fullmatch(r"(\d+)\s*(?:h(?:r|rs|ora|oras)?\.?)\s*(?:(\d+)\s*(?:min(?:uto)?s?\.?)?)?", normalized)
+            clock = re.fullmatch(r"(\d{1,2}):([0-5]\d)", normalized)
+            if duration:
+                declared = int(duration[1])
+            elif hours and int(hours[2] or 0) < 60:
+                declared = int(hours[1])*60+int(hours[2] or 0)
+            elif clock:
+                declared = int(clock[1])*60+int(clock[2])
+            else:
+                raise ValueError(f"Duración inesperada: {raw!r}; salida {departure}, llegada {arrival}")
+            if elapsed != declared:
+                raise ValueError(f"Duración inconsistente: {raw!r}; salida {departure}, llegada {arrival}")
+            rows.append({"departure": departure, "arrival": arrival, "durationMinutes": elapsed})
+
         if not rows or len({(x["departure"],x["arrival"]) for x in rows}) != len(rows):
             raise ValueError("Tabla vacía o duplicados")
         result.append({"date": day, "origin": STATIONS[a], "destination": STATIONS[b], "journeys": sorted(rows,key=lambda x:x["departure"])})

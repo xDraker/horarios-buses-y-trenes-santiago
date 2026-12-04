@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/xDraker/horarios-buses-y-trenes-santiago/main/icon-512.png?v=20261204-iconos" alt="Icono oficial de Horarios de Buses y Trenes en Santiago" width="180">
+  <img src="https://raw.githubusercontent.com/xDraker/horarios-buses-y-trenes-santiago/b4437f93773d0f30faa62dfbb68405be9a84defb/icon-512.png" alt="Icono oficial de Horarios de Buses y Trenes en Santiago" width="180">
 </p>
 
 <h1 align="center">Horarios de Buses y Trenes en Santiago</h1>

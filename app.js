@@ -138,7 +138,7 @@ function buildIndex(dateValue,filterExpress=false){
 }
 function resolveStation(value){
   const key=norm(value);
-  if(key==='alameda'||key==='estacionalameda'||key==='estacioncentral')return gtfs.stations.find(s=>s.key==='EL')||null;
+  if(key==='alameda'||key==='estacionalameda'||key==='estacioncentral'){const central=gtfs.stations.find(s=>s.key==='EL');if(central)return central;}
   return gtfs.stations.find(s=>norm(s.name)===key)||gtfs.stations.find(s=>norm('Estación '+value)===norm(s.name))||gtfs.stations.find(s=>typeof efeName==='function'&&efeName(s.name)&&efeName(s.name)===efeName(value))||null;
 }
 
@@ -399,7 +399,7 @@ function renderLastTrains(){
   if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
   if(!date||((date<gtfs.feedStart||date>gtfs.feedEnd)&&efeFeed?.date!==date)){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
   const index=buildIndex(date,true),map=(first?index.firstByStation:index.lastByStation).get(station.key);
-  if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
+  if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
   let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
@@ -698,7 +698,7 @@ function panelStation(value,mode){
 function panelRows(station,mode,date,seconds,limit){
   return efeFor(mode,date)?efeRows(station.name,date,seconds,limit):upcomingDepartures(station.key,mode,date,seconds,limit);
 }
-function panelMeta(id){return id==='EFE-SF'?{name:'Tren San Fernando',color:'#65A30D'}:routeMeta(id);}
+function panelMeta(id){return routeMeta(id);}
 function panelSource(mode,date){return efeFor(mode,date)?'EFE · Horarios programados':mode==='rancagua'?'GTFS · Horarios de respaldo':'GTFS · Horarios programados';}
 function panelSourceNote(mode,date){return mode==='rancagua'&&!efeFor(mode,date)?'<p class="other-routes">No incluye servicios a San Fernando.</p>':'';}
 function panelAvailable(station,mode,date){return efeFor(mode,date)||(!station.key.startsWith('efe:')&&date>=gtfs.feedStart&&date<=gtfs.feedEnd);}

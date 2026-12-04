@@ -1,0 +1,76 @@
+{
+  "2026-12-05": [
+    [
+      "Estación Central",
+      "Buin",
+      "09:45 11:15 18:45"
+    ],
+    [
+      "Buin",
+      "Estación Central",
+      "10:30 12:15 19:25"
+    ],
+    [
+      "Estación Central",
+      "Hospital",
+      "10:30 12:35 17:20 19:30"
+    ],
+    [
+      "Hospital",
+      "Estación Central",
+      "11:25 13:25 18:09 20:29"
+    ],
+    [
+      "Estación Central",
+      "San Fernando",
+      "13:25 18:30"
+    ],
+    [
+      "San Fernando",
+      "Estación Central",
+      "08:00 08:20 16:20"
+    ],
+    [
+      "Estación Central",
+      "Rancagua",
+      "07:45 08:50 10:00 11:00 11:30 11:50 13:00 14:05 14:30 15:00 16:00 17:05 18:00 19:00 20:15"
+    ]
+  ],
+  "2026-12-06": [
+    [
+      "Estación Central",
+      "Buin",
+      "09:45"
+    ],
+    [
+      "Buin",
+      "Estación Central",
+      "10:30"
+    ],
+    [
+      "Estación Central",
+      "Hospital",
+      "10:30 12:35"
+    ],
+    [
+      "Hospital",
+      "Estación Central",
+      "11:25 13:25"
+    ],
+    [
+      "Estación Central",
+      "San Fernando",
+      "10:55 15:20 16:45 18:05"
+    ],
+    [
+      "San Fernando",
+      "Estación Central",
+      "08:20 13:00 17:30"
+    ],
+    [
+      "Estación Central",
+      "Rancagua",
+      "08:50 10:00 11:10 11:50 13:00 13:30 14:05 15:00 16:00 17:05 17:20 18:20 18:40 19:00 19:40 20:15 20:35 21:30"
+    ]
+  ]
+}

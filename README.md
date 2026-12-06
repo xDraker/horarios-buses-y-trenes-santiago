@@ -8,6 +8,21 @@
   Consulta horarios de buses RED, Metro de Santiago y Tren Nos.
 </p>
 
+<p align="center">
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/validate.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/validate.yml?branch=main&amp;style=flat-square&amp;label=CI"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/build-gtfs.yml"><img alt="Actualización GTFS" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/build-gtfs.yml?branch=main&amp;style=flat-square&amp;label=Actualizaci%C3%B3n%20GTFS"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/efe-daily.yml"><img alt="EFE Daily" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/efe-daily.yml?branch=main&amp;style=flat-square&amp;label=EFE%20Daily"></a>
+</p>
+
+<p align="center">
+  <a href="https://horariosbustrenmetrostgo.runs-on.dev/"><img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-web-222222?logo=githubpages&amp;style=flat-square"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ES6-F7DF1E?logo=javascript&amp;logoColor=black&amp;style=flat-square"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/tree/main/tools"><img alt="Python" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white&amp;style=flat-square"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="PWA" src="https://img.shields.io/badge/PWA-compatible-5A0FC8?logo=pwa&amp;style=flat-square"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="GTFS" src="https://img.shields.io/badge/Datos-GTFS-0078D4?style=flat-square"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="EFE" src="https://img.shields.io/badge/Datos-EFE-0066B3?style=flat-square"></a>
+</p>
+
 ---
 
 # Últimos buses y trenes de Santiago

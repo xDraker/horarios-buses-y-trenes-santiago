@@ -186,10 +186,20 @@ function requestBrowserPosition(geolocation){
       try{geolocation.getCurrentPosition(success,failure,options);}
       catch(error){failure(error);}
     };
-    ask({enableHighAccuracy:false,timeout:15000,maximumAge:60000},resolve,error=>{
+    const retry=(previous,error)=>{
+      if(error?.code===1){reject(error);return;}
+      ask({enableHighAccuracy:true,timeout:25000,maximumAge:0},position=>{
+        const old=previous?.coords?.accuracy,next=position?.coords?.accuracy;
+        resolve(previous&&Number.isFinite(old)&&(!Number.isFinite(next)||old<next)?previous:position);
+      },failure=>{if(previous&&failure?.code!==1)resolve(previous);else reject(failure);});
+    };
+    ask({enableHighAccuracy:false,timeout:15000,maximumAge:60000},position=>{
+      if(Number.isFinite(position.coords.accuracy)&&position.coords.accuracy<=3000)resolve(position);
+      else retry(position);
+    },error=>{
       // Una denegación explícita no se puede eludir ni debe volver a solicitarse.
       if(error?.code===1){reject(error);return;}
-      ask({enableHighAccuracy:true,timeout:25000,maximumAge:0},resolve,reject);
+      retry(null,error);
     });
   });
 }
@@ -223,13 +233,17 @@ async function useCurrentLocation(buttonId,mode,onStation){
       return;
     }
     // No presentar como exacta una estación inferida a partir de una posición muy imprecisa.
-    if(!Number.isFinite(accuracy)||accuracy>3000){
-      status.textContent='El navegador entregó una ubicación demasiado imprecisa. Activa la ubicación del sistema o conecta Wi-Fi y vuelve a intentarlo; también puedes elegir una estación manualmente.';
-      return;
-    }
+
     if(found.distance>100000){
       status.textContent='Tu ubicación parece estar fuera de la zona ferroviaria cubierta. Selecciona una estación manualmente.';
       return;
+    }
+    if(!Number.isFinite(accuracy)||accuracy>3000){
+      const precision=Number.isFinite(accuracy)?'±'+Math.round(accuracy/1000)+' km':'desconocida';
+      if(!window.confirm('La ubicación es aproximada (precisión '+precision+'). Estación sugerida: '+found.station.name+'. ¿Quieres utilizarla?')){
+        status.textContent='Selecciona una estación manualmente o vuelve a solicitar tu ubicación.';
+        return;
+      }
     }
     onStation(found.station,found.distance,accuracy);
   }catch(error){
@@ -1066,16 +1080,16 @@ $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance,accuracy)=>{
   $('originInput').value=station.name;
-  $('plannerStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+Math.round(accuracy)+' m). Elige tu destino para planificar el viaje.';
+  $('plannerStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+'). Elige tu destino para planificar el viaje.';
 }));
 $('locateArrival').addEventListener('click',()=>useCurrentLocation('locateArrival',$('arrivalMode').value,(station,distance,accuracy)=>{
   $('arrivalQuery').value=station.name;
-  $('arrivalStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+Math.round(accuracy)+' m).';
+  $('arrivalStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+').';
   renderArrivals();
 }));
 $('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLastTrains','last',(station,distance,accuracy)=>{
   $('lastStationInput').value=station.name;
-  $('lastStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+Math.round(accuracy)+' m). Consultando horarios…';
+  $('lastStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+'). Consultando horarios…';
   handleLastTrains();
 }));
 

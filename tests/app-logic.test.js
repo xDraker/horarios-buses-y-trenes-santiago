@@ -201,12 +201,17 @@ for(const station of interchanges){
  const date=published.feedStart;const {$,api}=dailyFixture(station,date);
  assert.deepEqual($('dailyOptions').children.map(o=>o.value).sort(),interchanges.map(s=>s.name).sort());
  assert.equal($('dailyLineField').hidden,false);
+  assert.equal($('dailyExpressFilter').hidden,true);
  const expected=allApi.panelRows(station,'all',date,0,Infinity).filter(r=>r.departure<86400);
  assert.ok(expected.length>10);
  assert.equal(($('dailyResults').innerHTML.match(/<tr>/g)||[]).length-1,expected.length);
  $('dailyLine').value='MTN';api.renderDaily();
  assert.equal(($('dailyResults').innerHTML.match(/<tr>/g)||[]).length-1,expected.filter(r=>r.trip[0]==='MTN').length);
  $('dailyLine').value='';$('dailyDirection').value='';$('dailyExpress').checked=false;api.renderDaily();
- assert.equal(($('dailyResults').innerHTML.match(/<tr>/g)||[]).length-1,expected.filter(r=>!r.trip[0].startsWith('L')||r.trip[7]!==1).length);
+ assert.equal(($('dailyResults').innerHTML.match(/<tr>/g)||[]).length-1,expected.length);
+  $('dailyMode').value='metro';api.dailyOptions();
+  assert.equal($('dailyExpressFilter').hidden,false);
+  $('dailyMode').value='all';api.dailyOptions();
+  assert.equal($('dailyExpressFilter').hidden,true);
 }
 console.log('Daily all interchanges: OK');

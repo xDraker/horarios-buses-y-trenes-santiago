@@ -124,3 +124,15 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 .desktop-location{margin-top:6px}.desktop-location[hidden]{display:none!important}.desktop-location .geo-button{min-height:34px;white-space:normal;width:100%}
 @media(any-pointer:coarse) and (not (any-pointer:fine)){.desktop-location{display:none!important}}
 @media(display-mode:standalone){.desktop-location{display:none!important}}
+
+/* Desktop only: keep the station input aligned with other form controls. */
+.desktop-location-enabled .location-input-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+.desktop-location-enabled .location-input-row input{grid-column:1/-1;height:42px}
+.desktop-location-enabled .location-input-row .geo-button{grid-column:1;min-width:0;width:100%;min-height:38px;white-space:normal;padding:5px 7px}
+.desktop-location-enabled .location-input-row .desktop-location{grid-column:2;margin:0;display:flex;min-width:0}
+.desktop-location-enabled .desktop-location .geo-button{width:100%;min-height:38px}
+.desktop-location-enabled .arrivals-form,.desktop-location-enabled .planner-form,.desktop-location-enabled .last-form{align-items:start}
+.desktop-location-enabled .arrivals-form > .primary-button,.desktop-location-enabled .planner-form > .primary-button,.desktop-location-enabled .planner-form > .swap-button,.desktop-location-enabled .last-form > .primary-button{margin-top:22px}
+.desktop-location-enabled .arrivals-form > .field > input,.desktop-location-enabled .arrivals-form > .field > select,.desktop-location-enabled .planner-form > .field > input,.desktop-location-enabled .last-form > .field > input{height:42px}
+@media(max-width:1000px){.desktop-location-enabled #arrivalsPanel .arrivals-form > .primary-button{margin-top:22px}}
+@media(max-width:700px){.desktop-location-enabled .arrivals-form > .primary-button,.desktop-location-enabled .last-form > .primary-button{margin-top:0}}

@@ -267,7 +267,9 @@ function desktopLocationEligible(nav,matchMedia){
 }
 function desktopLocationAvailable(){return desktopLocationEligible(navigator,q=>window.matchMedia(q));}
 function syncDesktopLocationControls(){
-  document.querySelectorAll('.desktop-location').forEach(el=>{el.hidden=!desktopLocationAvailable();});
+  const available=desktopLocationAvailable();
+  document.documentElement.classList.toggle('desktop-location-enabled',available);
+  document.querySelectorAll('.desktop-location').forEach(el=>{el.hidden=!available;});
 }
 async function fetchNetworkPosition(fetcher=fetch){
   const response=await fetcher('https://ipapi.co/json/',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});

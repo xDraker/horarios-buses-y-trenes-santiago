@@ -245,3 +245,24 @@ for(const station of interchanges){
   }
 }
 console.log('Arrival direction filters: OK');
+
+ // Simulate desktop browsers without GPS, permission denial and fallback.
+(async()=>{
+  const request=new Function(extract('function requestBrowserPosition','async function useCurrentLocation')+';return requestBrowserPosition;')();
+  const position={coords:{latitude:-33.45,longitude:-70.66,accuracy:100}};
+  let calls=[];
+  const success={getCurrentPosition(ok,fail,opts){calls.push(opts);ok(position);}};
+  assert.equal(await request(success),position);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].enableHighAccuracy,false);
+  calls=[];
+  const retry={getCurrentPosition(ok,fail,opts){calls.push(opts);if(calls.length===1)fail({code:2});else ok(position);}};
+  assert.equal(await request(retry),position);
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].enableHighAccuracy,true);
+  calls=[];
+  await assert.rejects(request({getCurrentPosition(ok,fail,opts){calls.push(opts);fail({code:1});}}),e=>e.code===1);
+  assert.equal(calls.length,1);
+  await assert.rejects(request({getCurrentPosition(ok,fail){fail({code:3});}}),e=>e.code===3);
+  console.log('Desktop geolocation fallback: OK');
+})().catch(error=>{console.error(error);process.exitCode=1;});

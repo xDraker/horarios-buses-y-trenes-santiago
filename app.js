@@ -765,7 +765,7 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
 
 function dailyOptions(){
   const mode=$('dailyMode').value,list=$('dailyOptions');
-  $('dailyExpressFilter').hidden=mode!=='metro'&&mode!=='all';
+  $('dailyExpressFilter').hidden=mode!=='metro';
   $('dailyStation').placeholder=mode==='all'?'Ej.: Estación Central, Lo Valledor o San Bernardo':mode==='rancagua'?'Ej.: Rancagua o Estación Central':mode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
   list.replaceChildren();
   if(!gtfs)return;
@@ -794,7 +794,7 @@ function renderDaily(){
   $('dailyLineField').hidden=lines.length<2;
   lines.forEach(id=>line.add(new Option(panelMeta(id).name,id)));
   if(lines.length>1&&lines.includes(previousLine))line.value=previousLine;
-  const rows=allRows.filter(r=>(!line.value||r.trip[0]===line.value)&&((mode!=='metro'&&mode!=='all')||$('dailyExpress').checked||!r.trip[0].startsWith('L')||r.trip[7]!==1));
+  const rows=allRows.filter(r=>(!line.value||r.trip[0]===line.value)&&(mode!=='metro'||$('dailyExpress').checked||!r.trip[0].startsWith('L')||r.trip[7]!==1));
   const directions=new Map();
   rows.forEach(r=>directions.set(dailyDirectionKey(r),panelMeta(r.trip[0]).name+' · '+r.direction));
   [...directions].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([key,label])=>filter.add(new Option(label,key)));

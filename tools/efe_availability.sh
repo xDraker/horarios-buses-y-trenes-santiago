@@ -7,14 +7,14 @@ title='EFE: horarios diarios no disponibles'
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 # Read the remote main branch, never the uncommitted extraction.
-gh api "repos/$GITHUB_REPOSITORY/contents/efe-trips.json?ref=main" --jq .content | base64 --decode > "$tmp"
+gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/efe-trips.json?ref=main" > "$tmp"
 if python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(not (d.get("date")==sys.argv[2] and d.get("trips") and d.get("tripCount")==len(d["trips"])))' "$tmp" "$day"; then
   valid=true
 else
   valid=false
 fi
 # Exact title and bot author prevent accidental modification of user issues.
-numbers=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author 'app/github-actions' --limit 100 --json number,title --jq '.[] | select(.title == "EFE: horarios diarios no disponibles") | .number')
+numbers=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title,author --jq '.[] | select(.title == "EFE: horarios diarios no disponibles" and (.author.login == "github-actions" or .author.login == "github-actions[bot]" or .author.login == "app/github-actions")) | .number')
 if [ "$valid" = true ]; then
   for number in $numbers; do
     gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Horarios EFE publicados y vigentes para $day. Incidencia recuperada automáticamente."

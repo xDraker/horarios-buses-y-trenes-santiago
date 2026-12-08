@@ -273,3 +273,18 @@ console.log('Arrival direction filters: OK');
   assert.equal(calls.length,2);
   console.log('Desktop geolocation fallback: OK');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+// Optional IP fallback is restricted to desktop browser tabs, with validated coordinates.
+(async()=>{
+ const geo=new Function(extract('function desktopLocationEligible','async function useNetworkLocation')+';return {desktopLocationEligible,fetchNetworkPosition};')();
+ const desktop={userAgent:'Windows Chrome',platform:'Win32',maxTouchPoints:0};
+ const media=q=>({matches:q==='(display-mode: browser)'||q==='(any-pointer: fine)'});
+ assert.equal(geo.desktopLocationEligible(desktop,media),true);
+ for(const nav of [{...desktop,standalone:true},{...desktop,userAgentData:{mobile:true}},{...desktop,userAgent:'Android'},{...desktop,userAgent:'iPhone'},{...desktop,platform:'MacIntel',maxTouchPoints:5}])assert.equal(geo.desktopLocationEligible(nav,media),false);
+ assert.equal(geo.desktopLocationEligible(desktop,q=>({matches:q==='(any-pointer: fine)'})),false);
+ const response=data=>async(url,options)=>{assert.equal(url,'https://ipapi.co/json/');assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');return {ok:true,json:async()=>data};};
+ assert.deepEqual(await geo.fetchNetworkPosition(response({country_code:'CL',latitude:-33.45,longitude:-70.66})),{latitude:-33.45,longitude:-70.66});
+ for(const data of [{country_code:'US',latitude:40,longitude:-70},{country_code:'CL',latitude:null,longitude:-70},{error:true}])await assert.rejects(geo.fetchNetworkPosition(response(data)));
+ await assert.rejects(geo.fetchNetworkPosition(async()=>({ok:false,status:429})));
+ console.log('Desktop IP location: OK');
+})().catch(error=>{console.error(error);process.exitCode=1;});

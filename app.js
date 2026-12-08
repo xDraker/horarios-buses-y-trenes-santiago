@@ -48,7 +48,9 @@ function restoreAutoRefreshDates(){
 function resumeAutoRefreshQuery(){
   if(!pendingAutoRefreshState||!gtfs)return;
   const mode=pendingAutoRefreshState.mode;
-  if(mode==='arrivals'&&$('arrivalQuery').value.trim())renderArrivals();
+  if(mode==='arrivals'&&$('arrivalQuery').value.trim()){
+    renderArrivals(pendingAutoRefreshState.fields.arrivalDirection?.value||'');
+  }
   else if(mode==='daily'&&$('dailyStation').value.trim()){
     if(pendingAutoRefreshState.fields.dailyLine?.value){const value=pendingAutoRefreshState.fields.dailyLine.value;$('dailyLine').add(new Option(value,value));$('dailyLine').value=value;}
     if(pendingAutoRefreshState.fields.dailyDirection?.value){const value=pendingAutoRefreshState.fields.dailyDirection.value;$('dailyDirection').add(new Option(value,value));$('dailyDirection').value=value;}
@@ -806,17 +808,47 @@ function renderDaily(){
   }).join('');
   box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div><p class="other-routes">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">No hay salidas programadas para esta consulta.</div>');
 }
-async function renderTrainArrivals(){
+// Cada sentido se identifica por línea y destino, incluso en estaciones de combinación.
+function arrivalDirectionKey(row){return JSON.stringify([row.trip[0],row.direction]);}
+function arrivalDirections(rows){
+  const options=new Map();
+  for(const row of rows)options.set(arrivalDirectionKey(row),panelMeta(row.trip[0]).name+' · '+(row.direction||'Dirección no informada'));
+  return [...options].sort((a,b)=>a[1].localeCompare(b[1],'es'));
+}
+function filterArrivalRows(rows,seconds,direction,limit=10){
+  return rows.filter(row=>row.departure>=seconds&&(!direction||arrivalDirectionKey(row)===direction)).slice(0,limit);
+}
+let arrivalDirectionContext='';
+function resetArrivalDirection(){
+  const select=$('arrivalDirection');
+  select.replaceChildren(new Option('Todos los sentidos',''));
+  select.disabled=true;
+  arrivalDirectionContext='';
+}
+function syncArrivalDirections(station,mode,date,rows,restoredDirection){
+  const select=$('arrivalDirection'),context=JSON.stringify([station.key,mode,date]);
+  const previous=typeof restoredDirection==='string'?restoredDirection:context===arrivalDirectionContext?select.value:'';
+  const options=arrivalDirections(rows);
+  select.replaceChildren(new Option('Todos los sentidos',''));
+  for(const [key,label] of options)select.add(new Option(label,key));
+  if(options.some(([key])=>key===previous))select.value=previous;
+  select.disabled=options.length===0;
+  arrivalDirectionContext=context;
+  return select.value;
+}
+async function renderTrainArrivals(restoredDirection){
   const raw=$('arrivalQuery').value.trim(),box=$('arrivalResults'),mode=$('arrivalMode').value;
   const station=panelStation(raw,mode);
-  if(!raw||!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación válida</strong><span>Elige una estación del listado para consultar sus próximas salidas.</span></div>';return;}
-  if(!(mode==='all'?isRailInterchange(station):station.routes.some(route=>arrivalRouteMatches(route,mode)))){box.innerHTML='<div class="no-route"><strong>Selecciona una estación del servicio elegido</strong><p>Elige una estación del listado correspondiente.</p></div>';return;}
+  if(!raw||!station){resetArrivalDirection();box.innerHTML='<div class="empty-state"><strong>Selecciona una estación válida</strong><span>Elige una estación del listado para consultar sus próximas salidas.</span></div>';return;}
+  if(!(mode==='all'?isRailInterchange(station):station.routes.some(route=>arrivalRouteMatches(route,mode)))){resetArrivalDirection();box.innerHTML='<div class="no-route"><strong>Selecciona una estación del servicio elegido</strong><p>Elige una estación del listado correspondiente.</p></div>';return;}
   const date=dateISO();
-  if(!panelAvailable(station,mode,date)){box.innerHTML='<div class="no-route"><strong>No hay horarios vigentes para esta estación</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
+  if(!panelAvailable(station,mode,date)){resetArrivalDirection();box.innerHTML='<div class="no-route"><strong>No hay horarios vigentes para esta estación</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
   // Consulta directa del GTFS: recorre los viajes activos y sus paradas,
   // sin depender del índice de primeras/últimas salidas ni del filtro expreso.
   const now=new Date(),seconds=santiagoNow(now).seconds;
-  const rows=panelRows(station,mode,date,seconds,10);
+  const allRows=panelRows(station,mode,date,0,Infinity);
+  const selected=syncArrivalDirections(station,mode,date,allRows,restoredDirection);
+  const rows=filterArrivalRows(allRows,seconds,selected);
   box.innerHTML='<div class="loading">Calculando próximas salidas…</div>';
   let body='';
   rows.forEach(({trip,departure,direction})=>{
@@ -824,13 +856,13 @@ async function renderTrainArrivals(){
     body+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(direction||'Dirección no informada')+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
-    (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>No quedan salidas programadas para hoy</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
+    (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
     '<p class="other-routes">Horarios programados. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
 }
-async function renderArrivals(){
+async function renderArrivals(restoredDirection){
   if(!gtfs){$('arrivalResults').innerHTML='<div class="loading">Cargando datos de transporte…</div>';return;}
-  return renderTrainArrivals();
+  return renderTrainArrivals(restoredDirection);
 }
 
 let busDataPromise=null;
@@ -974,7 +1006,7 @@ $('dailyLine').addEventListener('change',()=>{$('dailyDirection').value='';rende
 $('dailyDirection').addEventListener('change',renderDaily);
 $('dailyExpress').addEventListener('change',renderDaily);
 
-$('arrivalMode').addEventListener('change',()=>{arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
+$('arrivalMode').addEventListener('change',()=>{arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance)=>{
@@ -992,6 +1024,14 @@ $('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLas
   handleLastTrains();
 }));
 
+$('arrivalQuery').addEventListener('input',()=>{
+  if(!gtfs)return;
+  const mode=$('arrivalMode').value,station=panelStation($('arrivalQuery').value.trim(),mode);
+  if(station&&(mode==='all'?isRailInterchange(station):station.routes.some(route=>arrivalRouteMatches(route,mode))))renderArrivals();
+  else resetArrivalDirection();
+});
+$('arrivalQuery').addEventListener('change',()=>{if(gtfs)renderArrivals();});
+$('arrivalDirection').addEventListener('change',()=>renderArrivals());
 $('arrivalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')renderArrivals();});
 $('showLastTrains').addEventListener('click',handleLastTrains);
 $('showExpress').addEventListener('change',()=>{timetableCache.clear();if($('lastStationInput').value.trim())handleLastTrains();});

@@ -71,6 +71,8 @@ const assert = require('node:assert/strict');
     await directionSelect.selectOption('');
     // En móvil, Próximas Llegadas debe caber sin desplazamiento horizontal.
     await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.locator('#arrivalsPanel .panel-heading').evaluate(el=>el.scrollWidth<=el.clientWidth),'Mobile heading must fit');
+    assert.ok(await page.locator('#arrivalsPanel .panel-heading .source-chip').evaluate(el=>el.getBoundingClientRect().right<=el.closest('.panel-heading').getBoundingClientRect().right+1),'Source chip must fit');
     const arrivalsTable = page.locator('#arrivalResults .arrivals-table');
     assert.equal(await arrivalsTable.locator('thead th').count(), 4);
     for (let column = 0; column < 4; column++) {

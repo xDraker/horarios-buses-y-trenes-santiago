@@ -258,6 +258,43 @@ async function useCurrentLocation(buttonId,mode,onStation){
   }
 }
 
+// Only ordinary desktop browser tabs offer the optional network-location method.
+function desktopLocationEligible(nav,matchMedia){
+  if(nav.standalone===true||nav.userAgentData?.mobile===true)return false;
+  if(/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(nav.userAgent||''))return false;
+  if(/Mac/i.test(nav.platform||'')&&nav.maxTouchPoints>1)return false;
+  return matchMedia('(display-mode: browser)').matches&&matchMedia('(any-pointer: fine)').matches;
+}
+function desktopLocationAvailable(){return desktopLocationEligible(navigator,q=>window.matchMedia(q));}
+function syncDesktopLocationControls(){
+  document.querySelectorAll('.desktop-location').forEach(el=>{el.hidden=!desktopLocationAvailable();});
+}
+async function fetchNetworkPosition(fetcher=fetch){
+  const response=await fetcher('https://ipapi.co/json/',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error('Proveedor no disponible');
+  const d=await response.json();
+  if(d.error||d.country_code!=='CL'||!Number.isFinite(d.latitude)||!Number.isFinite(d.longitude)||Math.abs(d.latitude)>90||Math.abs(d.longitude)>180)throw new Error('Ubicación de red no válida en Chile');
+  return {latitude:d.latitude,longitude:d.longitude};
+}
+async function useNetworkLocation(buttonId,mode,onStation){
+  if(!desktopLocationAvailable())return;
+  const button=$(buttonId),status=$(buttonId==='locateArrivalIp'?'arrivalStatus':mode==='last'?'lastStatus':'plannerStatus');
+  if(button.disabled)return;
+  if(!gtfs){status.textContent='Espera a que carguen los horarios.';return;}
+  if(!window.confirm('La ubicación por IP es aproximada y puede fallar con VPN. Si aceptas, tu dirección IP pública será visible para el proveedor externo ipapi.co. No se enviará tu ubicación GPS. ¿Consultar ubicación aproximada?'))return;
+  const original=button.textContent;
+  button.disabled=true;button.textContent='Consultando IP…';
+  try{
+    const coords=await fetchNetworkPosition();
+    if(!desktopLocationAvailable()||(buttonId==='locateArrivalIp'&&$('arrivalMode').value!==mode))return;
+    const found=nearestStation(coords.latitude,coords.longitude,mode);
+    if(!found||found.distance>100000){status.textContent='La ubicación por IP está fuera de la zona cubierta. Selecciona una estación manualmente.';return;}
+    if(!window.confirm('La IP solo aproxima la zona y no tu posición real. Estación sugerida: '+found.station.name+'. ¿Utilizar esta estación?')){status.textContent='Selecciona una estación manualmente.';return;}
+    onStation(found.station);
+  }catch(error){status.textContent='No se pudo obtener una ubicación por IP. Brave, una VPN o el proveedor pueden bloquear la consulta. Selecciona una estación manualmente.';}
+  finally{button.disabled=false;button.textContent=original;}
+}
+
 function stationName(key){
   return stationByKey.get(key)?.name||key;
 }
@@ -1078,6 +1115,22 @@ $('dailyExpress').addEventListener('change',renderDaily);
 $('arrivalMode').addEventListener('change',()=>{arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
+syncDesktopLocationControls();
+for(const query of ['(display-mode: browser)','(any-pointer: fine)']){
+  window.matchMedia(query).addEventListener?.('change',syncDesktopLocationControls);
+}
+$('locatePlannerIp').addEventListener('click',()=>useNetworkLocation('locatePlannerIp',null,station=>{
+  $('originInput').value=station.name;
+  $('plannerStatus').textContent='Estación sugerida por IP: '+station.name+'. Ubicación aproximada; verifica el origen.';
+}));
+$('locateArrivalIp').addEventListener('click',()=>useNetworkLocation('locateArrivalIp',$('arrivalMode').value,station=>{
+  $('arrivalQuery').value=station.name;
+  renderArrivals();
+}));
+$('locateLastTrainsIp').addEventListener('click',()=>useNetworkLocation('locateLastTrainsIp','last',station=>{
+  $('lastStationInput').value=station.name;
+  handleLastTrains();
+}));
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance,accuracy)=>{
   $('originInput').value=station.name;
   $('plannerStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+'). Elige tu destino para planificar el viaje.';

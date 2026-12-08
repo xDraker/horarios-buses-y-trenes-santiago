@@ -59,6 +59,16 @@ const assert = require('node:assert/strict');
       undefined, { timeout: 20000 }
     );
 
+    const directionSelect=page.locator('#arrivalDirection');
+    assert.ok(await directionSelect.locator('option').count()>1);
+    const selectedDirection=await directionSelect.locator('option').nth(1).getAttribute('value');
+    await directionSelect.selectOption(selectedDirection);
+    assert.equal(await directionSelect.inputValue(),selectedDirection);
+    const expectedDirection=JSON.parse(selectedDirection)[1];
+    for(const cell of await page.locator('#arrivalResults tbody tr td:nth-child(2)').allTextContents())assert.equal(cell,expectedDirection);
+    await page.locator('#refreshArrivals').click();
+    assert.equal(await directionSelect.inputValue(),selectedDirection);
+    await directionSelect.selectOption('');
     // En móvil, Próximas Llegadas debe caber sin desplazamiento horizontal.
     await page.setViewportSize({ width: 390, height: 844 });
     const arrivalsTable = page.locator('#arrivalResults .arrivals-table');

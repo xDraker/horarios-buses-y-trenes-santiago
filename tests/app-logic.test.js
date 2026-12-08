@@ -184,6 +184,10 @@ if(fs.existsSync(efePath)){
 }
 console.log('Arrivals all interchanges: OK');
 
+const expressApi=new Function('gtfs',extract('function activeServices','function dateLabel')+';return {expressAvailable};')(published);
+const syntheticExpress={feedStart:'2026-12-01',feedEnd:'2026-12-31',calendar:[{service_id:'LJ',start_date:'20261201',end_date:'20261231',monday:'1',tuesday:'1',wednesday:'1',thursday:'1',friday:'1',saturday:'0',sunday:'0'}],exceptions:[{service_id:'F',date:'20261208',exception_type:'1'},{service_id:'D',date:'20261225',exception_type:'1'}],trips:[['L2','LJ','',0,[],0,0,1]]};
+const syntheticApi=new Function('gtfs',extract('function activeServices','function dateLabel')+';return {expressAvailable};')(syntheticExpress);
+for(const [day,visible] of [['2026-12-07',true],['2026-12-08',false],['2026-12-09',true],['2026-12-12',false],['2026-12-13',false],['2026-12-25',false],['2027-01-01',false],['',false]])assert.equal(syntheticApi.expressAvailable(day),visible,day);
 // Salidas del día: el mismo conjunto de intercambios y filtros de línea/sentido.
 const dailyCode=allCode+'\n'+extract('function dailyOptions','async function renderTrainArrivals');
 function dailyFixture(station,date){
@@ -210,8 +214,17 @@ for(const station of interchanges){
  $('dailyLine').value='';$('dailyDirection').value='';$('dailyExpress').checked=false;api.renderDaily();
  assert.equal(($('dailyResults').innerHTML.match(/<tr>/g)||[]).length-1,expected.length);
   $('dailyMode').value='metro';api.dailyOptions();
-  assert.equal($('dailyExpressFilter').hidden,false);
+  assert.equal($('dailyExpressFilter').hidden,!expressApi.expressAvailable(date));
   $('dailyMode').value='all';api.dailyOptions();
   assert.equal($('dailyExpressFilter').hidden,true);
 }
-console.log('Daily all interchanges: OK');
+// Date changes update visibility even before a station is entered.
+const dateFixture=dailyFixture(interchanges[0],published.feedStart);
+dateFixture.$('dailyMode').value='metro';
+dateFixture.$('dailyStation').value='';
+for(let day=published.feedStart,i=0;day<=published.feedEnd&&i<60;day=api.shiftDate(day,1),i++){
+  dateFixture.$('dailyDate').value=day;
+  dateFixture.api.renderDaily();
+  assert.equal(dateFixture.$('dailyExpressFilter').hidden,!expressApi.expressAvailable(day),day);
+}
+console.log('Daily all interchanges and DLN express filter: OK');

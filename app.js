@@ -95,12 +95,30 @@ function activeServices(dateValue){
   if(typeof efeFeed!=='undefined'&&efeFeed?.date===dateValue)active.add('EFE-DATED');
   return active;
 }
+// La ruta expresa solo opera en días laborales normales (DLN).
+// F identifica el calendario festivo del GTFS; LJ/V pueden quedar activos por excepción incompleta.
+function expressAvailable(dateValue){
+  if(!dateValue||!gtfs||dateValue<gtfs.feedStart||dateValue>gtfs.feedEnd)return false;
+  const day=new Date(dateValue+'T12:00:00').getDay();
+  if(!(day>=1&&day<=5))return false;
+  const active=activeServices(dateValue);
+  if(active.has('F')||active.has('D')||active.has('S'))return false;
+  return gtfs.trips.some(t=>t[0].startsWith('L')&&t[7]===1&&active.has(t[1]));
+}
+function updateDailyExpressVisibility(){
+  const available=$('dailyMode').value==='metro'&&expressAvailable($('dailyDate').value);
+  $('dailyExpressFilter').hidden=!available;
+  return available;
+}
+function updateLastExpressVisibility(){
+  $('lastExpressFilter').hidden=!expressAvailable($('lastDate').value);
+}
 function dateLabel(dateValue){
   const d=new Date(dateValue+'T12:00:00');
   return new Intl.DateTimeFormat('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);
 }
 function buildIndex(dateValue,filterExpress=false){
-  const includeExpress=$('showExpress')?.checked!==false;
+  const includeExpress=(!filterExpress||expressAvailable(dateValue))&&$('showExpress')?.checked!==false;
   const cacheKey=dateValue+'|filterExpress:'+filterExpress+'|express:'+includeExpress;
   if(timetableCache.has(cacheKey))return timetableCache.get(cacheKey);
   const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
@@ -394,6 +412,7 @@ function runPlanner(){
   renderJourneys(latest?findLatestJourneys(origin,destination,date,transfer):findJourneysByLine(origin,destination,date,time,transfer),origin,destination,date);
 }
 function renderLastTrains(){
+  updateLastExpressVisibility();
   if(!gtfs)return;
   const station=resolveStation($('lastStationInput').value.trim()),date=$('lastDate').value,box=$('lastTrainResults'),mode=$('trainDepartureMode').value,first=mode==='first';
   const label=first?'Primeras':'Últimas';
@@ -765,7 +784,7 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
 
 function dailyOptions(){
   const mode=$('dailyMode').value,list=$('dailyOptions');
-  $('dailyExpressFilter').hidden=mode!=='metro';
+  updateDailyExpressVisibility();
   $('dailyStation').placeholder=mode==='all'?'Ej.: Estación Central, Lo Valledor o San Bernardo':mode==='rancagua'?'Ej.: Rancagua o Estación Central':mode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
   list.replaceChildren();
   if(!gtfs)return;
@@ -780,6 +799,7 @@ function dailyDepartures(key,mode,date){
 function dailyStationLines(station,mode){return [...new Set(station.routes.filter(r=>arrivalRouteMatches(r,mode)))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));}
 function dailyDirectionKey(row){return JSON.stringify([row.trip[0],row.direction]);}
 function renderDaily(){
+  const express=updateDailyExpressVisibility();
   if(!gtfs)return;
   const box=$('dailyResults'),mode=$('dailyMode').value,station=panelStation($('dailyStation').value.trim(),mode),date=$('dailyDate').value,filter=$('dailyDirection'),previous=filter.value,line=$('dailyLine'),previousLine=line.value;
   line.replaceChildren(new Option('Todas las líneas',''));
@@ -794,7 +814,7 @@ function renderDaily(){
   $('dailyLineField').hidden=lines.length<2;
   lines.forEach(id=>line.add(new Option(panelMeta(id).name,id)));
   if(lines.length>1&&lines.includes(previousLine))line.value=previousLine;
-  const rows=allRows.filter(r=>(!line.value||r.trip[0]===line.value)&&(mode!=='metro'||$('dailyExpress').checked||!r.trip[0].startsWith('L')||r.trip[7]!==1));
+  const rows=allRows.filter(r=>(!line.value||r.trip[0]===line.value)&&(mode!=='metro'||(express&&$('dailyExpress').checked)||!r.trip[0].startsWith('L')||r.trip[7]!==1));
   const directions=new Map();
   rows.forEach(r=>directions.set(dailyDirectionKey(r),panelMeta(r.trip[0]).name+' · '+r.direction));
   [...directions].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([key,label])=>filter.add(new Option(label,key)));
@@ -910,6 +930,7 @@ fetch('gtfs-data.json')
     $('busDate').value = $('plannerDate').value;
     arrivalOptions();
     dailyOptions();
+    updateLastExpressVisibility();
     $('dailySearch').disabled=false;
     resumeAutoRefreshQuery();
   })
@@ -997,7 +1018,7 @@ $('showLastTrains').addEventListener('click',handleLastTrains);
 $('showExpress').addEventListener('change',()=>{timetableCache.clear();if($('lastStationInput').value.trim())handleLastTrains();});
 $('trainDepartureMode').addEventListener('change',handleLastTrains);
 $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')handleLastTrains();});
-$('lastDate').addEventListener('change',()=>{if($('lastStationInput').value.trim())handleLastTrains();});
+$('lastDate').addEventListener('change',()=>{updateLastExpressVisibility();if($('lastStationInput').value.trim())handleLastTrains();});
 $('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';const stop=$('busStopFilterInput');if(stop)stop.value='';renderBus();});$('busStopFilterInput').addEventListener('input',renderBus);$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busStopFilterInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=document.getElementById('busDepartureMode').value==='first';document.getElementById('busQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' bus?';document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
 restoreAutoRefreshState();
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});

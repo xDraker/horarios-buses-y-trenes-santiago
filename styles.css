@@ -109,6 +109,8 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 
 .daily-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:12px}.daily-filters .field{flex:1;min-width:0}.daily-table{width:100%;table-layout:fixed}.daily-table td,.daily-table th{white-space:normal!important;overflow-wrap:anywhere}.daily-table th:nth-child(1){width:28%}.daily-table th:nth-child(2){width:42%}.daily-table th:nth-child(3){width:30%}@media(max-width:600px){.daily-filters{display:grid;grid-template-columns:minmax(0,1fr)}.daily-table td,.daily-table th{padding:7px 4px;font-size:10px}.daily-table .last-time{font-size:12px}.daily-table .line-dot{width:8px;height:8px;margin-right:3px}}
 
+.express-filter[hidden]{display:none!important}
+
 #arrivalsPanel .arrivals-form{grid-template-columns:minmax(160px,.9fr) minmax(200px,1.2fr) minmax(160px,1fr) auto}
 @media(max-width:1000px){#arrivalsPanel .arrivals-form{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){#arrivalsPanel .arrivals-form{grid-template-columns:1fr}}

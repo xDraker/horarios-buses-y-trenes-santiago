@@ -120,3 +120,7 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 .panel-heading > div{min-width:0}
 .panel-heading .source-chip{white-space:normal;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;flex-shrink:1}
 @media(max-width:700px){.panel-heading{flex-direction:column;align-items:flex-start}.panel-heading > div{width:100%}.panel-heading .source-chip{align-self:flex-start}}
+
+.desktop-location{margin-top:6px}.desktop-location[hidden]{display:none!important}.desktop-location .geo-button{min-height:34px;white-space:normal;width:100%}
+@media(any-pointer:coarse) and (not (any-pointer:fine)){.desktop-location{display:none!important}}
+@media(display-mode:standalone){.desktop-location{display:none!important}}

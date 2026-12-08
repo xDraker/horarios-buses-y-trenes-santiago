@@ -12,6 +12,7 @@
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/validate.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/validate.yml?branch=main&amp;style=flat-square&amp;label=CI"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/build-gtfs.yml"><img alt="Actualización GTFS" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/build-gtfs.yml?branch=main&amp;style=flat-square&amp;label=Actualizaci%C3%B3n%20GTFS"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/efe-daily.yml"><img alt="EFE Daily" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/efe-daily.yml?branch=main&amp;style=flat-square&amp;label=EFE%20Daily"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/main/efe-trips.json"><img alt="Fecha de horarios EFE" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FxDraker%2Fhorarios-buses-y-trenes-santiago%2Fmain%2Fefe-trips.json&amp;query=%24.date&amp;label=EFE%20fecha&amp;style=flat-square&amp;color=blue"></a>
 </p>
 
 <p align="center">
@@ -57,3 +58,5 @@ La consulta de buses considera los calendarios y excepciones del GTFS. La búsqu
 - **Pruebas GTFS:** `python -m unittest discover -s tools -p "test_*.py"`.
 - **Versiones de caché:** `python tools/bump_version.py` actualiza las referencias `?v=` y la caché del service worker en un solo paso.
 - **Actualización GTFS:** el actualizador prioriza feeds cuya fecha de inicio ya llegó, usa la fecha de Santiago y conserva los últimos datos válidos si DTPM no publica un feed vigente. La web advierte cuando esos datos han vencido.
+
+- **Actualización EFE:** intentos a las 03:30, 04:00, 05:00 y 06:00 (Santiago), sujetos a disponibilidad de GitHub Actions. Las ejecuciones automáticas omiten fechas ya publicadas; la ejecución manual fuerza una extracción. La insignia de fecha muestra el día del itinerario publicado, no el estado operativo en vivo.

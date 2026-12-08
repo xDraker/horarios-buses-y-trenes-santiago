@@ -1,8 +1,12 @@
 name: Update EFE daily
 on:
   schedule:
+    - cron: '30 6 * * *'
     - cron: '0 7 * * *'
+    - cron: '30 7 * * *'
     - cron: '0 8 * * *'
+    - cron: '0 9 * * *'
+    - cron: '0 10 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,6 +19,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - name: Check Santiago schedule
         id: clock
         env:
@@ -24,9 +31,17 @@ jobs:
           day=$(TZ=America/Santiago date +%F)
           offset=$(TZ=America/Santiago date +%z)
           echo "day=$day" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT" = workflow_dispatch ] || { [ "$offset" = -0300 ] && [ "$CRON" = '0 7 * * *' ]; } || { [ "$offset" = -0400 ] && [ "$CRON" = '0 8 * * *' ]; }; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" != workflow_dispatch ]; then
+            case "$offset:$CRON" in
+              '-0300:30 6 * * *'|'-0300:0 7 * * *'|'-0300:0 8 * * *'|'-0300:0 9 * * *'|'-0400:30 7 * * *'|'-0400:0 8 * * *'|'-0400:0 9 * * *'|'-0400:0 10 * * *') ;;
+              *) echo "Skipped: schedule for other UTC offset" >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+            esac
+            if python3 -c 'import json,sys; d=json.load(open("efe-trips.json")); sys.exit(not (d.get("date")==sys.argv[1] and d.get("trips") and d.get("tripCount")==len(d["trips"])))' "$day"; then
+              echo "EFE already published for $day" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
           fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         if: steps.clock.outputs.run == 'true'
         with:
@@ -38,7 +53,13 @@ jobs:
         run: |
           pip install requests==2.32.5 beautifulsoup4==4.13.5
           python -m unittest discover -s tools -p 'test_*efe*.py'
-          python tools/update_efe.py --service both --all-stations --date "$DAY" --output "$RUNNER_TEMP/efe-data.json"
+          for attempt in 1 2 3; do
+            if python tools/update_efe.py --service both --all-stations --date "$DAY" --output "$RUNNER_TEMP/efe-data.json"; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep $((attempt * 30))
+          done
           python tools/reconstruct_efe.py --input "$RUNNER_TEMP/efe-data.json" --output "$RUNNER_TEMP/efe-trips.json"
           python tools/check_efe_reference.py "$RUNNER_TEMP/efe-trips.json"
       - uses: actions/upload-artifact@v4
@@ -55,8 +76,13 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git pull --ff-only origin main
+          if [ "$(TZ=America/Santiago date +%F)" != "${{ steps.clock.outputs.day }}" ]; then
+            echo "::error::Date changed during extraction; refusing to publish stale data"
+            exit 1
+          fi
           cp "$RUNNER_TEMP/efe-trips.json" efe-trips.json
           git add efe-trips.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Update validated EFE timetables"
           git push origin HEAD:main
+          echo 'EFE published for ${{ steps.clock.outputs.day }}' >> "$GITHUB_STEP_SUMMARY"

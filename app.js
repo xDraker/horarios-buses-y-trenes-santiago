@@ -179,35 +179,69 @@ function nearestStation(latitude,longitude,mode=null){
   ).map(station=>({station,distance:distanceMeters(latitude,longitude,station.lat,station.lon)}))
     .sort((a,b)=>a.distance-b.distance)[0]||null;
 }
-function useCurrentLocation(buttonId,mode,onStation){
-  const button=$(buttonId);
-  const statusId=buttonId==='locateArrival'?'arrivalStatus':mode==='last'?'lastStatus':'plannerStatus';
+// Primero usar la ubicación normal del navegador (Wi-Fi/red), compatible con PC sin GPS.
+function requestBrowserPosition(geolocation){
+  return new Promise((resolve,reject)=>{
+    const ask=(options,success,failure)=>{
+      try{geolocation.getCurrentPosition(success,failure,options);}
+      catch(error){failure(error);}
+    };
+    ask({enableHighAccuracy:false,timeout:15000,maximumAge:60000},resolve,error=>{
+      // Una denegación explícita no se puede eludir ni debe volver a solicitarse.
+      if(error?.code===1){reject(error);return;}
+      ask({enableHighAccuracy:true,timeout:25000,maximumAge:0},resolve,reject);
+    });
+  });
+}
+async function useCurrentLocation(buttonId,mode,onStation){
+  const button=$(buttonId),status=$(buttonId==='locateArrival'?'arrivalStatus':mode==='last'?'lastStatus':'plannerStatus');
+  if(button.disabled)return;
+  if(!window.isSecureContext){
+    status.textContent='La ubicación requiere una conexión HTTPS segura. Abre la web mediante HTTPS.';
+    return;
+  }
   if(!navigator.geolocation){
-    $(statusId).textContent='Este navegador no permite acceder a la geolocalización.';
+    status.textContent='Este navegador no permite acceder a la ubicación. Puedes elegir una estación manualmente.';
     return;
   }
   if(!gtfs||!gtfs.stations.some(station=>Number.isFinite(station.lat)&&Number.isFinite(station.lon))){
-    $(statusId).textContent='Las coordenadas de estaciones todavía se están preparando. Inténtalo nuevamente cuando se actualicen los datos.';
+    status.textContent='Los datos de estaciones aún no están disponibles. Vuelve a intentarlo cuando se carguen los horarios.';
     return;
   }
   const original=button.textContent;
   button.disabled=true;button.textContent='Buscando…';
-  navigator.geolocation.getCurrentPosition(position=>{
-    try{
-      const found=nearestStation(position.coords.latitude,position.coords.longitude,mode);
-      if(!found){
-        $(statusId).textContent='No se encontró una estación cercana para el medio seleccionado.';
-        return;
-      }
-      onStation(found.station,found.distance);
-    }finally{
-      button.disabled=false;button.textContent=original;
+  status.textContent='Solicitando ubicación al navegador. Si aparece un aviso, permite el acceso.';
+  try{
+    const position=await requestBrowserPosition(navigator.geolocation);
+    // Si se cambió el medio mientras esperaba, no aplicar una consulta obsoleta.
+    if(buttonId==='locateArrival'&&$('arrivalMode').value!==mode)return;
+    const {latitude,longitude,accuracy}=position.coords;
+    if(!Number.isFinite(latitude)||!Number.isFinite(longitude))throw new Error('Coordenadas no válidas');
+    const found=nearestStation(latitude,longitude,mode);
+    if(!found){
+      status.textContent='No se encontró una estación para el medio seleccionado.';
+      return;
     }
-  },error=>{
-    const messages={1:'Permite el acceso a tu ubicación para encontrar la estación más cercana.',2:'No fue posible determinar tu ubicación. Comprueba el GPS o la conexión.',3:'La búsqueda de ubicación tardó demasiado. Inténtalo nuevamente.'};
-    $(statusId).textContent=messages[error.code]||'No se pudo acceder a tu ubicación.';
+    // No presentar como exacta una estación inferida a partir de una posición muy imprecisa.
+    if(!Number.isFinite(accuracy)||accuracy>3000){
+      status.textContent='El navegador entregó una ubicación demasiado imprecisa. Activa la ubicación del sistema o conecta Wi-Fi y vuelve a intentarlo; también puedes elegir una estación manualmente.';
+      return;
+    }
+    if(found.distance>100000){
+      status.textContent='Tu ubicación parece estar fuera de la zona ferroviaria cubierta. Selecciona una estación manualmente.';
+      return;
+    }
+    onStation(found.station,found.distance,accuracy);
+  }catch(error){
+    const messages={
+      1:'Ubicación bloqueada. Permite el acceso en los permisos de este sitio (junto a la barra de direcciones) y activa la ubicación en Windows o macOS.',
+      2:'El navegador no pudo determinar tu ubicación. En PC, activa los servicios de ubicación del sistema y Wi-Fi, aunque uses cable de red. También puedes elegir la estación manualmente.',
+      3:'La búsqueda de ubicación tardó demasiado. Comprueba los permisos del navegador, la ubicación del sistema y la conexión Wi-Fi; vuelve a intentarlo.'
+    };
+    status.textContent=messages[error?.code]||'No se pudo acceder a tu ubicación. Comprueba los permisos o elige una estación manualmente.';
+  }finally{
     button.disabled=false;button.textContent=original;
-  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  }
 }
 
 function stationName(key){
@@ -1030,18 +1064,18 @@ $('dailyExpress').addEventListener('change',renderDaily);
 $('arrivalMode').addEventListener('change',()=>{arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
-$('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance)=>{
+$('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance,accuracy)=>{
   $('originInput').value=station.name;
-  $('plannerStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m). Elige tu destino para planificar el viaje.';
+  $('plannerStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+Math.round(accuracy)+' m). Elige tu destino para planificar el viaje.';
 }));
-$('locateArrival').addEventListener('click',()=>useCurrentLocation('locateArrival',$('arrivalMode').value,(station,distance)=>{
+$('locateArrival').addEventListener('click',()=>useCurrentLocation('locateArrival',$('arrivalMode').value,(station,distance,accuracy)=>{
   $('arrivalQuery').value=station.name;
-  $('arrivalStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m).';
+  $('arrivalStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+Math.round(accuracy)+' m).';
   renderArrivals();
 }));
-$('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLastTrains','last',(station,distance)=>{
+$('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLastTrains','last',(station,distance,accuracy)=>{
   $('lastStationInput').value=station.name;
-  $('lastStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m). Consultando horarios…';
+  $('lastStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+Math.round(accuracy)+' m). Consultando horarios…';
   handleLastTrains();
 }));
 

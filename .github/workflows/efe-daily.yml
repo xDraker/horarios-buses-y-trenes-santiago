@@ -1,15 +1,33 @@
 name: Update EFE daily
 on:
   schedule:
+    - cron: '30 3 * * *'
+    - cron: '30 4 * * *'
+    - cron: '30 5 * * *'
     - cron: '30 6 * * *'
-    - cron: '0 7 * * *'
     - cron: '30 7 * * *'
+    - cron: '0 7 * * *'
     - cron: '0 8 * * *'
+    - cron: '30 8 * * *'
     - cron: '0 9 * * *'
+    - cron: '30 9 * * *'
     - cron: '0 10 * * *'
+    - cron: '0 11 * * *'
+    - cron: '0 12 * * *'
+    - cron: '0 13 * * *'
+    - cron: '0 14 * * *'
+    - cron: '0 15 * * *'
+    - cron: '0 16 * * *'
+    - cron: '0 18 * * *'
+    - cron: '0 19 * * *'
+    - cron: '0 21 * * *'
+    - cron: '0 22 * * *'
+    - cron: '0 0 * * *'
+    - cron: '0 1 * * *'
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: efe-daily
   cancel-in-progress: false
@@ -33,7 +51,8 @@ jobs:
           echo "day=$day" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" != workflow_dispatch ]; then
             case "$offset:$CRON" in
-              '-0300:30 6 * * *'|'-0300:0 7 * * *'|'-0300:0 8 * * *'|'-0300:0 9 * * *'|'-0400:30 7 * * *'|'-0400:0 8 * * *'|'-0400:0 9 * * *'|'-0400:0 10 * * *') ;;
+              '-0300:30 3 * * *'|'-0300:30 4 * * *'|'-0300:30 5 * * *'|'-0300:30 6 * * *'|'-0300:0 7 * * *'|'-0300:30 7 * * *'|'-0300:0 8 * * *'|'-0300:30 8 * * *'|'-0300:0 9 * * *'|'-0300:0 10 * * *'|'-0300:0 11 * * *'|'-0300:0 13 * * *'|'-0300:0 15 * * *'|'-0300:0 18 * * *'|'-0300:0 21 * * *'|'-0300:0 0 * * *'|'-0400:30 4 * * *'|'-0400:30 5 * * *'|'-0400:30 6 * * *'|'-0400:30 7 * * *'|'-0400:0 8 * * *'|'-0400:30 8 * * *'|'-0400:0 9 * * *'|'-0400:30 9 * * *'|'-0400:0 10 * * *'|'-0400:0 11 * * *'|'-0400:0 12 * * *'|'-0400:0 14 * * *'|'-0400:0 16 * * *'|'-0400:0 19 * * *'|'-0400:0 22 * * *'|'-0400:0 1 * * *' ;;
+
               *) echo "Skipped: schedule for other UTC offset" >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
             esac
             if python3 -c 'import json,sys; d=json.load(open("efe-trips.json")); sys.exit(not (d.get("date")==sys.argv[1] and d.get("trips") and d.get("tripCount")==len(d["trips"])))' "$day"; then
@@ -42,6 +61,13 @@ jobs:
             fi
           fi
           echo "run=true" >> "$GITHUB_OUTPUT"
+      - name: Check EFE availability before extraction
+        continue-on-error: true
+        if: steps.clock.outputs.day != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tools/efe_availability.sh
       - uses: actions/setup-python@v5
         if: steps.clock.outputs.run == 'true'
         with:
@@ -86,3 +112,9 @@ jobs:
           git commit -m "Update validated EFE timetables"
           git push origin HEAD:main
           echo 'EFE published for ${{ steps.clock.outputs.day }}' >> "$GITHUB_STEP_SUMMARY"
+      - name: Reconcile EFE availability after execution
+        if: always() && steps.clock.outputs.day != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tools/efe_availability.sh

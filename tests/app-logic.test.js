@@ -215,3 +215,20 @@ for(const station of interchanges){
   assert.equal($('dailyExpressFilter').hidden,true);
 }
 console.log('Daily all interchanges: OK');
+
+ // Próximas llegadas: los sentidos se derivan del día completo; filtrar antes del límite.
+const directionsApi=new Function('panelMeta',extract('function arrivalDirectionKey','let arrivalDirectionContext')+';return {arrivalDirectionKey,arrivalDirections,filterArrivalRows};')(id=>({name:id}));
+const fixtureRows=Array.from({length:15},(_,i)=>({trip:['L1'],departure:100+i,direction:'Los Dominicos'})).concat([{trip:['MTN'],departure:200,direction:'Nos'},{trip:['MTR'],departure:210,direction:'Nos'}]);
+assert.equal(directionsApi.arrivalDirections(fixtureRows).length,3);
+assert.equal(directionsApi.filterArrivalRows(fixtureRows,0,'').length,10);
+const nosKey=directionsApi.arrivalDirectionKey(fixtureRows[15]);
+assert.deepEqual(directionsApi.filterArrivalRows(fixtureRows,0,nosKey),[fixtureRows[15]]);
+assert.deepEqual(directionsApi.filterArrivalRows(fixtureRows,201,nosKey),[]);
+assert.equal(directionsApi.arrivalDirections(fixtureRows).some(([key])=>key===nosKey),true);
+for(const station of interchanges){
+  const rows=allApi.panelRows(station,'all',published.feedStart,0,Infinity);
+  for(const [key] of directionsApi.arrivalDirections(rows)){
+    assert.deepEqual(directionsApi.filterArrivalRows(rows,0,key),rows.filter(r=>directionsApi.arrivalDirectionKey(r)===key).slice(0,10));
+  }
+}
+console.log('Arrival direction filters: OK');

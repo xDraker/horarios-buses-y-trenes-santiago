@@ -26,11 +26,15 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('#arrivalsPanel').isVisible(), true,
       'Próximas Llegadas debe ser la pestaña inicial');
     assert.equal(await page.locator('.mode-button[data-mode="arrivals"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('[id$="Ip"]').count(),0,'No deben existir controles de ubicación por IP');
+    for(const id of ['locateArrival','locatePlanner','locateLastTrains'])assert.equal(await page.locator('#'+id).count(),1);
     assert.equal(await page.locator('#plannerPanel').isVisible(), false,
       'El Planificador no debe ser la pestaña inicial');
 
     const modes = [
       ['arrivals', 'arrivalsPanel'],
+      ['daily', 'dailyPanel'],
+      ['po', 'poPanel'],
       ['planner', 'plannerPanel'],
       ['last', 'lastPanel'],
       ['bus', 'busPanel'],
@@ -48,6 +52,14 @@ const assert = require('node:assert/strict');
         }
       }
     }
+
+    // PO: listado de recorridos disponible mediante el Excel procesado.
+    await page.locator('.mode-button[data-mode="po"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#poOptions option').length > 0,{},{timeout:30000});
+    const poCode=await page.locator('#poOptions option').first().getAttribute('value');
+    await page.locator('#poRoute').fill(poCode);
+    await page.locator('#poSearch').click();
+    await page.waitForFunction(() => document.querySelector('#poResults .results-heading')!==null,{},{timeout:15000});
 
     // Próximas Llegadas: consulta real contra el GTFS integrado.
     await page.locator('.mode-button[data-mode="arrivals"]').click();
@@ -88,7 +100,9 @@ const assert = require('node:assert/strict');
     await page.setViewportSize({ width: 1280, height: 900 });
 
     await page.locator('.mode-button[data-mode="planner"]').click();
-    assert.equal(await page.locator('.mode-button[data-mode="planner"]').textContent(),'Planificador Metro y Trenes');
+    const plannerLabel = await page.locator('.mode-button[data-mode="planner"]').evaluate(button =>
+      [...button.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim());
+    assert.equal(plannerLabel,'Planificador Metro y Trenes');
     assert.ok(await page.evaluate(()=>{
       const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
       const now=Date.now(),value=document.getElementById('plannerTime').value;

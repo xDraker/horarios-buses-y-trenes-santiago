@@ -271,6 +271,9 @@ function transportBadge(label,color='#c8102e'){
   const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
   return '<span class="transport-badge" style="--transport-bg:'+safe+';--transport-fg:'+(luminance>.179?'#111':'#fff')+'">'+esc(label)+'</span>';
 }
+function expressDirection(direction,express){
+  return express?String(direction||'').replace(/\s*\(\s*ruta\s+(?:roja|verde)\s*\)/gi,'').trim():direction;
+}
 function expressBadge(direction,express){
   if(!express)return '';
   const value=String(direction||'');
@@ -371,7 +374,7 @@ function renderJourneys(result,origin,destination,dateValue,selectedTime=null){
     const displayTransfers=displayLegs.slice(1).filter((leg,j)=>isTransfer(displayLegs[j],leg)).length;
     html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado '+[...new Set(displayLegs.map(l=>l.source))].join(' / '))+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
     displayLegs.forEach((leg,j)=>{
-      html+='<div class="route-leg">'+transportBadge(leg.routeName,leg.color)+'<div class="leg-copy"><strong>Dirección '+esc(leg.direction)+expressBadge(leg.direction,leg.express)+' · '+esc(leg.source)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
+      html+='<div class="route-leg">'+transportBadge(leg.routeName,leg.color)+'<div class="leg-copy"><strong>Dirección '+esc(expressDirection(leg.direction,leg.express))+expressBadge(leg.direction,leg.express)+' · '+esc(leg.source)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
       if(j<displayLegs.length-1&&isTransfer(leg,displayLegs[j+1])){
         const next=displayLegs[j+1],wait=next.departure-leg.arrival;
         html+='<div class="connection"><span>↳ Transbordo en <strong>'+esc(leg.to)+'</strong></span><span>Espera disponible: <strong>'+Math.floor(wait/60)+' min '+String(wait%60).padStart(2,'0')+' s</strong> · mínimo configurado: '+result.transferMinutes+' min</span></div>';
@@ -478,10 +481,10 @@ function runPlanner(){
   renderJourneys(latest?findLatestJourneys(origin,destination,date,transfer):findJourneysByLine(origin,destination,date,time,transfer),origin,destination,date,time);
 }
 function metroLastTrainNotice(){
-  return '<aside class="other-routes" style="border:1px solid currentColor;border-radius:10px;padding:12px;margin:12px 0"><strong>Información sobre el último tren de Metro</strong><p>Al ingresar a la red de Metro a las 23:00 h. alcanzas a tomar el último tren que pasa por la estación en que estás entrando.</p><small>Fuente: <a href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metro</a></small><p>Ten presente que al ingresar a Metro al acercarse el horario de término del servicio, podrías no alcanzar todas las combinaciones debido a que han finalizado sus horarios de funcionamiento.</p><small>Fuente: <a href="https://www.metro.cl/el-viaje/horarios-y-tarifas" target="_blank" rel="noopener noreferrer">Metro de Santiago – Horarios y tarifas</a></small></aside>';
+  return '<aside class="other-routes" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:14px;margin:12px 0"><strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Metro</strong><p>Al ingresar a la red de Metro a las 23:00 h. alcanzas a tomar el último tren que pasa por la estación en que estás entrando.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metro</a></small><p>Ten presente que al ingresar a Metro al acercarse el horario de término del servicio, podrías no alcanzar todas las combinaciones debido a que han finalizado sus horarios de funcionamiento.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.metro.cl/el-viaje/horarios-y-tarifas" target="_blank" rel="noopener noreferrer">Metro de Santiago – Horarios y tarifas</a></small></aside>';
 }
 function nosLastTrainNotice(){
-  return '<aside class="other-routes" style="border:1px solid currentColor;border-radius:10px;padding:12px;margin:12px 0"><strong>Información sobre el último tren de Tren Nos</strong><p>Último tren desde la estación Alameda: 23:00 / Último tren desde la estación Nos: 23:00.</p><small>Fuente: <a href="https://www.red.cl/mapas-y-horarios/metrotren/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metrotren</a></small></aside>';
+  return '<aside class="other-routes" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:14px;margin:12px 0"><strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Tren Nos</strong><p>Último tren desde la estación Alameda: 23:00 / Último tren desde la estación Nos: 23:00.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metrotren/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metrotren</a></small></aside>';
 }
 function renderLastTrains(){
   updateLastExpressVisibility();
@@ -498,7 +501,7 @@ function renderLastTrains(){
   let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+(!first&&rows.some(row=>/^L[1-6]A?$/.test(row.routeId))?metroLastTrainNotice():'')+(!first&&rows.some(row=>row.routeId==='MTN')?nosLastTrainNotice():'')+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId),source=gtfs.trips[row.tripIndex][1]==='EFE-DATED'?'EFE':row.routeId==='MTR'?'GTFS (respaldo)':'GTFS';
-    html+='<tr><td>'+transportBadge(meta.name,meta.color)+'<small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(row.direction)+(row.express?expressBadge(row.direction,true):' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
+    html+='<tr><td>'+transportBadge(meta.name,meta.color)+'<small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(expressDirection(row.direction,row.express))+(row.express?expressBadge(row.direction,true):' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
   });
   html+='</tbody></table></div>'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?'<p class="other-routes">EFE no disponible para esta fecha. GTFS de respaldo no incluye San Fernando.</p>':'')+'<p class="other-routes">Se muestra la '+(first?'primera':'última')+' salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la '+(first?'primera':'última')+' ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
   box.innerHTML=html;
@@ -908,8 +911,7 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
 
 function addStationOption(list,name){
   const option=document.createElement('option');option.value=name;list.appendChild(option);
-  const plain=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  if(plain!==name){const alias=document.createElement('option');alias.value=plain;alias.label=name;list.appendChild(alias);}
+
 }
 function dailyOptions(){
   const mode=$('dailyMode').value,list=$('dailyOptions');
@@ -951,7 +953,7 @@ function renderDaily(){
   const visible=rows.filter(r=>!filter.value||dailyDirectionKey(r)===filter.value);
   const body=visible.map(r=>{
     const meta=panelMeta(r.trip[0]);
-    return '<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(r.direction)+expressBadge(r.direction,r.trip[7]===1)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
+    return '<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(r.direction,r.trip[7]===1))+expressBadge(r.direction,r.trip[7]===1)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
   }).join('');
   box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div><p class="other-routes">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">No hay salidas programadas para esta consulta.</div>');
 }
@@ -1000,7 +1002,7 @@ async function renderTrainArrivals(restoredDirection){
   let body='';
   rows.forEach(({trip,departure,direction})=>{
     const meta=panelMeta(trip[0]),mins=Math.max(0,Math.ceil((departure-seconds)/60));
-    body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(direction||'Dirección no informada')+expressBadge(direction,trip[7]===1)+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
+    body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(direction||'Dirección no informada',trip[7]===1))+expressBadge(direction,trip[7]===1)+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
     (seconds>=22*3600&&(mode==='metro'||mode==='all')&&station.routes.some(route=>/^L[1-6]A?$/.test(route))?metroLastTrainNotice():'')+

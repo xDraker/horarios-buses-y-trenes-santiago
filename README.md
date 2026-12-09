@@ -75,3 +75,9 @@ Desarrollado por **xDraker** con asistencia de inteligencia artificial. Etiqueta
 El código propio de la aplicación, el backend y los scripts de actualización se distribuyen bajo la [licencia MIT](LICENSE), © 2026 xDraker.
 
 La licencia MIT no concede derechos sobre datos, marcas, logotipos, imágenes, bibliotecas ni otros recursos de terceros. Los datos GTFS de DTPM, los horarios de EFE y las predicciones de RED, incluidos sus derivados, están sujetos a las condiciones y derechos de sus respectivos proveedores. Las dependencias conservan sus licencias originales. La etiqueta AI Label se distribuye bajo CC0. No se presume autorización de redistribución de recursos externos por su inclusión en este repositorio.
+
+## Aviso legal
+
+Proyecto independiente de carácter informativo, no afiliado a los operadores de transporte. Los horarios y predicciones pueden diferir de la operación real. Consulta los canales oficiales antes de viajar.
+
+[Leer aviso legal y exención de responsabilidad](DISCLAIMER.md) · [Versión web](https://horariosbustrenmetrostgo.runs-on.dev/aviso-legal.html).

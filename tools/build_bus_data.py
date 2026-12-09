@@ -117,6 +117,16 @@ def main(source, destination):
         | {t["service_id"] for t in bus_trips.values()}
     )
     service_index = {value: i for i, value in enumerate(services)}
+    po_destinations = {}
+    for trip in bus_trips.values():
+        raw = trip.get("direction_id", "")
+        headsign = trip.get("trip_headsign", "").strip()
+        if raw not in ("0", "1") or not headsign:
+            continue
+        code = norm_code(route_by_id[trip["route_id"]]["route_short_name"])
+        po_destinations.setdefault(code, {}).setdefault(raw, set()).add(headsign)
+    po_destinations = {code: {sense: sorted(names) for sense, names in senses.items()}
+                       for code, senses in po_destinations.items()}
     direction_ids = {}
     for trip in bus_trips.values():
         raw = trip.get("direction_id", "")
@@ -260,6 +270,7 @@ def main(source, destination):
     info = feed_info[0] if feed_info else {}
     result = {
         "r": [[r["route_short_name"], r["route_long_name"], r["route_color"], r["route_text_color"]] for r in bus_routes],
+        "poDestinations": po_destinations,
         "d": directions, "v": services, "c": calendar_map, "e": dict(exception_map),
         "s": stop_rows,
         "a": [arrivals_by_stop.get(i, []) for i in range(len(stops))],

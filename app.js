@@ -1196,7 +1196,21 @@ if(cleanUrl.searchParams.has('refresh')){
 }
 
 var poRoutes=null, poLoading=null;
+var poDestinations=null,poDestinationsLoading=null;
+function ensurePoDestinations(){
+  if(poDestinations||poDestinationsLoading)return;
+  poDestinationsLoading=(busData?Promise.resolve(busData):loadBusData()).then(data=>{
+    poDestinations=data.poDestinations||{};
+    renderPo();
+  }).catch(()=>{}).finally(()=>{poDestinationsLoading=null;});
+}
+function poDestinationHeader(route,sense,label){
+  const code=route.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+  const names=poDestinations?.[code]?.[sense];
+  return esc(label)+(Array.isArray(names)&&names.length?'<span class="po-destination">Hacia '+esc(names.join(' / '))+'</span>':'');
+}
 function ensurePoData(){
+  ensurePoDestinations();
   if(poRoutes){renderPo();return;}
   if(poLoading)return;
   $('poResults').textContent='Cargando itinerarios PO…';
@@ -1252,7 +1266,7 @@ function renderPo(){
   if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':'Selecciona un recorrido.';return;}
   $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+esc(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
     const rows=p==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+p]||[];
-    return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>Ida</th><th>Retorno</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(row[0]??'—')+'</td><td>'+esc(row[1]??'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
+    return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>'+poDestinationHeader(r.route,'0','Ida')+'</th><th>'+poDestinationHeader(r.route,'1','Retorno')+'</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(row[0]??'—')+'</td><td>'+esc(row[1]??'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
   }).join('')).join('');
 }
 $('poSearch').addEventListener('click',ensurePoData);

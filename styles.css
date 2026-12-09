@@ -128,3 +128,5 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 #poPanel #poResults .results-heading { margin-top: 20px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
 #poPanel #poResults > p { margin: 12px 0; }
 #poPanel #poResults > h3 { margin: 20px 0 16px; }
+
+#poPanel .po-destination { display:block; margin-top:6px; font-weight:normal; text-transform:none; white-space:normal; overflow-wrap:anywhere; }

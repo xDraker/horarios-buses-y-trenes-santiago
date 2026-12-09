@@ -67,6 +67,24 @@ const assert = require('node:assert/strict');
     const poDays=await page.evaluate(()=>['2026-12-08','2026-12-09','2026-12-12','2026-12-13','2027-03-26'].map(d=>poDayInfo(d).day));
     assert.deepEqual(poDays,['Domingo y Festivos','Laboral','Sábado','Domingo y Festivos','Domingo y Festivos']);
     assert.ok((await page.locator('#poResults').textContent()).includes('Fecha de consulta:'));
+    // Los destinos del GTFS deben estar presentes y visibles en la tabla PO.
+    await page.waitForFunction(() => poDestinations !== null, undefined, { timeout: 90000 });
+    const poMapping=await page.evaluate(() => ({
+      count:Object.keys(poDestinations).length,
+      route106:poDestinations['106']
+    }));
+    assert.ok(poMapping.count>0,'El GTFS debe aportar destinos de recorridos');
+    assert.ok(poMapping.route106?.['0']?.length>0,
+      'El recorrido 106 debe tener al menos un destino GTFS de ida');
+    assert.ok(poMapping.route106?.['1']?.length>0,
+      'El recorrido 106 debe tener al menos un destino GTFS de retorno');
+    await page.locator('#poRoute').fill('106');
+    await page.locator('#poSearch').click();
+    await page.waitForFunction(() => document.querySelectorAll('#poResults th .po-destination').length === 2,
+      undefined, { timeout: 15000 });
+    const displayedDestinations=await page.locator('#poResults th .po-destination').allTextContents();
+    assert.deepEqual(displayedDestinations,
+      [poMapping.route106['0'],poMapping.route106['1']].map(destinations=>'Hacia '+destinations.join(' / ')));
     // Próximas Llegadas: consulta real contra el GTFS integrado.
     await page.locator('.mode-button[data-mode="arrivals"]').click();
     await page.locator('#arrivalMode').selectOption('metro');

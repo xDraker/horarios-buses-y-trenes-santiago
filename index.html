@@ -44,7 +44,7 @@
       <span class="source-chip">Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE</span>
     </div>
     <div class="arrivals-form">
-      <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="bus">Buses RED · Próximas llegadas</option><option value="metro" selected>Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option><option value="rancagua">Tren Rancagua / San Fernando · Próximos trenes</option><option value="all">Combinaciones Metro/Tren • Próximos Trenes</option></select></div>
+      <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="bus" selected>Buses RED · Próximas llegadas</option><option value="metro">Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option><option value="rancagua">Tren Rancagua / San Fernando · Próximos trenes</option><option value="all">Combinaciones Metro/Tren • Próximos Trenes</option></select></div>
       <div class="field location-field"><label id="arrivalQueryLabel" for="arrivalQuery">Estación</label><div class="location-input-row"><input id="arrivalQuery" list="arrivalOptions" autocomplete="off" placeholder="Ej.: Los Héroes"><button id="locateArrival" class="geo-button" type="button">Usar mi ubicación</button></div><datalist id="arrivalOptions"></datalist><div id="arrivalNearby" hidden aria-label="Paraderos cercanos"></div></div>
       <div class="field" id="arrivalDirectionField"><label for="arrivalDirection">Sentido</label><select id="arrivalDirection" disabled><option value="">Todos los sentidos</option></select></div>
       <button id="searchArrivals" class="primary-button" type="button">Consultar llegadas</button>
@@ -185,7 +185,7 @@
     <div class="creator-copyright">© 2026 · Proyecto independiente</div>
   </div>
 </footer>
-<script src="app.js?v=20261209-red-layout"></script>
+<script src="app.js?v=20261209-red-search"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

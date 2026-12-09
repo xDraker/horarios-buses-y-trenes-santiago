@@ -477,6 +477,9 @@ function runPlanner(){
 function metroLastTrainNotice(){
   return '<aside class="other-routes" style="border:1px solid currentColor;border-radius:10px;padding:12px;margin:12px 0"><strong>Información sobre el último tren de Metro</strong><p>Al ingresar a la red de Metro a las 23:00 h. alcanzas a tomar el último tren que pasa por la estación en que estás entrando.</p><small>Fuente: <a href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metro</a></small></aside>';
 }
+function nosLastTrainNotice(){
+  return '<aside class="other-routes" style="border:1px solid currentColor;border-radius:10px;padding:12px;margin:12px 0"><strong>Información sobre el último tren de Tren Nos</strong><p>Último tren desde la estación Alameda: 23:00 / Último tren desde la estación Nos: 23:00.</p><small>Fuente: <a href="https://www.red.cl/mapas-y-horarios/metrotren/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metrotren</a></small></aside>';
+}
 function renderLastTrains(){
   updateLastExpressVisibility();
   if(!gtfs)return;
@@ -489,7 +492,7 @@ function renderLastTrains(){
   const index=buildIndex(date,true),map=(first?index.firstByStation:index.lastByStation).get(station.key);
   if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
-  let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+(!first&&rows.some(row=>/^L[1-6]A?$/.test(row.routeId))?metroLastTrainNotice():'')+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
+  let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+(!first&&rows.some(row=>/^L[1-6]A?$/.test(row.routeId))?metroLastTrainNotice():'')+(!first&&rows.some(row=>row.routeId==='MTN')?nosLastTrainNotice():'')+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId),source=gtfs.trips[row.tripIndex][1]==='EFE-DATED'?'EFE':row.routeId==='MTR'?'GTFS (respaldo)':'GTFS';
     html+='<tr><td>'+transportBadge(meta.name,meta.color)+'<small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(row.direction)+(row.express?expressBadge(row.direction,true):' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
@@ -998,6 +1001,7 @@ async function renderTrainArrivals(restoredDirection){
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
     (seconds>=22*3600&&(mode==='metro'||mode==='all')&&station.routes.some(route=>/^L[1-6]A?$/.test(route))?metroLastTrainNotice():'')+
+    (seconds>=22*3600&&(mode==='tren'||mode==='all')&&station.routes.includes('MTN')?nosLastTrainNotice():'')+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
     '<p class="other-routes">Horarios programados. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';

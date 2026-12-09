@@ -279,7 +279,7 @@ def main():
                 if current_bus.exists():
                     with gzip.open(current_bus, "rt", encoding="utf-8") as source:
                         bus_index = json.load(source)
-                    needs_bus_schedule = bus_index.get("m", {}).get("arrivalsIndexVersion") != 1 or "poDestinations" not in bus_index
+                    needs_bus_schedule = bus_index.get("m", {}).get("arrivalsIndexVersion") != 1 or any(key not in bus_index for key in ("poDestinations", "poPatterns", "poStopOffsets"))
             except (OSError, EOFError, json.JSONDecodeError):
                 needs_bus_schedule = True
         if old_marker.get("sha256") == sha256 and not needs_bus_schedule and not needs_express_patterns and not needs_station_coordinates:

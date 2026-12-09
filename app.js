@@ -1403,7 +1403,11 @@ function renderPo(){
   const code=$('poRoute').value.trim().toUpperCase(),selected=$('poDay').value,period=$('poPeriod').value;
   const date=dateISO(),today=poDayInfo(date),day=selected==='auto'?today.day:selected;
   const matches=poRoutes.filter(r=>busNorm(r.route)===busNorm(code));
-  const sense=$('poSense').value;
+  const available=[0,1].filter(i=>matches.some(r=>Object.values(r.groups).some(rows=>rows.some(row=>row[i]!=null&&row[i]!==''))));
+  const selector=$('poSense');
+  for(const option of selector.options){const allowed=option.value==='all'?available.length!==1:available.includes(Number(option.value));option.hidden=!allowed;option.disabled=!allowed;}
+  if(selector.selectedOptions[0]?.disabled)selector.value=available.length===1?String(available[0]):'all';
+  const sense=selector.value;
   for(const option of $('poSense').options){if(option.value==='all')continue;const names=poDestinations?.[busNorm(code)]?.[option.value];option.textContent=(option.value==='0'?'Ida':'Retorno')+(names?.length?' · '+names.join(' / '):'');}
   if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':'Selecciona un recorrido.';return;}
   $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{

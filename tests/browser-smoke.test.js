@@ -61,6 +61,9 @@ const assert = require('node:assert/strict');
     await page.locator('#poSearch').click();
     await page.waitForFunction(() => document.querySelector('#poResults .results-heading')!==null,{},{timeout:15000});
 
+    const combined=await page.evaluate(()=>combinePoDepartures([['06:00','05:30'],['23:00',null]],[['00:00','01:00'],['05:00','00:30']]));
+    assert.deepEqual(combined,[['00:00','00:30'],['05:00','01:00'],['06:00','05:30'],['23:00',null]]);
+    assert.equal(await page.locator('#poResults table').count(),await page.locator('#poResults .results-heading').count());
     // Próximas Llegadas: consulta real contra el GTFS integrado.
     await page.locator('.mode-button[data-mode="arrivals"]').click();
     await page.locator('#arrivalMode').selectOption('metro');

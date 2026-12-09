@@ -1208,13 +1208,19 @@ function ensurePoData(){
     renderPo();
   }).catch(()=>{$('poResults').textContent='Itinerarios PO aún no disponibles. Vuelve a abrir esta pestaña para reintentar.';}).finally(()=>{poLoading=null;});
 }
+function combinePoDepartures(diurnal,nocturnal){
+  const seconds=value=>value.split(':').reduce((total,part)=>total*60+Number(part),0)*(value.split(':').length===2?60:1);
+  const all=[...diurnal,...nocturnal];
+  const directions=[0,1].map(i=>all.map(row=>row[i]).filter(value=>value!=null&&value!=='').sort((a,b)=>seconds(a)-seconds(b)));
+  return Array.from({length:Math.max(...directions.map(d=>d.length))},(_,i)=>directions.map(d=>d[i]??null));
+}
 function renderPo(){
   if(!poRoutes)return;
   const code=$('poRoute').value.trim().toUpperCase(),day=$('poDay').value,period=$('poPeriod').value;
   const matches=poRoutes.filter(r=>r.route.toUpperCase()===code);
   if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':'Selecciona un recorrido.';return;}
-  $('poResults').innerHTML=matches.map(r=>'<div class="results-heading"><strong>'+esc(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ (period==='Ambos'?['Diurno','Nocturno']:[period]).map(p=>{
-    const rows=r.groups[day+'|'+p]||[];
+  $('poResults').innerHTML=matches.map(r=>'<div class="results-heading"><strong>'+esc(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
+    const rows=p==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+p]||[];
     return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>Ida</th><th>Retorno</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(row[0]??'—')+'</td><td>'+esc(row[1]??'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
   }).join('')).join('');
 }

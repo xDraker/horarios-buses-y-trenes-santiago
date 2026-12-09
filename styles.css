@@ -120,3 +120,11 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 .panel-heading > div{min-width:0}
 .panel-heading .source-chip{white-space:normal;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;flex-shrink:1}
 @media(max-width:700px){.panel-heading{flex-direction:column;align-items:flex-start}.panel-heading > div{width:100%}.panel-heading .source-chip{align-self:flex-start}}
+
+/* Separación visual exclusiva de los itinerarios PO. */
+#poPanel #poSearch { margin-top: 16px; }
+#poPanel #poResults { margin-top: 24px; }
+#poPanel #poResults .method-note { margin-bottom: 20px; }
+#poPanel #poResults .results-heading { margin-top: 20px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+#poPanel #poResults > p { margin: 12px 0; }
+#poPanel #poResults > h3 { margin: 20px 0 16px; }

@@ -19,7 +19,7 @@
   <a class="brand" href="#inicio" aria-label="Inicio">
     <img class="brand-icon" src="icon-192.png?v=20261208-po-destinations" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
   </a>
-  <div class="top-actions"><span class="source">HORARIOS PROGRAMADOS GTFS / EFE</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
+  <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · RED EN VIVO</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
 <main id="inicio">
   <div id="feedNotice" class="feed-notice" role="status" aria-live="polite" hidden></div>
@@ -40,8 +40,8 @@
   </nav>
   <section id="arrivalsPanel" class="planner-panel">
     <div class="panel-heading">
-      <div><p class="eyebrow">CONSULTA DE LLEGADAS</p><h2>¿Qué viene ahora?</h2><p class="sub">Consulta las próximas salidas programadas de Metro, Tren Nos y Tren Rancagua por estación.</p></div>
-      <span class="source-chip">Metro · Tren Nos · Rancagua / San Fernando · GTFS / EFE</span>
+      <div><p class="eyebrow">CONSULTA DE LLEGADAS</p><h2>¿Qué viene ahora?</h2><p class="sub">Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de Metro, Tren Nos y Rancagua / San Fernando por estación.</p></div>
+      <span class="source-chip">Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE</span>
     </div>
     <div class="arrivals-form">
       <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="bus">Buses RED · Próximas llegadas</option><option value="metro" selected>Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option><option value="rancagua">Tren Rancagua / San Fernando · Próximos trenes</option><option value="all">Combinaciones Metro/Tren • Próximos Trenes</option></select></div>
@@ -49,11 +49,11 @@
       <div class="field"><label for="arrivalDirection">Sentido</label><select id="arrivalDirection" disabled><option value="">Todos los sentidos</option></select></div>
       <button id="searchArrivals" class="primary-button" type="button">Consultar llegadas</button>
     </div>
-    <div class="arrivals-toolbar"><span id="arrivalSourceNote">Próximas salidas según horarios programados GTFS · actualización automática cada 60 segundos.</span><button id="refreshArrivals" class="refresh-arrivals" type="button"><span aria-hidden="true">↻ </span>Actualizar ahora</button></div>
+    <div class="arrivals-toolbar"><span id="arrivalSourceNote">Predicciones RED y horarios programados GTFS / EFE · actualización automática cada 60 segundos.</span><button id="refreshArrivals" class="refresh-arrivals" type="button"><span aria-hidden="true">↻ </span>Actualizar ahora</button></div>
     <div id="arrivalNearby" hidden aria-label="Paraderos cercanos"></div>
-    <p class="planner-hint" id="arrivalStatus" aria-live="polite">Selecciona el servicio ferroviario e ingresa una estación.</p>
+    <p class="planner-hint" id="arrivalStatus" aria-live="polite">Selecciona el medio de transporte e ingresa un código de parada o una estación.</p>
     <div id="arrivalResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Esperando consulta</strong><span>Selecciona el medio de transporte e ingresa una estación.</span></div></div>
-    <aside class="method-note"><strong>Cómo interpretar los datos</strong><p>Las próximas salidas usan GTFS para Metro y Tren Nos, y EFE para Rancagua y San Fernando cuando hay datos de la fecha consultada: no representan la ubicación ni el retraso real de los trenes.</p></aside>
+    <aside class="method-note"><strong>Cómo interpretar los datos</strong><p>Los buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.</p></aside>
   </section>
   <section id="dailyPanel" class="planner-panel" hidden>
     <div class="panel-heading"><div><p class="eyebrow">ITINERARIO COMPLETO</p><h2>Salidas Programadas del Día para Metro y Trenes</h2><p class="sub">Consulta todas las salidas de una estación, incluso las horas anteriores.</p></div><span class="source-chip">GTFS / EFE</span></div>

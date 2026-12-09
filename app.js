@@ -1214,12 +1214,43 @@ function combinePoDepartures(diurnal,nocturnal){
   const directions=[0,1].map(i=>all.map(row=>row[i]).filter(value=>value!=null&&value!=='').sort((a,b)=>seconds(a)-seconds(b)));
   return Array.from({length:Math.max(...directions.map(d=>d.length))},(_,i)=>directions.map(d=>d[i]??null));
 }
+// Calendario nacional local; los feriados extraordinarios requieren actualización.
+function poHoliday(date){
+  const year=Number(date.slice(0,4)),md=date.slice(5);
+  const fixed={'01-01':'Año Nuevo','05-01':'Día del Trabajo','05-21':'Glorias Navales','07-16':'Virgen del Carmen','08-15':'Asunción de la Virgen','09-18':'Independencia Nacional','09-19':'Glorias del Ejército','11-01':'Todos los Santos','12-08':'Inmaculada Concepción','12-25':'Navidad'};
+  if(fixed[md])return fixed[md];
+  const weekday=d=>new Date(d+'T12:00:00Z').getUTCDay();
+  const mondayHoliday=(monthDay)=>{
+    const d=year+'-'+monthDay,w=weekday(d);
+    return shiftDate(d,w===2||w===3||w===4?1-w:w===5?3:0);
+  };
+  if(date===mondayHoliday('06-29'))return 'San Pedro y San Pablo';
+  if(date===mondayHoliday('10-12'))return 'Encuentro de Dos Mundos';
+  const reformation=year+'-10-31',rw=weekday(reformation);
+  if(date===shiftDate(reformation,rw===2?-4:rw===3?2:0))return 'Día de las Iglesias Evangélicas y Protestantes';
+  if(md==='01-02'&&weekday(year+'-01-01')===0)return 'Feriado adicional de Año Nuevo';
+  if(md==='09-17'&&weekday(year+'-09-18')===2||md==='09-20'&&weekday(year+'-09-18')===3)return 'Feriado adicional de Fiestas Patrias';
+  // Pascua gregoriana: Viernes Santo y Sábado Santo.
+  const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;
+  const easter=year+'-'+String(Math.floor(n/31)).padStart(2,'0')+'-'+String(n%31+1).padStart(2,'0');
+  if(date===shiftDate(easter,-2))return 'Viernes Santo';
+  if(date===shiftDate(easter,-1))return 'Sábado Santo';
+  const solstice={2026:'06-21',2027:'06-21',2028:'06-20'};
+  if(md===solstice[year])return 'Día Nacional de los Pueblos Indígenas';
+  return '';
+}
+function poDayInfo(date){
+  const holiday=poHoliday(date),weekday=new Date(date+'T12:00:00Z').getUTCDay();
+  return {holiday,day:holiday||weekday===0?'Domingo y Festivos':weekday===6?'Sábado':'Laboral'};
+}
+function poDayLabel(day){return day==='Laboral'?'DLN':day;}
 function renderPo(){
   if(!poRoutes)return;
-  const code=$('poRoute').value.trim().toUpperCase(),day=$('poDay').value,period=$('poPeriod').value;
+  const code=$('poRoute').value.trim().toUpperCase(),selected=$('poDay').value,period=$('poPeriod').value;
+  const date=dateISO(),today=poDayInfo(date),day=selected==='auto'?today.day:selected;
   const matches=poRoutes.filter(r=>r.route.toUpperCase()===code);
   if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':'Selecciona un recorrido.';return;}
-  $('poResults').innerHTML=matches.map(r=>'<div class="results-heading"><strong>'+esc(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
+  $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+esc(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
     const rows=p==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+p]||[];
     return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>Ida</th><th>Retorno</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(row[0]??'—')+'</td><td>'+esc(row[1]??'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
   }).join('')).join('');

@@ -203,7 +203,7 @@ function dailyFixture(station,date){
 }
 for(const station of interchanges){
  const date=published.feedStart;const {$,api}=dailyFixture(station,date);
- assert.deepEqual($('dailyOptions').children.map(o=>o.value).sort(),interchanges.flatMap(s=>[...new Set([s.name,s.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'')])]).sort());
+ assert.deepEqual($('dailyOptions').children.map(o=>o.value).sort(),interchanges.map(s=>s.name).sort());
  assert.equal(nameApi.resolveStation('ESTACION CENTRAL').key,'EL');
  assert.equal(nameApi.resolveStation('estación central').key,'EL');
  assert.equal($('dailyLineField').hidden,false);

@@ -870,7 +870,7 @@ function arrivalOptions(){
   if(arrivalLastMode==='bus'){
     $('searchArrivals').disabled=false;
     $('arrivalQueryLabel').textContent='Código de parada';
-    $('arrivalQuery').placeholder='Ej.: PH123';
+    $('arrivalQuery').placeholder='Ej.: PA1';
     $('arrivalSourceNote').textContent='Predicciones en tiempo real: RED.';
     $('locateArrival').hidden=false;
     resetArrivalDirection();

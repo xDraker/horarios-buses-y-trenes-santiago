@@ -130,3 +130,7 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 #poPanel #poResults > h3 { margin: 20px 0 16px; }
 
 #poPanel .po-destination { display:block; margin-top:6px; font-weight:normal; text-transform:none; white-space:normal; overflow-wrap:anywhere; }
+
+/* Shared transport identity */
+.transport-badge{display:inline-flex;align-items:center;justify-content:center;min-width:3.5em;padding:.35em .55em;border-radius:6px;background:var(--transport-bg);color:var(--transport-fg);font-weight:700;line-height:1.2;white-space:nowrap;vertical-align:middle;box-sizing:border-box;flex-shrink:0}
+.route-leg .transport-badge{align-self:flex-start;white-space:normal;text-align:center;max-width:8em}

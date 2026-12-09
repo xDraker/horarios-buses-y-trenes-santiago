@@ -851,6 +851,8 @@ async function locateBusArrivals(){
 }
 function arrivalOptions(){
   arrivalLastMode=$('arrivalMode').value;
+  $('arrivalDirectionField').hidden=arrivalLastMode==='bus';
+  $('arrivalDirectionField').parentElement.classList.toggle('bus-arrivals-form',arrivalLastMode==='bus');
   const list=$('arrivalOptions');list.innerHTML='';
   const relevant=new Set();
   if(arrivalLastMode==='bus'){

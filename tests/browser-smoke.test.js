@@ -92,16 +92,24 @@ const assert = require('node:assert/strict');
     assert.ok(await page.locator('#arrivalsPanel .panel-heading').evaluate(el=>el.scrollWidth<=el.clientWidth),'Mobile heading must fit');
     assert.ok(await page.locator('#arrivalsPanel .panel-heading .source-chip').evaluate(el=>el.getBoundingClientRect().right<=el.closest('.panel-heading').getBoundingClientRect().right+1),'Source chip must fit');
     const arrivalsTable = page.locator('#arrivalResults .arrivals-table');
-    assert.equal(await arrivalsTable.locator('thead th').count(), 4);
-    for (let column = 0; column < 4; column++) {
-      assert.equal(await arrivalsTable.locator('thead th').nth(column).isVisible(), true,
-        'Todas las columnas (línea, destino, salida y cuenta regresiva) deben verse en móvil');
+    // Fuera del horario operativo es correcto mostrar "No quedan salidas" sin tabla.
+    const tableCount=await arrivalsTable.count();
+    if(tableCount){
+      assert.equal(await arrivalsTable.locator('thead th').count(), 4);
+      for(let column=0;column<4;column++){
+        assert.equal(await arrivalsTable.locator('thead th').nth(column).isVisible(),true,
+          'Todas las columnas (línea, destino, salida y cuenta regresiva) deben verse en móvil');
+      }
+      assert.ok(await arrivalsTable.evaluate(el=>el.scrollWidth<=el.clientWidth),
+        'La tabla de llegadas no debe desbordarse horizontalmente en móvil');
+      assert.ok(await page.locator('#arrivalResults .last-table-wrap').evaluate(el=>el.scrollWidth<=el.clientWidth),
+        'El contenedor de Próximas Llegadas no debe requerir arrastre horizontal');
+    }else{
+      assert.match(await page.locator('#arrivalResults').innerText(),
+        /No quedan salidas programadas para (hoy|este sentido)/,
+        'Sin trenes disponibles debe mostrarse el aviso correspondiente');
     }
-    assert.ok(await arrivalsTable.evaluate(el => el.scrollWidth <= el.clientWidth),
-      'La tabla de llegadas no debe desbordarse horizontalmente en móvil');
-    assert.ok(await page.locator('#arrivalResults .last-table-wrap').evaluate(el => el.scrollWidth <= el.clientWidth),
-      'El contenedor de Próximas Llegadas no debe requerir arrastre horizontal');
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),
       'La página completa no debe desbordarse horizontalmente en móvil');
     await page.setViewportSize({ width: 1280, height: 900 });
 

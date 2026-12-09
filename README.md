@@ -19,6 +19,7 @@
   <a href="https://horariosbustrenmetrostgo.runs-on.dev/"><img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-web-222222?logo=githubpages&amp;style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ES6-F7DF1E?logo=javascript&amp;logoColor=black&amp;style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/tree/main/tools"><img alt="Python" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white&amp;style=flat-square"></a>
+  <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/Licencia-MIT-green?style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="PWA" src="https://img.shields.io/badge/PWA-compatible-5A0FC8?logo=pwa&amp;style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="GTFS" src="https://img.shields.io/badge/Datos-GTFS-0078D4?style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="EFE" src="https://img.shields.io/badge/Datos-EFE-0066B3?style=flat-square"></a>
@@ -63,6 +64,14 @@ La consulta de buses considera los calendarios y excepciones del GTFS. La búsqu
 
 ## Desarrollo asistido por IA
 
-[<img src="ai-label-assisted-es.svg" alt="Con asistencia de IA" width="180">](https://ai-label.org/index_es.html)
+<p align="center">
+  <a href="https://ai-label.org/index_es.html"><img src="ai-label-assisted-es.svg" alt="Con asistencia de IA" width="180"></a>
+</p>
 
 Desarrollado por **xDraker** con asistencia de inteligencia artificial. Etiqueta original de AI Label (CC0).
+
+## Licencia
+
+El código propio de la aplicación, el backend y los scripts de actualización se distribuyen bajo la [licencia MIT](LICENSE), © 2026 xDraker.
+
+La licencia MIT no concede derechos sobre datos, marcas, logotipos, imágenes, bibliotecas ni otros recursos de terceros. Los datos GTFS de DTPM, los horarios de EFE y las predicciones de RED, incluidos sus derivados, están sujetos a las condiciones y derechos de sus respectivos proveedores. Las dependencias conservan sus licencias originales. La etiqueta AI Label se distribuye bajo CC0. No se presume autorización de redistribución de recursos externos por su inclusión en este repositorio.

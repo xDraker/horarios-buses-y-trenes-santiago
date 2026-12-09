@@ -198,7 +198,7 @@ function dailyFixture(station,date){
   $('dailyMode').value='all';$('dailyStation').value=station.name;$('dailyDate').value=date;
   const doc={createElement:()=>({value:''})};
   const extra='function panelStation(value){return gtfs.stations.find(s=>s.name===value);}';
-  const api=new Function('gtfs','feed','$','Option','document','formatTime','dateLabel','routeMeta',dailyCode+extra+';efeFeed=feed;return {dailyOptions,renderDaily};')(published,fs.existsSync(efePath)?JSON.parse(fs.readFileSync(efePath,'utf8')):null,$,option,doc,String,String,id=>({name:id,color:'#000'}));
+  const api=new Function('gtfs','feed','$','Option','document','formatTime','dateLabel','routeMeta',dailyCode+extra+extract('function transportBadge','function routeMeta')+';efeFeed=feed;return {dailyOptions,renderDaily};')(published,fs.existsSync(efePath)?JSON.parse(fs.readFileSync(efePath,'utf8')):null,$,option,doc,String,String,id=>({name:id,color:'#000'}));
   api.dailyOptions();api.renderDaily();return {$,api};
 }
 for(const station of interchanges){

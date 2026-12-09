@@ -265,6 +265,18 @@ function stationName(key){
 function stationHasRoute(station,routeId){
   return Boolean(station&&Array.isArray(station.routes)&&station.routes.includes(routeId));
 }
+function transportBadge(label,color='#c8102e'){
+  const safe=/^#[0-9a-f]{6}$/i.test(color)?color:'#52677d';
+  const rgb=[1,3,5].map(i=>parseInt(safe.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+  return '<span class="transport-badge" style="--transport-bg:'+safe+';--transport-fg:'+(luminance>.179?'#111':'#fff')+'">'+esc(label)+'</span>';
+}
+function expressBadge(direction,express){
+  if(!express)return '';
+  const value=String(direction||'');
+  const match=value.match(/\b(?:ruta\s+)?(roja|verde)\b/i);
+  return ' '+(match?transportBadge('Ruta '+match[1].toLowerCase(),match[1].toLowerCase()==='roja'?'#c8102e':'#00843d'):transportBadge('Expreso','#52677d'));
+}
 function routeMeta(id){
   if(id==='EFE-SF')return {id,name:'Tren San Fernando',color:'#65A30D'};
   return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
@@ -320,7 +332,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
         const row=seq[j];if(row[4]!==1)continue;
         const stop=gtfs.stops[row[0]],nextStation=stop[1];
         if(nextStation===state.station)continue;
-        const leg={routeId,source:isEfe?'EFE':routeId==='MTR'?'GTFS (respaldo)':'GTFS',tripIndex:occurrence.tripIndex,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
+        const leg={routeId,source:isEfe?'EFE':routeId==='MTR'?'GTFS (respaldo)':'GTFS',tripIndex:occurrence.tripIndex,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],express:trip[7]===1,fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
         const next={station:nextStation,time:row[1],lastRoute:routeId,lastEfeTrip:isEfe?occurrence.tripIndex:null,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg]};
         if(nextStation===target){
           if(requiredLastRoute&&routeId!==requiredLastRoute)continue;
@@ -356,7 +368,7 @@ function renderJourneys(result,origin,destination,dateValue){
     const displayTransfers=displayLegs.slice(1).filter((leg,j)=>isTransfer(displayLegs[j],leg)).length;
     html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado '+[...new Set(displayLegs.map(l=>l.source))].join(' / '))+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
     displayLegs.forEach((leg,j)=>{
-      html+='<div class="route-leg"><span class="line-dot" style="background:'+esc(leg.color)+'"></span><div class="leg-copy"><strong>'+esc(leg.routeName)+' · dirección '+esc(leg.direction)+' · '+esc(leg.source)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
+      html+='<div class="route-leg">'+transportBadge(leg.routeName,leg.color)+'<div class="leg-copy"><strong>Dirección '+esc(leg.direction)+expressBadge(leg.direction,leg.express)+' · '+esc(leg.source)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
       if(j<displayLegs.length-1&&isTransfer(leg,displayLegs[j+1])){
         const next=displayLegs[j+1],wait=next.departure-leg.arrival;
         html+='<div class="connection"><span>↳ Transbordo en <strong>'+esc(leg.to)+'</strong></span><span>Espera disponible: <strong>'+Math.floor(wait/60)+' min '+String(wait%60).padStart(2,'0')+' s</strong> · mínimo configurado: '+result.transferMinutes+' min</span></div>';
@@ -477,7 +489,7 @@ function renderLastTrains(){
   let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId),source=gtfs.trips[row.tripIndex][1]==='EFE-DATED'?'EFE':row.routeId==='MTR'?'GTFS (respaldo)':'GTFS';
-    html+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong><small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(row.direction)+(row.express?' · Expreso':' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
+    html+='<tr><td>'+transportBadge(meta.name,meta.color)+'<small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(row.direction)+(row.express?expressBadge(row.direction,true):' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
   });
   html+='</tbody></table></div>'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?'<p class="other-routes">EFE no disponible para esta fecha. GTFS de respaldo no incluye San Fernando.</p>':'')+'<p class="other-routes">Se muestra la '+(first?'primera':'última')+' salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la '+(first?'primera':'última')+' ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
   box.innerHTML=html;
@@ -656,7 +668,7 @@ function busTimeForStop(stop,active,dateValue){
 }
 function busRow(stop,entry){
   const route=busRoute(entry.routeIndex),label=busDepartureLabel();
-  return '<tr><td><strong>'+esc(route[0])+'</strong><small>'+esc(route[1])+'</small></td><td>'+esc(busDirection(entry.dirIndex))+'</td><td><strong class="bus-time">'+busFmtTime(entry.time)+'</strong><small>'+label+' estimada</small></td><td>'+esc(stop[0])+'</td><td>'+esc(stop[1])+'</td></tr>';
+  return '<tr><td>'+transportBadge(route[0])+'<small>'+esc(route[1])+'</small></td><td>'+esc(busDirection(entry.dirIndex))+'</td><td><strong class="bus-time">'+busFmtTime(entry.time)+'</strong><small>'+label+' estimada</small></td><td>'+esc(stop[0])+'</td><td>'+esc(stop[1])+'</td></tr>';
 }
 function renderBus(){
   const target=document.getElementById('busResults'),date=document.getElementById('busDate').value,q=busSearchText(),mode=busSearchMode();
@@ -802,6 +814,15 @@ function arrivalOptions(){
   const list=$('arrivalOptions');list.innerHTML='';
   if(!gtfs)return;
   const relevant=new Set();
+  if(arrivalLastMode==='bus'){
+    $('arrivalQueryLabel').textContent='Código de parada';
+    $('arrivalQuery').placeholder='Ej.: PH123';
+    $('arrivalSourceNote').textContent='Predicciones en tiempo real: RED.';
+    $('locateArrival').hidden=true;
+    resetArrivalDirection();
+    return;
+  }
+  $('locateArrival').hidden=false;
   gtfs.trips.filter(t=>arrivalRouteMatches(t[0],arrivalLastMode)).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
   gtfs.stations.filter(st=>arrivalLastMode==='all'?isRailInterchange(st):relevant.has(st.key)).forEach(st=>{const o=document.createElement('option');o.value=st.name;list.appendChild(o);});
   if(arrivalLastMode==='rancagua'){list.replaceChildren();efeStations.forEach(name=>{const o=document.createElement('option');o.value=name;list.appendChild(o);});}
@@ -873,7 +894,7 @@ function renderDaily(){
   const visible=rows.filter(r=>!filter.value||dailyDirectionKey(r)===filter.value);
   const body=visible.map(r=>{
     const meta=panelMeta(r.trip[0]);
-    return '<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(r.direction)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
+    return '<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(r.direction)+expressBadge(r.direction,r.trip[7]===1)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
   }).join('');
   box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div><p class="other-routes">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">No hay salidas programadas para esta consulta.</div>');
 }
@@ -922,14 +943,41 @@ async function renderTrainArrivals(restoredDirection){
   let body='';
   rows.forEach(({trip,departure,direction})=>{
     const meta=panelMeta(trip[0]),mins=Math.max(0,Math.ceil((departure-seconds)/60));
-    body+='<tr><td><span class="line-dot" style="background:'+esc(meta.color)+'"></span><strong>'+esc(meta.name)+'</strong></td><td>'+esc(direction||'Dirección no informada')+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
+    body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(direction||'Dirección no informada')+expressBadge(direction,trip[7]===1)+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
     '<p class="other-routes">Horarios programados. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
 }
+let busArrivalSequence=0;
+async function renderBusArrivals(){
+  const seq=++busArrivalSequence, stop=$('arrivalQuery').value.trim().toUpperCase(), box=$('arrivalResults');
+  const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && $('arrivalQuery').value.trim().toUpperCase()===stop;
+  resetArrivalDirection();
+  if(!/^[A-Z0-9]{2,12}$/.test(stop)){box.textContent='Ingresa un código de parada válido.';return;}
+  $('arrivalStatus').textContent='Consultando RED…';
+  try{
+    const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:AbortSignal.timeout(90000)});
+    if(!response.ok)throw Error('RED no disponible');
+    const data=await response.json();
+    if(!Array.isArray(data.services))throw Error('Respuesta inválida');
+    if(!current())return;
+    const rows=data.services.map(s=>{
+      const buses=Array.isArray(s.buses)?s.buses:[];
+      return '<tr><td>'+transportBadge(s.service||'')+'</td><td>'+esc(s.destination||'')+'</td><td>'+ (buses.length?buses.map(b=>'<strong style="font-weight:700">'+esc(b.eta||'')+'</strong>'+(b.distance?' <small>· '+esc(b.distance)+' m</small>':'')).join('<br>'):esc(s.status||'Sin predicción'))+'</td></tr>';
+    }).join('');
+    box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc(stop)+'</strong></div><p class="arrival-operational">Fuente: RED · Predicciones en tiempo real</p>'+(rows?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Llegada estimada</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">Sin servicios informados.</div>');
+    $('arrivalStatus').textContent='Predicción RED: '+(data.date||'')+' '+(data.time||'')+' (hora de Santiago).';
+  }catch(error){
+    if(!current())return;
+    box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
+    $('arrivalStatus').textContent='Predicciones de buses temporalmente no disponibles.';
+  }
+}
 async function renderArrivals(restoredDirection){
+  if($('arrivalMode').value==='bus')return renderBusArrivals();
+  ++busArrivalSequence;
   if(!gtfs){$('arrivalResults').innerHTML='<div class="loading">Cargando datos de transporte…</div>';return;}
   return renderTrainArrivals(restoredDirection);
 }
@@ -1096,6 +1144,7 @@ $('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLas
 
 $('arrivalQuery').addEventListener('input',()=>{
   if(!gtfs)return;
+  if($('arrivalMode').value==='bus')return;
   const mode=$('arrivalMode').value,station=panelStation($('arrivalQuery').value.trim(),mode);
   if(station&&(mode==='all'?isRailInterchange(station):station.routes.some(route=>arrivalRouteMatches(route,mode))))renderArrivals();
   else resetArrivalDirection();
@@ -1264,7 +1313,7 @@ function renderPo(){
   const date=dateISO(),today=poDayInfo(date),day=selected==='auto'?today.day:selected;
   const matches=poRoutes.filter(r=>r.route.toUpperCase()===code);
   if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':'Selecciona un recorrido.';return;}
-  $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+esc(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
+  $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
     const rows=p==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+p]||[];
     return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>'+poDestinationHeader(r.route,'0','Ida')+'</th><th>'+poDestinationHeader(r.route,'1','Retorno')+'</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(row[0]??'—')+'</td><td>'+esc(row[1]??'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
   }).join('')).join('');

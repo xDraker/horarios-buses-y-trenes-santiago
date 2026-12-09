@@ -1,0 +1,19 @@
+name: RED predictor probe
+on:
+  pull_request:
+    paths:
+      - scripts/probe_red_predictor.py
+      - .github/workflows/red-predictor-probe.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: python3 scripts/probe_red_predictor.py --test
+      - name: Live connectivity and JSON probe
+        run: python3 scripts/probe_red_predictor.py

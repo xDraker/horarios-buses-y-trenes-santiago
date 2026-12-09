@@ -1,0 +1,36 @@
+name: Update RED-TS
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'redts.xlsx'
+      - '*RED-TS*.xlsx'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: excel-publish
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl==3.1.5
+      - run: python tools/update_excel.py redts
+      - name: Publish validated data
+        run: |
+          git add redts-data.json.gz.b64 bus-data.json.gz
+          if git diff --cached --quiet; then exit 0; fi
+          python tools/bump_version.py
+          git add index.html manifest.json README.md service-worker.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update RED-TS Excel data'
+          git push origin HEAD:main

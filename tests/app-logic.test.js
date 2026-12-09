@@ -279,3 +279,20 @@ console.log('Arrival direction filters: OK');
 // Location by IP is intentionally unavailable; native geolocation remains supported.
 assert.equal(/ipapi\\.co|useNetworkLocation|fetchNetworkPosition|desktopLocationEligible|locatePlannerIp|locateArrivalIp|locateLastTrainsIp/.test(source),false);
 assert.equal(source.includes('function useCurrentLocation('),true);
+
+const nearestBusStopsTest=new Function(extract('function distanceMeters','function nearestStation')+extract('function nearestBusStops','async function locateBusArrivals')+';return nearestBusStops;')();
+const nearbyFixture=[
+ ['internal','Near','PH123','-33.45','-70.66'],
+ ['PH124','Second','','-33.451','-70.66'],
+ ['duplicate','Far duplicate','PH123','-33.49','-70.66'],
+ ['invalid','Invalid','PH999','','-70.66'],
+ ...Array.from({length:6},(_,i)=>['PH'+(200+i),'Other','','-33.46','-70.66'])
+];
+const nearbyResult=nearestBusStopsTest(nearbyFixture,-33.45,-70.66);
+assert.equal(nearbyResult.length,5);
+assert.equal(nearbyResult[0].code,'PH123');
+assert.equal(nearbyResult[0].distance,0);
+assert.equal(nearbyResult[1].code,'PH124');
+assert.ok(nearbyResult.every((item,i)=>i===0||item.distance>=nearbyResult[i-1].distance));
+assert.deepEqual(nearestBusStopsTest([],-33.45,-70.66),[]);
+console.log('RED nearby bus stops: OK');

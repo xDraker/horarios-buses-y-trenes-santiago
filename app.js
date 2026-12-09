@@ -271,6 +271,12 @@ function transportBadge(label,color='#c8102e'){
   const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
   return '<span class="transport-badge" style="--transport-bg:'+safe+';--transport-fg:'+(luminance>.179?'#111':'#fff')+'">'+esc(label)+'</span>';
 }
+function expressBadge(direction,express){
+  if(!express)return '';
+  const value=String(direction||'');
+  const match=value.match(/\b(?:ruta\s+)?(roja|verde)\b/i);
+  return ' '+(match?transportBadge('Ruta '+match[1].toLowerCase(),match[1].toLowerCase()==='roja'?'#c8102e':'#00843d'):transportBadge('Expreso','#52677d'));
+}
 function routeMeta(id){
   if(id==='EFE-SF')return {id,name:'Tren San Fernando',color:'#65A30D'};
   return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
@@ -326,7 +332,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
         const row=seq[j];if(row[4]!==1)continue;
         const stop=gtfs.stops[row[0]],nextStation=stop[1];
         if(nextStation===state.station)continue;
-        const leg={routeId,source:isEfe?'EFE':routeId==='MTR'?'GTFS (respaldo)':'GTFS',tripIndex:occurrence.tripIndex,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
+        const leg={routeId,source:isEfe?'EFE':routeId==='MTR'?'GTFS (respaldo)':'GTFS',tripIndex:occurrence.tripIndex,routeName:routeMeta(routeId).name,color:routeMeta(routeId).color,direction:trip[2],express:trip[7]===1,fromKey:state.station,toKey:nextStation,from:stationName(state.station),to:stationName(nextStation),departure:occurrence.departure,arrival:row[1],wait:occurrence.departure-state.time,transfer:routeChange?occurrence.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0};
         const next={station:nextStation,time:row[1],lastRoute:routeId,lastEfeTrip:isEfe?occurrence.tripIndex:null,transfers:state.transfers+(routeChange?1:0),legs:[...state.legs,leg]};
         if(nextStation===target){
           if(requiredLastRoute&&routeId!==requiredLastRoute)continue;
@@ -362,7 +368,7 @@ function renderJourneys(result,origin,destination,dateValue){
     const displayTransfers=displayLegs.slice(1).filter((leg,j)=>isTransfer(displayLegs[j],leg)).length;
     html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado '+[...new Set(displayLegs.map(l=>l.source))].join(' / '))+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
     displayLegs.forEach((leg,j)=>{
-      html+='<div class="route-leg">'+transportBadge(leg.routeName,leg.color)+'<div class="leg-copy"><strong>Dirección '+esc(leg.direction)+' · '+esc(leg.source)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
+      html+='<div class="route-leg">'+transportBadge(leg.routeName,leg.color)+'<div class="leg-copy"><strong>Dirección '+esc(leg.direction)+expressBadge(leg.direction,leg.express)+' · '+esc(leg.source)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
       if(j<displayLegs.length-1&&isTransfer(leg,displayLegs[j+1])){
         const next=displayLegs[j+1],wait=next.departure-leg.arrival;
         html+='<div class="connection"><span>↳ Transbordo en <strong>'+esc(leg.to)+'</strong></span><span>Espera disponible: <strong>'+Math.floor(wait/60)+' min '+String(wait%60).padStart(2,'0')+' s</strong> · mínimo configurado: '+result.transferMinutes+' min</span></div>';
@@ -483,7 +489,7 @@ function renderLastTrains(){
   let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId),source=gtfs.trips[row.tripIndex][1]==='EFE-DATED'?'EFE':row.routeId==='MTR'?'GTFS (respaldo)':'GTFS';
-    html+='<tr><td>'+transportBadge(meta.name,meta.color)+'<small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(row.direction)+(row.express?' · Expreso':' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
+    html+='<tr><td>'+transportBadge(meta.name,meta.color)+'<small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(row.direction)+(row.express?expressBadge(row.direction,true):' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
   });
   html+='</tbody></table></div>'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?'<p class="other-routes">EFE no disponible para esta fecha. GTFS de respaldo no incluye San Fernando.</p>':'')+'<p class="other-routes">Se muestra la '+(first?'primera':'última')+' salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la '+(first?'primera':'última')+' ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada ni una confirmación de operación en tiempo real.</p>';
   box.innerHTML=html;
@@ -888,7 +894,7 @@ function renderDaily(){
   const visible=rows.filter(r=>!filter.value||dailyDirectionKey(r)===filter.value);
   const body=visible.map(r=>{
     const meta=panelMeta(r.trip[0]);
-    return '<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(r.direction)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
+    return '<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(r.direction)+expressBadge(r.direction,r.trip[7]===1)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
   }).join('');
   box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div><p class="other-routes">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">No hay salidas programadas para esta consulta.</div>');
 }
@@ -937,7 +943,7 @@ async function renderTrainArrivals(restoredDirection){
   let body='';
   rows.forEach(({trip,departure,direction})=>{
     const meta=panelMeta(trip[0]),mins=Math.max(0,Math.ceil((departure-seconds)/60));
-    body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(direction||'Dirección no informada')+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
+    body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(direction||'Dirección no informada')+expressBadge(direction,trip[7]===1)+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+

@@ -60,3 +60,9 @@ La consulta de buses considera los calendarios y excepciones del GTFS. La búsqu
 - **Actualización GTFS:** el actualizador prioriza feeds cuya fecha de inicio ya llegó, usa la fecha de Santiago y conserva los últimos datos válidos si DTPM no publica un feed vigente. La web advierte cuando esos datos han vencido.
 
 - **Actualización EFE:** intentos a las 00:30, 01:30, 02:30, 03:30, 04:00, 04:30, 05:00, 05:30, 06:00, 07:00, 08:00, 10:00, 12:00, 15:00, 18:00 y 21:00 (Santiago), sujetos a disponibilidad de GitHub Actions. Objetivo de publicación: 05:30, antes de la primera salida de las 05:45. A partir de las 05:30, si no existen datos vigentes, se abre una incidencia automática que se cierra al recuperar los horarios. Las ejecuciones automáticas omiten fechas ya publicadas; la ejecución manual fuerza una extracción. La insignia de fecha muestra el día del itinerario publicado, no el estado operativo en vivo.
+
+## Desarrollo asistido por IA
+
+[<img src="ai-label-assisted-es.svg" alt="Con asistencia de IA" width="180">](https://ai-label.org/index_es.html)
+
+Desarrollado por **xDraker** con asistencia de inteligencia artificial. Etiqueta original de AI Label (CC0).

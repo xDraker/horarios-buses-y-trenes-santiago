@@ -802,6 +802,15 @@ function arrivalOptions(){
   const list=$('arrivalOptions');list.innerHTML='';
   if(!gtfs)return;
   const relevant=new Set();
+  if(arrivalLastMode==='bus'){
+    $('arrivalQueryLabel').textContent='Código de parada';
+    $('arrivalQuery').placeholder='Ej.: PH123';
+    $('arrivalSourceNote').textContent='Predicciones en tiempo real: RED.';
+    $('locateArrival').hidden=true;
+    resetArrivalDirection();
+    return;
+  }
+  $('locateArrival').hidden=false;
   gtfs.trips.filter(t=>arrivalRouteMatches(t[0],arrivalLastMode)).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
   gtfs.stations.filter(st=>arrivalLastMode==='all'?isRailInterchange(st):relevant.has(st.key)).forEach(st=>{const o=document.createElement('option');o.value=st.name;list.appendChild(o);});
   if(arrivalLastMode==='rancagua'){list.replaceChildren();efeStations.forEach(name=>{const o=document.createElement('option');o.value=name;list.appendChild(o);});}
@@ -929,7 +938,34 @@ async function renderTrainArrivals(restoredDirection){
     '<p class="other-routes">Horarios programados. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
 }
+let busArrivalSequence=0;
+async function renderBusArrivals(){
+  const seq=++busArrivalSequence, stop=$('arrivalQuery').value.trim().toUpperCase(), box=$('arrivalResults');
+  const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && $('arrivalQuery').value.trim().toUpperCase()===stop;
+  resetArrivalDirection();
+  if(!/^[A-Z0-9]{2,12}$/.test(stop)){box.textContent='Ingresa un código de parada válido.';return;}
+  $('arrivalStatus').textContent='Consultando RED…';
+  try{
+    const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:AbortSignal.timeout(90000)});
+    if(!response.ok)throw Error('RED no disponible');
+    const data=await response.json();
+    if(!Array.isArray(data.services))throw Error('Respuesta inválida');
+    if(!current())return;
+    const rows=data.services.map(s=>{
+      const buses=Array.isArray(s.buses)?s.buses:[];
+      return '<tr><td>'+esc(s.service||'')+'</td><td>'+esc(s.destination||'')+'</td><td>'+ (buses.length?buses.map(b=>esc(b.eta||'')+(b.distance?' · '+esc(b.distance)+' m':'')).join('<br>'):esc(s.status||'Sin predicción'))+'</td></tr>';
+    }).join('');
+    box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc(stop)+'</strong></div><p class="arrival-operational">Fuente: RED · Predicciones en tiempo real</p>'+(rows?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Llegada estimada</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">Sin servicios informados.</div>');
+    $('arrivalStatus').textContent='Predicción RED: '+(data.date||'')+' '+(data.time||'')+' (hora de Santiago).';
+  }catch(error){
+    if(!current())return;
+    box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
+    $('arrivalStatus').textContent='Predicciones de buses temporalmente no disponibles.';
+  }
+}
 async function renderArrivals(restoredDirection){
+  if($('arrivalMode').value==='bus')return renderBusArrivals();
+  ++busArrivalSequence;
   if(!gtfs){$('arrivalResults').innerHTML='<div class="loading">Cargando datos de transporte…</div>';return;}
   return renderTrainArrivals(restoredDirection);
 }
@@ -1096,6 +1132,7 @@ $('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLas
 
 $('arrivalQuery').addEventListener('input',()=>{
   if(!gtfs)return;
+  if($('arrivalMode').value==='bus')return;
   const mode=$('arrivalMode').value,station=panelStation($('arrivalQuery').value.trim(),mode);
   if(station&&(mode==='all'?isRailInterchange(station):station.routes.some(route=>arrivalRouteMatches(route,mode))))renderArrivals();
   else resetArrivalDirection();

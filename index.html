@@ -30,7 +30,7 @@
   </section>
   <nav class="mode-switch" aria-label="Modo de consulta">
     <button type="button" class="mode-button active" data-mode="arrivals" aria-pressed="true">Próximas Llegadas</button>
-    <button type="button" class="mode-button" data-mode="daily" aria-pressed="false">Salidas Programadas del Día</button>
+    <button type="button" class="mode-button" data-mode="daily" aria-pressed="false">Salidas Programadas del Día para Metro y Trenes</button>
     <button type="button" class="mode-button" data-mode="planner" aria-pressed="false">Planificador Metro y Trenes</button>
     <button type="button" class="mode-button" data-mode="last" aria-pressed="false">Primeros y Últimos Trenes</button>
     <button type="button" class="mode-button" data-mode="bus" aria-pressed="false">Primeras y Últimas Salidas de Buses RED Movilidad</button>
@@ -54,7 +54,7 @@
     <aside class="method-note"><strong>Cómo interpretar los datos</strong><p>Las próximas salidas usan GTFS para Metro y Tren Nos, y EFE para Rancagua y San Fernando cuando hay datos de la fecha consultada: no representan la ubicación ni el retraso real de los trenes.</p></aside>
   </section>
   <section id="dailyPanel" class="planner-panel" hidden>
-    <div class="panel-heading"><div><p class="eyebrow">ITINERARIO COMPLETO</p><h2>Salidas Programadas del Día</h2><p class="sub">Consulta todas las salidas de una estación, incluso las horas anteriores.</p></div><span class="source-chip">GTFS / EFE</span></div>
+    <div class="panel-heading"><div><p class="eyebrow">ITINERARIO COMPLETO</p><h2>Salidas Programadas del Día para Metro y Trenes</h2><p class="sub">Consulta todas las salidas de una estación, incluso las horas anteriores.</p></div><span class="source-chip">GTFS / EFE</span></div>
     <div class="arrivals-form">
       <div class="field"><label for="dailyMode">Medio de transporte</label><select id="dailyMode"><option value="metro">Metro</option><option value="tren">Tren Nos</option><option value="rancagua">Tren Rancagua / San Fernando</option><option value="all">Combinaciones Metro/Tren</option></select></div>
       <div class="field"><label for="dailyStation">Estación</label><input id="dailyStation" list="dailyOptions" autocomplete="off" placeholder="Ej.: Los Héroes"><datalist id="dailyOptions"></datalist></div>
@@ -63,6 +63,15 @@
     <div class="daily-filters"><div class="field"><label for="dailyDate">Fecha de consulta</label><input type="date" id="dailyDate"></div><div class="field" id="dailyLineField" hidden><label for="dailyLine">Línea</label><select id="dailyLine"><option value="">Todas las líneas</option></select></div><div class="field"><label for="dailyDirection">Sentido</label><select id="dailyDirection"><option value="">Todos los sentidos</option></select></div><label id="dailyExpressFilter" class="express-filter" hidden><input id="dailyExpress" type="checkbox" checked> Incluir ruta verde/roja</label></div>
     <div id="dailyResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Selecciona una estación</strong><span>Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.</span></div></div>
     <aside class="method-note"><strong>Horarios programados GTFS / EFE</strong><p>Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consultada, con respaldo GTFS para Rancagua. No confirman el paso real de los trenes. Las salidas de Tren Nos son estimaciones por frecuencia. Se incluyen las salidas entre las 00:00 y las 23:59 del día civil.</p></aside>
+  </section>
+  <section id="poPanel" class="planner-panel" hidden>
+    <div class="panel-heading"><div><p class="eyebrow">ITINERARIOS PO</p><h2>Salidas Programadas del Día para Buses</h2><p class="sub">Horarios programados desde terminales, no en tiempo real.</p></div><span class="source-chip">Anexo PO N.º 8</span></div>
+    <div class="daily-filters">
+      <div class="field"><label for="poRoute">Recorrido</label><input id="poRoute" list="poOptions" autocomplete="off" placeholder="Ej.: 104"><datalist id="poOptions"></datalist></div>
+      <div class="field"><label for="poDay">Tipo de día</label><select id="poDay"><option value="Laboral">DLN</option><option>Sábado</option><option>Domingo y Festivos</option></select></div>
+      <div class="field"><label for="poPeriod">Servicio</label><select id="poPeriod"><option>Ambos</option><option>Diurno</option><option>Nocturno</option></select></div>
+    </div>
+    <div id="poResults" class="planner-results" aria-live="polite">Selecciona un recorrido.</div>
   </section>
   <section id="plannerPanel" class="planner-panel" hidden>
     <div class="panel-heading">
@@ -181,7 +190,7 @@ document.querySelector(".mode-switch")?.addEventListener("click", event => {
   const button = event.target.closest(".mode-button");
   if (!button) return;
   const mode = button.dataset.mode;
-  ["arrivals", "daily", "planner", "last", "bus", "sheets", "redts"].forEach(key => {
+  ["arrivals", "daily", "po", "planner", "last", "bus", "sheets", "redts"].forEach(key => {
     const panel = document.getElementById(key + "Panel");
     if (panel) panel.hidden = key !== mode;
   });

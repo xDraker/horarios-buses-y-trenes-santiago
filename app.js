@@ -59,6 +59,7 @@ function resumeAutoRefreshQuery(){
   else if(mode==='planner'&&$('originInput').value.trim()&&$('destinationInput').value.trim())runPlanner();
   else if(mode==='last'&&$('lastStationInput').value.trim())handleLastTrains();
   else if(mode==='bus')ensureBusData();
+  if(mode==='po')ensurePoData();
   else if(mode==='sheets'&&excelData){renderSheet(Number(select.value));applySearch();}
   else if(mode==='redts'&&redts){renderRedts();applyRedtsSearch();}
 }
@@ -991,7 +992,7 @@ $('plannerTime').addEventListener('input',()=>{plannerTimeEdited=true;});
 function setMode(mode){
   if(mode==='planner')setCurrentPlannerTime();
   if(mode==='bus')ensureBusData();
-  ['arrivals','daily','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
+  ['arrivals','daily','po','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
 function setDateLimits(){
@@ -1248,3 +1249,27 @@ if(cleanUrl.searchParams.has('refresh')){
   cleanUrl.searchParams.delete('refresh');
   window.history.replaceState(window.history.state,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
 }
+
+let poRoutes=null, poLoading=null;
+function ensurePoData(){
+  if(poRoutes||poLoading)return;
+  $('poResults').textContent='Cargando itinerarios PO…';
+  poLoading=fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO no disponible');return r.json();}).then(data=>{
+    if(!Array.isArray(data.routes))throw Error('PO inválido');
+    poRoutes=data.routes;
+    const codes=[...new Set(poRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+    $('poOptions').replaceChildren(...codes.map(c=>new Option(c,c)));
+    renderPo();
+  }).catch(()=>{$('poResults').textContent='Itinerarios PO aún no disponibles. Vuelve a abrir esta pestaña para reintentar.';}).finally(()=>{poLoading=null;});
+}
+function renderPo(){
+  if(!poRoutes)return;
+  const code=$('poRoute').value.trim().toUpperCase(),day=$('poDay').value,period=$('poPeriod').value;
+  const matches=poRoutes.filter(r=>r.route.toUpperCase()===code);
+  if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':'Selecciona un recorrido.';return;}
+  $('poResults').innerHTML=matches.map(r=>'<div class="results-heading"><strong>'+esc(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ (period==='Ambos'?['Diurno','Nocturno']:[period]).map(p=>{
+    const rows=r.groups[day+'|'+p]||[];
+    return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>Ida</th><th>Retorno</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(row[0]??'—')+'</td><td>'+esc(row[1]??'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
+  }).join('')).join('');
+}
+['poRoute','poDay','poPeriod'].forEach(id=>$(id).addEventListener(id==='poRoute'?'input':'change',renderPo));

@@ -250,6 +250,24 @@ def main(source, destination):
                 if stop_i is not None:
                     arrivals_by_stop[stop_i].append([service_i, route_i, direction_i, departure, departure, 0, 0])
 
+    # PO: retain all origin patterns, including those bypassing a queried stop.
+    po_patterns = []
+    po_stop_offsets = defaultdict(list)
+    for trip_id, trip in bus_trips.items():
+        sequence = sequences.get(trip_id, [])
+        sense = trip.get("direction_id", "")
+        if not sequence or sense not in ("0", "1"):
+            continue
+        base = sequence[0][2]
+        spans = [[seconds(w["start_time"]), seconds(w["end_time"])] for w in windows.get(trip_id, []) if int(w["headway_secs"] or 0) > 0]
+        if not spans:
+            spans = [[base, base + 1]]
+        pattern = len(po_patterns)
+        po_patterns.append([route_index[trip["route_id"]], int(sense), service_index[trip["service_id"]], direction_index[trip["trip_headsign"]], spans])
+        for _, stop_id, departure in sequence:
+            if stop_id in stop_index_by_id and departure >= base:
+                po_stop_offsets[stop_index_by_id[stop_id]].append([pattern, departure - base])
+
     stop_rows = []
     for stop_i, stop in enumerate(stops):
         stop_id = stop["stop_id"]
@@ -271,6 +289,8 @@ def main(source, destination):
     result = {
         "r": [[r["route_short_name"], r["route_long_name"], r["route_color"], r["route_text_color"]] for r in bus_routes],
         "poDestinations": po_destinations,
+        "poPatterns": po_patterns,
+        "poStopOffsets": dict(po_stop_offsets),
         "d": directions, "v": services, "c": calendar_map, "e": dict(exception_map),
         "s": stop_rows,
         "a": [arrivals_by_stop.get(i, []) for i in range(len(stops))],

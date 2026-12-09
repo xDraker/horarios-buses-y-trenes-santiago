@@ -12,7 +12,7 @@
 <title>Horarios de Buses y Trenes en Santiago</title>
 <link rel="icon" type="image/png" href="favicon.png?v=20261208-po-destinations">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261208-po-destinations">
-<link rel="stylesheet" href="styles.css?v=20261209-red-layout">
+<link rel="stylesheet" href="styles.css?v=20261209-badge-size">
 </head>
 <body>
 <header class="top">
@@ -69,7 +69,7 @@
     <div class="panel-heading"><div><p class="eyebrow">ITINERARIOS PO</p><h2>Salidas Programadas del Día para Buses RED Movilidad</h2><p class="sub">Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.</p></div><span class="source-chip">Anexo PO N.º 8</span></div>
     <div class="daily-filters">
       <div class="field"><label for="poRoute">Recorrido</label><input id="poRoute" list="poOptions" autocomplete="off" placeholder="Ej.: 104"><datalist id="poOptions"></datalist></div>
-      <div class="field"><label for="poStop">Código de paradero (opcional)</label><input id="poStop" autocomplete="off" placeholder="Ej.: PC7"></div>
+      <div class="field"><label for="poStop">Código de paradero (opcional)</label><input id="poStop" autocomplete="off" placeholder="Ej.: PA1"></div>
       <div class="field"><label for="poSense">Sentido</label><select id="poSense"><option value="all">Todos los sentidos</option><option value="0">Ida</option><option value="1">Retorno</option></select></div>
       <div class="field"><label for="poDay">Tipo de día</label><select id="poDay"><option value="auto">Automático (Hoy)</option><option value="Laboral">DLN</option><option>Sábado</option><option>Domingo y Festivos</option></select></div>
       <div class="field"><label for="poPeriod">Servicio</label><select id="poPeriod"><option>Ambos</option><option>Diurno</option><option>Nocturno</option></select></div>
@@ -188,7 +188,7 @@
     <div class="creator-copyright">© 2026 · Proyecto independiente · <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/main/LICENSE" style="color:inherit">Licencia MIT</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></div>
   </div>
 </footer>
-<script src="app.js?v=20261209-po-stops"></script>
+<script src="app.js?v=20261209-badge-size"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

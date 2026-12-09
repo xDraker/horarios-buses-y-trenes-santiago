@@ -133,7 +133,8 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 
 /* Shared transport identity */
 .transport-badge{display:inline-flex;align-items:center;justify-content:center;min-width:3.5em;padding:.35em .55em;border-radius:6px;background:var(--transport-bg);color:var(--transport-fg);font-weight:700;line-height:1.2;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:center;vertical-align:middle;box-sizing:border-box;flex-shrink:0}
-.route-leg .transport-badge{align-self:flex-start;white-space:normal;text-align:center;max-width:8em}
+.route-leg > .transport-badge{align-self:center;white-space:normal;text-align:center;font-size:12px;line-height:1.25;flex:0 0 112px;max-width:112px;padding:6px 8px}
+@media(max-width:600px){.route-leg > .transport-badge{flex-basis:82px;max-width:82px;font-size:11px;padding:5px 6px}}
 
 /* Keep transport labels inside fixed-width timetable cells. */
 .last-table td .transport-badge,.bus-table td .transport-badge{display:inline-block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}

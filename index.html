@@ -7,17 +7,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261208-2236-clock">
+<link rel="manifest" href="manifest.json?v=20261208-2245">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261208-2236-clock">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261208-2236-clock">
-<link rel="stylesheet" href="styles.css?v=20261208-2236-clock">
+<link rel="icon" type="image/png" href="favicon.png?v=20261208-2245">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261208-2245">
+<link rel="stylesheet" href="styles.css?v=20261208-2245">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#inicio" aria-label="Inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261208-2236-clock" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
+    <img class="brand-icon" src="icon-192.png?v=20261208-2245" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS PROGRAMADOS GTFS / EFE</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -31,7 +31,7 @@
   <nav class="mode-switch" aria-label="Modo de consulta">
     <button type="button" class="mode-button active" data-mode="arrivals" aria-pressed="true"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">◷</span>Próximas Llegadas</button>
     <button type="button" class="mode-button" data-mode="daily" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚆</span>Salidas Programadas del Día para Metro y Trenes</button>
-    <button type="button" class="mode-button" data-mode="po" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚌</span>Salidas Programadas del Día para Buses</button>
+    <button type="button" class="mode-button" data-mode="po" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚌</span>Salidas Programadas del Día para Buses RED Movilidad</button>
     <button type="button" class="mode-button" data-mode="planner" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">↔</span>Planificador Metro y Trenes</button>
     <button type="button" class="mode-button" data-mode="last" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚆 🕒</span>Primeros y Últimos Trenes</button>
     <button type="button" class="mode-button" data-mode="bus" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚌 🕒</span>Primeras y Últimas Salidas de Buses RED Movilidad</button>
@@ -66,12 +66,13 @@
     <aside class="method-note"><strong>Horarios programados GTFS / EFE</strong><p>Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consultada, con respaldo GTFS para Rancagua. No confirman el paso real de los trenes. Las salidas de Tren Nos son estimaciones por frecuencia. Se incluyen las salidas entre las 00:00 y las 23:59 del día civil.</p></aside>
   </section>
   <section id="poPanel" class="planner-panel" hidden>
-    <div class="panel-heading"><div><p class="eyebrow">ITINERARIOS PO</p><h2>Salidas Programadas del Día para Buses</h2><p class="sub">Horarios programados desde terminales, no en tiempo real.</p></div><span class="source-chip">Anexo PO N.º 8</span></div>
+    <div class="panel-heading"><div><p class="eyebrow">ITINERARIOS PO</p><h2>Salidas Programadas del Día para Buses RED Movilidad</h2><p class="sub">Horarios programados desde terminales, no en tiempo real.</p></div><span class="source-chip">Anexo PO N.º 8</span></div>
     <div class="daily-filters">
       <div class="field"><label for="poRoute">Recorrido</label><input id="poRoute" list="poOptions" autocomplete="off" placeholder="Ej.: 104"><datalist id="poOptions"></datalist></div>
       <div class="field"><label for="poDay">Tipo de día</label><select id="poDay"><option value="Laboral">DLN</option><option>Sábado</option><option>Domingo y Festivos</option></select></div>
       <div class="field"><label for="poPeriod">Servicio</label><select id="poPeriod"><option>Ambos</option><option>Diurno</option><option>Nocturno</option></select></div>
     </div>
+    <button id="poSearch" class="primary-button" type="button">Consultar salidas</button>
     <div id="poResults" class="planner-results" aria-live="polite">Selecciona un recorrido.</div>
   </section>
   <section id="plannerPanel" class="planner-panel" hidden>
@@ -184,7 +185,7 @@
     <div class="creator-copyright">© 2026 · Proyecto independiente</div>
   </div>
 </footer>
-<script src="app.js?v=20261208-2236-clock"></script>
+<script src="app.js?v=20261208-2245"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

@@ -1250,9 +1250,10 @@ if(cleanUrl.searchParams.has('refresh')){
   window.history.replaceState(window.history.state,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
 }
 
-let poRoutes=null, poLoading=null;
+var poRoutes=null, poLoading=null;
 function ensurePoData(){
-  if(poRoutes||poLoading)return;
+  if(poRoutes){renderPo();return;}
+  if(poLoading)return;
   $('poResults').textContent='Cargando itinerarios PO…';
   poLoading=fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO no disponible');return r.json();}).then(data=>{
     if(!Array.isArray(data.routes))throw Error('PO inválido');
@@ -1272,4 +1273,7 @@ function renderPo(){
     return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>Ida</th><th>Retorno</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(row[0]??'—')+'</td><td>'+esc(row[1]??'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
   }).join('')).join('');
 }
+$('poSearch').addEventListener('click',ensurePoData);
+$('poRoute').addEventListener('keydown',e=>{if(e.key==='Enter')ensurePoData();});
 ['poRoute','poDay','poPeriod'].forEach(id=>$(id).addEventListener(id==='poRoute'?'input':'change',renderPo));
+document.querySelector('[data-mode="po"]').addEventListener('click',ensurePoData);

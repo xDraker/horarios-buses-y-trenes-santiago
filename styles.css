@@ -143,3 +143,8 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 #arrivalNearby:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #arrivalNearby p{flex-basis:100%;margin:0;font-size:12px;color:#61758d}
 #arrivalNearby button{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+
+#arrivalsPanel .arrivals-form.bus-arrivals-form{grid-template-columns:minmax(160px,.9fr) minmax(0,1.5fr) auto;align-items:start}
+#arrivalsPanel .bus-arrivals-form>.primary-button{align-self:start;margin-top:20px}
+#arrivalNearby:not([hidden]){display:flex;flex-direction:column;align-items:stretch}
+@media(max-width:700px){#arrivalsPanel .arrivals-form.bus-arrivals-form{grid-template-columns:minmax(0,1fr)}#arrivalsPanel .bus-arrivals-form>.primary-button{margin-top:0}}

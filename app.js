@@ -538,8 +538,8 @@ function renderSheet(index){
 }
 function colLetter(n){let s='';while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;}
 function applySearch(){
-  const q=search.value.trim().toLocaleLowerCase('es'),rows=[...wrap.querySelectorAll('tbody tr')];let shown=0;
-  rows.forEach(row=>{const match=!q||row.textContent.toLocaleLowerCase('es').includes(q);row.hidden=!match;if(match)shown++;});
+  const q=norm(search.value),rows=[...wrap.querySelectorAll('tbody tr')];let shown=0;
+  rows.forEach(row=>{const match=!q||norm(row.textContent).includes(q);row.hidden=!match;if(match)shown++;});
   count.textContent=q?shown+' de '+rows.length+' filas':'';
 }
 let redtsSearchColumns=[],redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0,redtsTypeDayColumn=-1,redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()},redtsSelectedDay='todos';
@@ -807,7 +807,7 @@ async function loadEfe(){
 }
 
 function isRailInterchange(station){const routes=station?.routes||[];return (routes.some(r=>r.startsWith('L'))&&routes.some(r=>['MTN','MTR','EFE-SF'].includes(r)))||(routes.includes('MTN')&&routes.some(r=>r==='MTR'||r==='EFE-SF'));}
-let arrivalLastMode='metro';
+let arrivalLastMode='bus';
 function arrivalRouteMatches(route,mode){return mode==='rancagua'?route==='MTR':mode==='tren'?route==='MTN':route.startsWith('L');}
 let busLocationSequence=0;
 function nearestBusStops(stops,latitude,longitude){
@@ -856,6 +856,7 @@ function arrivalOptions(){
   const list=$('arrivalOptions');list.innerHTML='';
   const relevant=new Set();
   if(arrivalLastMode==='bus'){
+    $('searchArrivals').disabled=false;
     $('arrivalQueryLabel').textContent='Código de parada';
     $('arrivalQuery').placeholder='Ej.: PH123';
     $('arrivalSourceNote').textContent='Predicciones en tiempo real: RED.';
@@ -866,8 +867,8 @@ function arrivalOptions(){
   $('locateArrival').hidden=false;
   if(!gtfs)return;
   gtfs.trips.filter(t=>arrivalRouteMatches(t[0],arrivalLastMode)).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
-  gtfs.stations.filter(st=>arrivalLastMode==='all'?isRailInterchange(st):relevant.has(st.key)).forEach(st=>{const o=document.createElement('option');o.value=st.name;list.appendChild(o);});
-  if(arrivalLastMode==='rancagua'){list.replaceChildren();efeStations.forEach(name=>{const o=document.createElement('option');o.value=name;list.appendChild(o);});}
+  gtfs.stations.filter(st=>arrivalLastMode==='all'?isRailInterchange(st):relevant.has(st.key)).forEach(st=>{addStationOption(list,st.name);});
+  if(arrivalLastMode==='rancagua'){list.replaceChildren();efeStations.forEach(name=>{addStationOption(list,name);});}
   $('arrivalQueryLabel').textContent='Estación';
   $('arrivalQuery').placeholder=arrivalLastMode==='all'?'Ej.: Estación Central, Lo Valledor o San Bernardo':arrivalLastMode==='rancagua'?'Ej.: Rancagua o Estación Central':arrivalLastMode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
   $('arrivalSourceNote').textContent='Metro y Tren Nos: GTFS. Rancagua y San Fernando: EFE cuando disponible; GTFS como respaldo de Rancagua. No es seguimiento en vivo.';
@@ -896,15 +897,20 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
   return rows.slice(0,limit);
 }
 
+function addStationOption(list,name){
+  const option=document.createElement('option');option.value=name;list.appendChild(option);
+  const plain=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(plain!==name){const alias=document.createElement('option');alias.value=plain;alias.label=name;list.appendChild(alias);}
+}
 function dailyOptions(){
   const mode=$('dailyMode').value,list=$('dailyOptions');
   updateDailyExpressVisibility();
   $('dailyStation').placeholder=mode==='all'?'Ej.: Estación Central, Lo Valledor o San Bernardo':mode==='rancagua'?'Ej.: Rancagua o Estación Central':mode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
   list.replaceChildren();
   if(!gtfs)return;
-  if(mode==='rancagua'){efeStations.forEach(name=>{const o=document.createElement('option');o.value=name;list.appendChild(o);});return;}
+  if(mode==='rancagua'){efeStations.forEach(name=>{addStationOption(list,name);});return;}
   gtfs.stations.filter(st=>mode==='all'?isRailInterchange(st):st.routes.some(r=>arrivalRouteMatches(r,mode))).forEach(st=>{
-    const o=document.createElement('option');o.value=st.name;list.appendChild(o);
+    addStationOption(list,st.name);
   });
 }
 function dailyDepartures(key,mode,date){
@@ -994,8 +1000,8 @@ async function renderTrainArrivals(restoredDirection){
 }
 let busArrivalSequence=0;
 async function renderBusArrivals(){
-  const seq=++busArrivalSequence, stop=$('arrivalQuery').value.trim().toUpperCase(), box=$('arrivalResults');
-  const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && $('arrivalQuery').value.trim().toUpperCase()===stop;
+  const seq=++busArrivalSequence, stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults');
+  const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && norm($('arrivalQuery').value).toUpperCase()===stop;
   resetArrivalDirection();
   if(!/^[A-Z0-9]{2,12}$/.test(stop)){box.textContent='Ingresa un código de parada válido.';return;}
   $('arrivalStatus').textContent='Consultando RED…';
@@ -1073,9 +1079,7 @@ fetch('gtfs-data.json')
       const list = $(id);
       list.replaceChildren();
       names.forEach(name => {
-        const option = document.createElement('option');
-        option.value = name;
-        list.appendChild(option);
+        addStationOption(list,name);
       });
     });
     setDateLimits();
@@ -1201,6 +1205,7 @@ $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')handleLa
 $('lastDate').addEventListener('change',()=>{updateLastExpressVisibility();if($('lastStationInput').value.trim())handleLastTrains();});
 $('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';const stop=$('busStopFilterInput');if(stop)stop.value='';renderBus();});$('busStopFilterInput').addEventListener('input',renderBus);$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busStopFilterInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=document.getElementById('busDepartureMode').value==='first';document.getElementById('busQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' bus?';document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
 restoreAutoRefreshState();
+arrivalOptions();
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));

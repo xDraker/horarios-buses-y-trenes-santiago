@@ -255,7 +255,7 @@ async function useCurrentLocation(buttonId,mode,onStation){
     };
     status.textContent=messages[error?.code]||'No se pudo acceder a tu ubicación. Comprueba los permisos o elige una estación manualmente.';
   }finally{
-    button.disabled=false;button.textContent=original;
+    button.disabled=false;button.textContent=button.id==='locateArrival'?arrivalLocationLabel():original;
   }
 }
 
@@ -859,10 +859,12 @@ async function locateBusArrivals(){
     }
     nearby.hidden=false;$('arrivalQuery').value=stops[0].code;renderArrivals();
   }catch(error){if(current())status.textContent=error?.code===1?'Permiso de ubicación denegado. Ingresa el código manualmente.':'No fue posible localizar paraderos. Ingresa el código manualmente o reintenta.';}
-  finally{button.disabled=false;button.textContent=original;}
+  finally{button.disabled=false;button.textContent=button.id==='locateArrival'?arrivalLocationLabel():original;}
 }
+function arrivalLocationLabel(){return $('arrivalMode').value==='bus'?'Buscar paradas cercanas':'Buscar estaciones cercanas';}
 function arrivalOptions(){
   arrivalLastMode=$('arrivalMode').value;
+  $('locateArrival').textContent=arrivalLocationLabel();
   $('arrivalDirectionField').hidden=arrivalLastMode==='bus';
   $('arrivalDirectionField').parentElement.classList.toggle('bus-arrivals-form',arrivalLastMode==='bus');
   const list=$('arrivalOptions');list.innerHTML='';

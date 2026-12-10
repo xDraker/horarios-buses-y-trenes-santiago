@@ -1369,7 +1369,7 @@ function poDayInfo(date){
   return {holiday,day:holiday||weekday===0?'Domingo y Festivos':weekday===6?'Sábado':'Laboral'};
 }
 function poDayLabel(day){return day==='Laboral'?'DLN':day;}
-function poStopTable(rows,route,day,date){
+function poStopTable(rows,route,day,date,onlyMatches=false){
   const data=poGtfs,code=busNorm($('poStop').value),sense=$('poSense').value;
   if(!data?.poPatterns||!data?.poStopOffsets)return '<p>Índice PO + GTFS pendiente de actualización.</p>';
   const stops=data.s.filter(s=>busNorm(s[2])===code||busNorm(s[0])===code);
@@ -1410,6 +1410,7 @@ function poStopTable(rows,route,day,date){
     results.push({origin,direction,destination:[...destinations].join(' / '),time:sorted[0],last:sorted.at(-1),uncertain:missing||sorted.length>1});
   }
   results.sort((a,b)=>a.time-b.time);
+  if(onlyMatches&&!results.length)return '';
   return '<div class="method-note"><strong>Paradero '+esc(stops[0][2]||code)+' · '+esc(stops[0][1])+'</strong><p>PO + GTFS: pasos estimados, no tiempo real. Calendario: '+esc(reference)+'. Se omiten salidas sin coincidencia GTFS. Un rango o asterisco indica variantes ambiguas; paso no confirmado.</p></div>'+(!results.length?'<p>No hay pasos estimables para este paradero y sentido.</p>':'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Salida origen</th><th>Sentido / destino</th><th>Paso estimado</th></tr></thead><tbody>'+results.map(x=>'<tr><td>'+busFmtTime(x.origin)+'</td><td>'+esc((x.direction===0?'Ida':'Retorno')+' · '+x.destination)+'</td><td>'+busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')+'</td></tr>').join('')+'</tbody></table></div>');
 }
 function poDisplayTime(value){
@@ -1421,14 +1422,31 @@ function renderPo(){
   if(!poRoutes)return;
   const code=$('poRoute').value.trim().toUpperCase(),selected=$('poDay').value,period=$('poPeriod').value;
   const date=dateISO(),today=poDayInfo(date),day=selected==='auto'?today.day:selected;
-  const matches=poRoutes.filter(r=>busNorm(r.route)===busNorm(code));
+  const stopCode=busNorm($('poStop').value),stopOnly=!code&&!!stopCode;
+  let matches=poRoutes.filter(r=>busNorm(r.route)===busNorm(code));
+  if(stopOnly){
+    if(!poGtfs?.poPatterns||!poGtfs?.poStopOffsets){$('poResults').textContent='Índice PO + GTFS no disponible o cargando…';return;}
+    const stops=poGtfs.s.filter(s=>busNorm(s[2])===stopCode||busNorm(s[0])===stopCode);
+    if(!stops.length){$('poResults').textContent='Paradero no encontrado en GTFS.';return;}
+    const routes=new Set();
+    for(const stop of stops)for(const [id] of poGtfs.poStopOffsets[stop[6]]||[]){const p=poGtfs.poPatterns[id];if(p)routes.add(busNorm(poGtfs.r[p[0]][0]));}
+    matches=poRoutes.filter(r=>routes.has(busNorm(r.route)));
+  }
   const available=[0,1].filter(i=>matches.some(r=>Object.values(r.groups).some(rows=>rows.some(row=>row[i]!=null&&row[i]!==''))));
   const selector=$('poSense');
   for(const option of selector.options){const allowed=option.value==='all'?available.length!==1:available.includes(Number(option.value));option.hidden=!allowed;option.disabled=!allowed;}
   if(selector.selectedOptions[0]?.disabled)selector.value=available.length===1?String(available[0]):'all';
   const sense=selector.value;
   for(const option of $('poSense').options){if(option.value==='all')continue;const names=poDestinations?.[busNorm(code)]?.[option.value];option.textContent=(option.value==='0'?'Ida':'Retorno')+(names?.length?' · '+names.join(' / '):'');}
-  if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':'Selecciona un recorrido.';return;}
+  if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':stopOnly?'No hay recorridos PO asociados a este paradero.':'Ingresa un recorrido o código de parada.';return;}
+  if(stopOnly){
+    const sections=matches.map(r=>{
+      const rows=period==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+period]||[];
+      const table=poStopTable(rows,r.route,day,date,true);
+      return table?'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+table:'';
+    }).filter(Boolean);
+    $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+'</div>'+(sections.join('')||'<p>No hay pasos estimables para este paradero y filtros.</p>');return;
+  }
   $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
     const rows=p==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+p]||[];
     if($('poStop').value.trim())return '<h3>'+esc(p)+'</h3>'+poStopTable(rows,r.route,day,date);
@@ -1437,6 +1455,6 @@ function renderPo(){
   }).join('')).join('');
 }
 $('poSearch').addEventListener('click',ensurePoData);
-$('poRoute').addEventListener('keydown',e=>{if(e.key==='Enter')ensurePoData();});
+['poRoute','poStop'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')ensurePoData();}));
 ['poRoute','poDay','poPeriod','poStop','poSense'].forEach(id=>$(id).addEventListener(['poRoute','poStop'].includes(id)?'input':'change',renderPo));
 document.querySelector('[data-mode="po"]').addEventListener('click',ensurePoData);

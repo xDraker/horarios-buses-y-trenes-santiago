@@ -220,7 +220,7 @@ async function useCurrentLocation(buttonId,mode,onStation){
     return;
   }
   const original=button.textContent;
-  button.disabled=true;button.textContent='Buscando…';
+  button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Buscando…';
   status.textContent='Solicitando ubicación al navegador. Si aparece un aviso, permite el acceso.';
   try{
     const position=await requestBrowserPosition(navigator.geolocation);
@@ -255,7 +255,7 @@ async function useCurrentLocation(buttonId,mode,onStation){
     };
     status.textContent=messages[error?.code]||'No se pudo acceder a tu ubicación. Comprueba los permisos o elige una estación manualmente.';
   }finally{
-    button.disabled=false;button.textContent=button.id==='locateArrival'?arrivalLocationLabel():original;
+    button.disabled=false;button.removeAttribute('aria-busy');button.textContent=button.id==='locateArrival'?arrivalLocationLabel():original;
   }
 }
 
@@ -514,7 +514,7 @@ function handleLastTrains(){
     return;
   }
   button.disabled=true;
-  button.textContent='Consultando…';
+  button.setAttribute('aria-busy','true');button.textContent='Consultando…';
   status.textContent='Calculando primeras y últimas salidas…';
   window.setTimeout(()=>{
     try{
@@ -525,7 +525,7 @@ function handleLastTrains(){
       box.innerHTML='<div class="no-route"><strong>No se pudo completar la consulta</strong><p>'+esc(error&&error.message?error.message:'Error inesperado al procesar los horarios.')+'</p><small>El error quedó registrado para poder corregir la causa.</small></div>';
       status.textContent='Ocurrió un error al calcular las salidas.';
     }finally{
-      button.disabled=false;
+      button.disabled=false;button.removeAttribute('aria-busy');
       const first=$('trainDepartureMode').value==='first';
       button.textContent='Consultar '+(first?'primeros':'últimos')+' trenes';
     }
@@ -840,7 +840,7 @@ async function locateBusArrivals(){
   if(!window.isSecureContext||!navigator.geolocation){status.textContent='Ubicación no disponible. Ingresa el código de parada manualmente.';return;}
   const seq=++busLocationSequence,original=button.textContent;
   const current=()=>seq===busLocationSequence&&$('arrivalMode').value==='bus';
-  button.disabled=true;button.textContent='Buscando…';nearby.hidden=true;
+  button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Buscando…';nearby.hidden=true;
   status.textContent='Buscando paraderos cercanos…';
   try{
     const [position,data]=await Promise.all([requestBrowserPosition(navigator.geolocation),ensureBusData()]);
@@ -859,7 +859,7 @@ async function locateBusArrivals(){
     }
     nearby.hidden=false;$('arrivalQuery').value=stops[0].code;renderArrivals();
   }catch(error){if(current())status.textContent=error?.code===1?'Permiso de ubicación denegado. Ingresa el código manualmente.':'No fue posible localizar paraderos. Ingresa el código manualmente o reintenta.';}
-  finally{button.disabled=false;button.textContent=button.id==='locateArrival'?arrivalLocationLabel():original;}
+  finally{button.disabled=false;button.removeAttribute('aria-busy');button.textContent=button.id==='locateArrival'?arrivalLocationLabel():original;}
 }
 function arrivalLocationLabel(){return $('arrivalMode').value==='bus'?'Buscar paradas cercanas':'Buscar estaciones cercanas';}
 function arrivalOptions(){
@@ -1018,7 +1018,8 @@ async function renderBusArrivals(){
   const seq=++busArrivalSequence, stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults');
   const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && norm($('arrivalQuery').value).toUpperCase()===stop;
   resetArrivalDirection();
-  if(!/^[A-Z0-9]{2,12}$/.test(stop)){box.textContent='Ingresa un código de parada válido.';return;}
+  if(!/^[A-Z0-9]{2,12}$/.test(stop)){$('arrivalStatus').removeAttribute('aria-busy');box.textContent='Ingresa un código de parada válido.';return;}
+  $('arrivalStatus').setAttribute('aria-busy','true');
   $('arrivalStatus').textContent='Consultando RED…';
   try{
     const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:AbortSignal.timeout(90000)});
@@ -1036,11 +1037,12 @@ async function renderBusArrivals(){
     if(!current())return;
     box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
     $('arrivalStatus').textContent='Predicciones de buses temporalmente no disponibles.';
-  }
+  }finally{if(seq===busArrivalSequence)$('arrivalStatus').removeAttribute('aria-busy');}
 }
 async function renderArrivals(restoredDirection){
   if($('arrivalMode').value==='bus')return renderBusArrivals();
   ++busArrivalSequence;
+  $('arrivalStatus').removeAttribute('aria-busy');
   if(!gtfs){$('arrivalResults').innerHTML='<div class="loading">Cargando datos de transporte…</div>';return;}
   return renderTrainArrivals(restoredDirection);
 }
@@ -1186,7 +1188,7 @@ $('dailyLine').addEventListener('change',()=>{$('dailyDirection').value='';rende
 $('dailyDirection').addEventListener('change',renderDaily);
 $('dailyExpress').addEventListener('change',renderDaily);
 
-$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;++busArrivalSequence;$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
+$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;++busArrivalSequence;$('arrivalStatus').removeAttribute('aria-busy');$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance,accuracy)=>{
@@ -1326,14 +1328,14 @@ function ensurePoData(){
   ensurePoDestinations();
   if(poRoutes){renderPo();return;}
   if(poLoading)return;
-  $('poResults').textContent='Cargando itinerarios PO…';
+  $('poResults').setAttribute('aria-busy','true');$('poResults').textContent='Cargando itinerarios PO…';
   poLoading=fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO no disponible');return r.json();}).then(data=>{
     if(!Array.isArray(data.routes))throw Error('PO inválido');
     poRoutes=data.routes;
     const codes=[...new Set(poRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
     $('poOptions').replaceChildren(...codes.map(c=>new Option(c,c)));
     renderPo();
-  }).catch(()=>{$('poResults').textContent='Itinerarios PO aún no disponibles. Vuelve a abrir esta pestaña para reintentar.';}).finally(()=>{poLoading=null;});
+  }).catch(()=>{$('poResults').textContent='Itinerarios PO aún no disponibles. Vuelve a abrir esta pestaña para reintentar.';}).finally(()=>{poLoading=null;$('poResults').removeAttribute('aria-busy');});
 }
 function combinePoDepartures(diurnal,nocturnal){
   const seconds=value=>value.split(':').reduce((total,part)=>total*60+Number(part),0)*(value.split(':').length===2?60:1);
@@ -1466,7 +1468,7 @@ const scheduledGeo={daily:{active:false,busy:false,seq:0},po:{active:false,busy:
 function scheduledGeoButton(kind){return kind==='daily'?'locateDaily':'locatePo';}
 function stopScheduledGeo(kind){
   const state=scheduledGeo[kind],id=scheduledGeoButton(kind);
-  state.active=false;state.seq++;
+  state.active=false;state.seq++;$(id).removeAttribute('aria-busy');
   $(id).textContent=kind==='daily'?'Buscar estaciones cercanas':'Buscar paradas cercanas';
   $(id+'Nearby').hidden=true;$(id+'Status').textContent='';
 }
@@ -1476,6 +1478,7 @@ async function refreshScheduledGeo(kind){
   if(!window.isSecureContext||!navigator.geolocation){stopScheduledGeo(kind);status.textContent='Ubicación no disponible. Usa la búsqueda manual.';return;}
   state.busy=true;const seq=++state.seq,mode=kind==='daily'?$('dailyMode').value:null;
   const current=()=>state.active&&state.seq===seq&&!$(kind+'Panel').hidden&&(kind!=='daily'||$('dailyMode').value===mode);
+  $(id).setAttribute('aria-busy','true');
   status.textContent='Buscando ubicación…';
   try{
     const [position,data]=await Promise.all([requestBrowserPosition(navigator.geolocation),kind==='po'?ensureBusData():Promise.resolve(gtfs)]);
@@ -1506,7 +1509,7 @@ async function refreshScheduledGeo(kind){
     }
   }catch(error){
     if(current()){stopScheduledGeo(kind);status.textContent=error?.code===1?'Permiso de ubicación denegado. Usa la búsqueda manual.':'No fue posible obtener la ubicación. Reintenta o usa la búsqueda manual.';}
-  }finally{state.busy=false;}
+  }finally{state.busy=false;$(id).removeAttribute('aria-busy');}
 }
 for(const kind of ['daily','po']){
   const id=scheduledGeoButton(kind);

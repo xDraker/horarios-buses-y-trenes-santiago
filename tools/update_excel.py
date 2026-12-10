@@ -95,6 +95,8 @@ def main(mode):
             raise
     else:
         raise ValueError(mode)
+    if "--remove-source" in sys.argv[2:]:
+        path.unlink()
 
 if __name__ == "__main__":
     main(sys.argv[1])

@@ -1142,7 +1142,7 @@ fetch('data.json')
   })
   .then(data => {
     if (!data || !Array.isArray(data.sheets)) throw new Error('La estructura del Excel no es válida.');
-    excelData = data;
+    excelData = {...data, sheets: data.sheets.filter(sheet => !['Combinaciones L5','Combinaciones L6'].includes(sheet.name))};
     select.replaceChildren();
     excelData.sheets.forEach((sheet, index) => {
       const option = document.createElement('option');
@@ -1151,7 +1151,8 @@ fetch('data.json')
       select.appendChild(option);
     });
     const savedSheet=pendingAutoRefreshState?.fields.sheetSelect?.value;
-    renderSheet(savedSheet!==undefined?Number(savedSheet):0);
+    const sheetIndex=Number(savedSheet);
+    renderSheet(Number.isInteger(sheetIndex)&&sheetIndex>=0&&sheetIndex<excelData.sheets.length?sheetIndex:0);
     if(pendingAutoRefreshState?.mode==='sheets')applySearch();
   })
   .catch(error => {

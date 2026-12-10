@@ -49,6 +49,36 @@ def convert(path):
         raise ValueError("Incomplete PO")
     return {"routes":routes}
 
+def main():
+    sources = sorted(p for p in ROOT.iterdir()
+                     if p.is_file() and p.suffix.lower() == ".xlsx"
+                     and "po" in p.stem.lower() and not p.name.startswith("~$"))
+    if not sources:
+        print("No PO Excel found")
+        return
+    if len(sources) != 1:
+        raise ValueError(f"Multiple PO Excel files: {sources}")
+    source = sources[0]
+    data = convert(source)
+    routes = data["routes"]
+    if len({r["id"] for r in routes}) != len(routes):
+        raise ValueError("Duplicate PO routes")
+    expected = {d+"|"+p for d in ("Laboral", "Sábado", "Domingo y Festivos")
+                for p in ("Diurno", "Nocturno")}
+    for route in routes:
+        if set(route["groups"]) != expected:
+            raise ValueError(f"Incomplete groups: {route['id']}")
+    target = ROOT / "po-data.json"
+    temp = target.with_suffix(".json.tmp")
+    try:
+        temp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"),
+                                   allow_nan=False), encoding="utf-8")
+        if json.loads(temp.read_text(encoding="utf-8")) != data:
+            raise ValueError("PO JSON validation failed")
+        temp.replace(target)
+        source.unlink()
+    finally:
+        temp.unlink(missing_ok=True)
+
 if __name__ == "__main__":
-    data = convert(ROOT/"po.xlsx")
-    (ROOT/"po-data.json").write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+    main()

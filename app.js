@@ -514,7 +514,7 @@ function handleLastTrains(){
     return;
   }
   button.disabled=true;
-  button.setAttribute('aria-busy','true');button.textContent='Consultando…';
+  button.textContent='Consultando…';
   status.textContent='Calculando primeras y últimas salidas…';
   window.setTimeout(()=>{
     try{
@@ -525,7 +525,7 @@ function handleLastTrains(){
       box.innerHTML='<div class="no-route"><strong>No se pudo completar la consulta</strong><p>'+esc(error&&error.message?error.message:'Error inesperado al procesar los horarios.')+'</p><small>El error quedó registrado para poder corregir la causa.</small></div>';
       status.textContent='Ocurrió un error al calcular las salidas.';
     }finally{
-      button.disabled=false;button.removeAttribute('aria-busy');
+      button.disabled=false;
       const first=$('trainDepartureMode').value==='first';
       button.textContent='Consultar '+(first?'primeros':'últimos')+' trenes';
     }

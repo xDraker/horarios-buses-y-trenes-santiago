@@ -7,17 +7,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261210-geo">
+<link rel="manifest" href="manifest.json?v=20261210-geolabels">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261210-geo">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261210-geo">
-<link rel="stylesheet" href="styles.css?v=20261210-geo">
+<link rel="icon" type="image/png" href="favicon.png?v=20261210-geolabels">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261210-geolabels">
+<link rel="stylesheet" href="styles.css?v=20261210-geolabels">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#inicio" aria-label="Inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261210-geo" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
+    <img class="brand-icon" src="icon-192.png?v=20261210-geolabels" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · RED EN VIVO</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -45,7 +45,7 @@
     </div>
     <div class="arrivals-form">
       <div class="field"><label for="arrivalMode">Medio de transporte</label><select id="arrivalMode"><option value="bus" selected>Buses RED · Próximas llegadas</option><option value="metro">Metro · Próximos trenes</option><option value="tren">Tren Nos · Próximos trenes</option><option value="rancagua">Tren Rancagua / San Fernando · Próximos trenes</option><option value="all">Combinaciones Metro/Tren • Próximos Trenes</option></select></div>
-      <div class="field location-field"><label id="arrivalQueryLabel" for="arrivalQuery">Estación</label><div class="location-input-row"><input id="arrivalQuery" list="arrivalOptions" autocomplete="off" placeholder="Ej.: Los Héroes"><button id="locateArrival" class="geo-button" type="button">Usar mi ubicación</button></div><datalist id="arrivalOptions"></datalist><div id="arrivalNearby" hidden aria-label="Paraderos cercanos"></div></div>
+      <div class="field location-field"><label id="arrivalQueryLabel" for="arrivalQuery">Estación</label><div class="location-input-row"><input id="arrivalQuery" list="arrivalOptions" autocomplete="off" placeholder="Ej.: Los Héroes"><button id="locateArrival" class="geo-button" type="button">Buscar paradas cercanas</button></div><datalist id="arrivalOptions"></datalist><div id="arrivalNearby" hidden aria-label="Paraderos cercanos"></div></div>
       <div class="field" id="arrivalDirectionField"><label for="arrivalDirection">Sentido</label><select id="arrivalDirection" disabled><option value="">Todos los sentidos</option></select></div>
       <button id="searchArrivals" class="primary-button" type="button">Consultar llegadas</button>
     </div>
@@ -85,7 +85,7 @@
     <div class="planner-form">
       <div class="field location-field">
         <label for="originInput">Estación de origen</label>
-        <div class="location-input-row"><input id="originInput" list="stationOptions" autocomplete="off" placeholder="Ej. Los Dominicos"><button id="locatePlanner" class="geo-button" type="button">Usar mi ubicación</button></div>
+        <div class="location-input-row"><input id="originInput" list="stationOptions" autocomplete="off" placeholder="Ej. Los Dominicos"><button id="locatePlanner" class="geo-button" type="button">Buscar estación cercana</button></div>
       </div>
       <button id="swapStations" class="swap-button" type="button" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino">⇅</button>
       <div class="field">
@@ -117,7 +117,7 @@
     </div>
     <div class="last-form">
       <div class="field"><label for="trainDepartureMode">Tipo de salida</label><select id="trainDepartureMode"><option value="first">Primeros trenes</option><option value="last" selected>Últimos trenes</option></select></div>
-      <div class="field location-field"><label for="lastStationInput">Estación</label><div class="location-input-row"><input id="lastStationInput" list="lastStationOptions" autocomplete="off" placeholder="Ej. Los Héroes"><button id="locateLastTrains" class="geo-button" type="button">Usar mi ubicación</button></div></div>
+      <div class="field location-field"><label for="lastStationInput">Estación</label><div class="location-input-row"><input id="lastStationInput" list="lastStationOptions" autocomplete="off" placeholder="Ej. Los Héroes"><button id="locateLastTrains" class="geo-button" type="button">Buscar estación cercana</button></div></div>
       <datalist id="lastStationOptions"></datalist>
       <div class="field"><label for="lastDate">Fecha de servicio</label><input id="lastDate" type="date"></div>
       <label id="lastExpressFilter" class="express-filter" for="showExpress" hidden><input id="showExpress" type="checkbox" checked><span>Incluir servicio expreso (ruta verde/roja)</span></label>
@@ -188,7 +188,7 @@
     <div class="creator-copyright">© 2026 · Proyecto independiente · <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/main/LICENSE" style="color:inherit">Licencia MIT</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></div>
   </div>
 </footer>
-<script src="app.js?v=20261210-geo"></script>
+<script src="app.js?v=20261210-geolabels"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

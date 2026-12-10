@@ -34,10 +34,12 @@ def cell(c):
         result["s"] = {k:v for k,v in s.items() if v is not None}
     return result
 
-def convert(path):
+def convert(path, visible_only=False):
     book = load_workbook(path, data_only=True)
     sheets = []
     for ws in book.worksheets:
+        if visible_only and ws.sheet_state != "visible":
+            continue
         if ws.max_row * ws.max_column > 500000:
             raise ValueError("Excel demasiado grande")
         rows = [[cell(c) for c in row] for row in ws.iter_rows()]
@@ -58,10 +60,15 @@ def main(mode):
     if not canonical.exists() and len(candidates) != 1:
         raise ValueError("Subir exactamente un Excel correspondiente")
     path = canonical if canonical.exists() else candidates[0]
-    payload = convert(path)
+    payload = convert(path, visible_only=(mode == "metro"))
     if mode == "metro":
         old = json.loads((ROOT/"data.json").read_text())
-        if not {s["name"] for s in old["sheets"]}.issubset({s["name"] for s in payload["sheets"]}):
+        book = load_workbook(path, read_only=True, data_only=True)
+        try:
+            hidden = {ws.title for ws in book.worksheets if ws.sheet_state != "visible"}
+        finally:
+            book.close()
+        if not ({s["name"] for s in old["sheets"]} - hidden).issubset({s["name"] for s in payload["sheets"]}):
             raise ValueError("Faltan hojas de Metro esperadas")
         (ROOT/"data.json").write_text(json.dumps(payload,ensure_ascii=False),encoding="utf-8")
     elif mode == "redts":

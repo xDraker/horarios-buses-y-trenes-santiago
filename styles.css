@@ -149,3 +149,8 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 #arrivalsPanel .bus-arrivals-form>.primary-button{align-self:start;margin-top:20px}
 #arrivalNearby:not([hidden]){display:flex;flex-direction:column;align-items:stretch}
 @media(max-width:700px){#arrivalsPanel .arrivals-form.bus-arrivals-form{grid-template-columns:minmax(0,1fr)}#arrivalsPanel .bus-arrivals-form>.primary-button{margin-top:0}}
+
+/* Indicador de actividad: no depende de temporizadores ni de iconos externos. */
+[aria-busy="true"].geo-button::before,button[aria-busy="true"]::before,#arrivalStatus[aria-busy="true"]::before,#poResults[aria-busy="true"]::before,.loading::before{content:"";display:inline-block;width:1em;height:1em;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.15em;margin-right:.55em;animation:activity-spin .8s linear infinite;}
+@keyframes activity-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[aria-busy="true"]::before,.loading::before{animation:none!important;}}

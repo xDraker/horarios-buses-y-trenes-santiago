@@ -1142,7 +1142,7 @@ fetch('data.json')
   })
   .then(data => {
     if (!data || !Array.isArray(data.sheets)) throw new Error('La estructura del Excel no es válida.');
-    excelData = {...data, sheets: data.sheets.filter(sheet => !['Combinaciones L5','Combinaciones L6'].includes(sheet.name))};
+    excelData = data;
     select.replaceChildren();
     excelData.sheets.forEach((sheet, index) => {
       const option = document.createElement('option');

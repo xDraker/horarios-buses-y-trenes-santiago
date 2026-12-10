@@ -68,14 +68,14 @@
   <section id="poPanel" class="planner-panel" hidden>
     <div class="panel-heading"><div><p class="eyebrow">ITINERARIOS PO</p><h2>Salidas Programadas del Día para Buses RED Movilidad</h2><p class="sub">Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.</p></div><span class="source-chip">Anexo PO N.º 8</span></div>
     <div class="daily-filters">
-      <div class="field"><label for="poRoute">Recorrido</label><input id="poRoute" list="poOptions" autocomplete="off" placeholder="Ej.: 104"><datalist id="poOptions"></datalist></div>
-      <div class="field"><label for="poStop">Código de paradero (opcional)</label><input id="poStop" autocomplete="off" placeholder="Ej.: PA1"></div>
+      <div class="field"><label for="poRoute">Recorrido (opcional)</label><input id="poRoute" list="poOptions" autocomplete="off" placeholder="Ej.: 104"><datalist id="poOptions"></datalist></div>
+      <div class="field"><label for="poStop">Código de parada (opcional)</label><input id="poStop" autocomplete="off" placeholder="Ej.: PA1"></div>
       <div class="field"><label for="poSense">Sentido</label><select id="poSense"><option value="all">Todos los sentidos</option><option value="0">Ida</option><option value="1">Retorno</option></select></div>
       <div class="field"><label for="poDay">Tipo de día</label><select id="poDay"><option value="auto">Automático (Hoy)</option><option value="Laboral">DLN</option><option>Sábado</option><option>Domingo y Festivos</option></select></div>
       <div class="field"><label for="poPeriod">Servicio</label><select id="poPeriod"><option>Ambos</option><option>Diurno</option><option>Nocturno</option></select></div>
     </div>
     <button id="poSearch" class="primary-button" type="button">Consultar salidas</button>
-    <div id="poResults" class="planner-results" aria-live="polite">Selecciona un recorrido.</div>
+    <div id="poResults" class="planner-results" aria-live="polite">Ingresa un recorrido o código de parada.</div>
   </section>
   <section id="plannerPanel" class="planner-panel" hidden>
     <div class="panel-heading">

@@ -1458,3 +1458,61 @@ $('poSearch').addEventListener('click',ensurePoData);
 ['poRoute','poStop'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')ensurePoData();}));
 ['poRoute','poDay','poPeriod','poStop','poSense'].forEach(id=>$(id).addEventListener(['poRoute','poStop'].includes(id)?'input':'change',renderPo));
 document.querySelector('[data-mode="po"]').addEventListener('click',ensurePoData);
+
+ // Ubicación de salidas programadas: solo tras una acción explícita.
+const scheduledGeo={daily:{active:false,busy:false,seq:0},po:{active:false,busy:false,seq:0}};
+function scheduledGeoButton(kind){return kind==='daily'?'locateDaily':'locatePo';}
+function stopScheduledGeo(kind){
+  const state=scheduledGeo[kind],id=scheduledGeoButton(kind);
+  state.active=false;state.seq++;
+  $(id).textContent=kind==='daily'?'Buscar estaciones cercanas':'Buscar paradas cercanas';
+  $(id+'Nearby').hidden=true;$(id+'Status').textContent='';
+}
+async function refreshScheduledGeo(kind){
+  const state=scheduledGeo[kind],id=scheduledGeoButton(kind),status=$(id+'Status'),nearby=$(id+'Nearby');
+  if(!state.active||state.busy||$(kind+'Panel').hidden||document.hidden)return;
+  if(!window.isSecureContext||!navigator.geolocation){stopScheduledGeo(kind);status.textContent='Ubicación no disponible. Usa la búsqueda manual.';return;}
+  state.busy=true;const seq=++state.seq,mode=kind==='daily'?$('dailyMode').value:null;
+  const current=()=>state.active&&state.seq===seq&&!$(kind+'Panel').hidden&&(kind!=='daily'||$('dailyMode').value===mode);
+  status.textContent='Buscando ubicación…';
+  try{
+    const [position,data]=await Promise.all([requestBrowserPosition(navigator.geolocation),kind==='po'?ensureBusData():Promise.resolve(gtfs)]);
+    if(!current())return;
+    const {latitude,longitude,accuracy}=position.coords;
+    if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!data)throw Error('Datos no disponibles');
+    let results,initial,expanded;
+    if(kind==='po'){
+      results=nearestBusStops(data.s,latitude,longitude).map(x=>({...x,value:x.code,label:x.code+' · '+(x.name||'Paradero')}));
+      initial=500;expanded=1000;
+    }else{
+      results=data.stations.filter(st=>Number.isFinite(st.lat)&&Number.isFinite(st.lon)&&(mode==='all'?isRailInterchange(st):mode==='rancagua'?st.routes.some(r=>r==='MTR'||r==='EFE-SF'):st.routes.some(r=>arrivalRouteMatches(r,mode))))
+        .map(st=>({value:st.name,label:st.name+' · '+st.routes.join(' / '),distance:distanceMeters(latitude,longitude,st.lat,st.lon)})).sort((a,b)=>a.distance-b.distance).slice(0,5);
+      initial=mode==='metro'?1000:2000;expanded=mode==='metro'?2000:5000;
+    }
+    const radius=results.some(x=>x.distance<=initial)?initial:expanded;
+    results=results.filter(x=>x.distance<=radius);
+    nearby.replaceChildren();nearby.hidden=!results.length;
+    status.textContent=(results.length?'Resultados dentro de '+radius+' m':'Sin resultados dentro de '+radius+' m. Usa la búsqueda manual.')+(Number.isFinite(accuracy)?' · precisión ±'+Math.round(accuracy)+' m':' · precisión desconocida');
+    for(const result of results){
+      const option=document.createElement('button');option.type='button';option.className='geo-button';option.textContent=result.label+' · '+Math.round(result.distance)+' m';
+      option.addEventListener('click',()=>{
+        if(!current())return;
+        if(kind==='po'){$('poStop').value=result.value;ensurePoData();}
+        else{$('dailyStation').value=result.value;$('dailyLine').value='';$('dailyDirection').value='';renderDaily();}
+      });
+      nearby.appendChild(option);
+    }
+  }catch(error){
+    if(current()){stopScheduledGeo(kind);status.textContent=error?.code===1?'Permiso de ubicación denegado. Usa la búsqueda manual.':'No fue posible obtener la ubicación. Reintenta o usa la búsqueda manual.';}
+  }finally{state.busy=false;}
+}
+for(const kind of ['daily','po']){
+  const id=scheduledGeoButton(kind);
+  $(id).addEventListener('click',()=>{
+    if(scheduledGeo[kind].active){stopScheduledGeo(kind);return;}
+    scheduledGeo[kind].active=true;$(id).textContent='Detener ubicación';refreshScheduledGeo(kind);
+  });
+}
+$('dailyMode').addEventListener('change',()=>{if(scheduledGeo.daily.active){scheduledGeo.daily.seq++;$('locateDailyNearby').hidden=true;refreshScheduledGeo('daily');}});
+document.querySelectorAll('.mode-button').forEach(button=>button.addEventListener('click',()=>{for(const kind of ['daily','po'])if(button.dataset.mode!==kind&&scheduledGeo[kind].active)stopScheduledGeo(kind);}));
+window.setInterval(()=>{for(const kind of ['daily','po'])refreshScheduledGeo(kind);},60000);

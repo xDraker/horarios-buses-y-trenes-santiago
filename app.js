@@ -1014,13 +1014,17 @@ async function renderTrainArrivals(restoredDirection){
   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
 }
 let busArrivalSequence=0;
+let pendingBusArrival=null;
 async function renderBusArrivals(){
   const seq=++busArrivalSequence, stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults');
   const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && norm($('arrivalQuery').value).toUpperCase()===stop;
   resetArrivalDirection();
   if(!/^[A-Z0-9]{2,12}$/.test(stop)){$('arrivalStatus').removeAttribute('aria-busy');box.textContent='Ingresa un código de parada válido.';return;}
+  pendingBusArrival={seq,stop};
   $('arrivalStatus').setAttribute('aria-busy','true');
   $('arrivalStatus').textContent='Consultando RED…';
+  const waitingTimer=setTimeout(()=>{if(current())$('arrivalStatus').textContent='Esperando respuesta de RED…';},10000);
+  const slowTimer=setTimeout(()=>{if(current())$('arrivalStatus').textContent='La consulta está tardando más de lo habitual. El servidor podría estar iniciándose. Por favor, espera.';},30000);
   try{
     const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:AbortSignal.timeout(90000)});
     if(!response.ok)throw Error('RED no disponible');
@@ -1037,7 +1041,11 @@ async function renderBusArrivals(){
     if(!current())return;
     box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
     $('arrivalStatus').textContent='Predicciones de buses temporalmente no disponibles.';
-  }finally{if(seq===busArrivalSequence)$('arrivalStatus').removeAttribute('aria-busy');}
+  }finally{
+    clearTimeout(waitingTimer);clearTimeout(slowTimer);
+    if(pendingBusArrival?.seq===seq)pendingBusArrival=null;
+    if(seq===busArrivalSequence)$('arrivalStatus').removeAttribute('aria-busy');
+  }
 }
 async function renderArrivals(restoredDirection){
   if($('arrivalMode').value==='bus')return renderBusArrivals();
@@ -1293,6 +1301,7 @@ if (reloadButton) {
 // Evitar anuncios repetitivos durante el refresco automático.
 function refreshArrivalsInBackground(){
   if(document.hidden||$('arrivalsPanel').hidden||!$('arrivalQuery').value.trim())return;
+  if($('arrivalMode').value==='bus'&&pendingBusArrival?.seq===busArrivalSequence&&pendingBusArrival.stop===norm($('arrivalQuery').value).toUpperCase())return;
   const regions=[$('arrivalResults'),$('arrivalStatus')];
   const previous=regions.map(el=>el.getAttribute('aria-live'));
   regions.forEach(el=>el.setAttribute('aria-live','off'));

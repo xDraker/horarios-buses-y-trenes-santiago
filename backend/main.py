@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from scripts.probe_red_predictor import request, token_from_page, BASE, PAGE, API
 
 app = FastAPI(title="RED predictions")
-app.add_middleware(CORSMiddleware, allow_origins=["https://horariosbustrenmetrostgo.runs-on.dev", "https://xdraker.github.io"], allow_methods=["GET"], allow_headers=[])
+app.add_middleware(CORSMiddleware, allow_origins=["https://horariosbustrenmetrostgo.runs-on.dev", "https://xdraker.github.io", "https://horarios-transporte-preview.onrender.com"], allow_origin_regex=r"https://horarios-transporte-preview-pr-[0-9]+\.onrender\.com", allow_methods=["GET"], allow_headers=[])
 lock = threading.Lock()
 cache = OrderedDict()
 token = None

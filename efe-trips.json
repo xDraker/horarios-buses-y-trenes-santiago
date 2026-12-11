@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "source": "EFE",
-  "date": "2026-12-10",
-  "fetchedAt": "2026-12-10T01:10:12.758731-03:00",
+  "date": "2026-12-11",
+  "fetchedAt": "2026-12-11T01:28:36.161579-03:00",
   "method": "inferred-from-pairwise-timetables",
-  "uniquePairRecords": 3563,
-  "duplicatePairRecords": 2919,
-  "tripCount": 75,
+  "uniquePairRecords": 3608,
+  "duplicatePairRecords": 2964,
+  "tripCount": 76,
   "trips": [
     {
       "origin": "Estación Central",
@@ -3789,6 +3789,62 @@
         {
           "station": "Estación Central",
           "arrival": "21:45",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "origin": "Rancagua",
+      "destination": "Estación Central",
+      "stops": [
+        {
+          "station": "Rancagua",
+          "arrival": null,
+          "departure": "21:00"
+        },
+        {
+          "station": "Graneros",
+          "arrival": "21:08",
+          "departure": "21:09"
+        },
+        {
+          "station": "San Francisco",
+          "arrival": "21:15",
+          "departure": "21:16"
+        },
+        {
+          "station": "Hospital",
+          "arrival": "21:26",
+          "departure": "21:27"
+        },
+        {
+          "station": "Paine",
+          "arrival": "21:32",
+          "departure": "21:33"
+        },
+        {
+          "station": "Linderos",
+          "arrival": "21:37",
+          "departure": "21:38"
+        },
+        {
+          "station": "Buin",
+          "arrival": "21:42",
+          "departure": "21:43"
+        },
+        {
+          "station": "BuinZoo",
+          "arrival": "21:45",
+          "departure": "21:46"
+        },
+        {
+          "station": "San Bernardo",
+          "arrival": "21:56",
+          "departure": "21:57"
+        },
+        {
+          "station": "Estación Central",
+          "arrival": "22:10",
           "departure": null
         }
       ]

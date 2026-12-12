@@ -7,17 +7,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261210-geolabels">
+<link rel="manifest" href="manifest.json?v=20261212-sticky-arrivals">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261210-geolabels">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261210-geolabels">
-<link rel="stylesheet" href="styles.css?v=20261210-geolabels">
+<link rel="icon" type="image/png" href="favicon.png?v=20261212-sticky-arrivals">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261212-sticky-arrivals">
+<link rel="stylesheet" href="styles.css?v=20261212-sticky-arrivals">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#inicio" aria-label="Inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261210-geolabels" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
+    <img class="brand-icon" src="icon-192.png?v=20261212-sticky-arrivals" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · RED EN VIVO</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -51,8 +51,10 @@
     </div>
     <div class="arrivals-toolbar"><span id="arrivalSourceNote">Predicciones RED y horarios programados GTFS / EFE · actualización automática cada 60 segundos.</span><button id="refreshArrivals" class="refresh-arrivals" type="button"><span aria-hidden="true">↻ </span>Actualizar ahora</button></div>
     <p class="planner-hint" id="arrivalStatus" aria-live="polite">Selecciona el medio de transporte e ingresa un código de parada o una estación.</p>
+    <label id="arrivalScheduledField" class="express-filter"><input id="arrivalScheduled" type="checkbox"> Mostrar horarios programados (PO + GTFS)</label>
     <div id="arrivalResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Esperando consulta</strong><span>Selecciona el medio de transporte e ingresa una estación.</span></div></div>
     <aside class="method-note"><strong>Cómo interpretar los datos</strong><p>Los buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.</p></aside>
+  <div id="arrivalScheduledResults" class="planner-results" aria-live="polite" hidden></div>
   </section>
   <section id="dailyPanel" class="planner-panel" hidden>
     <div class="panel-heading"><div><p class="eyebrow">ITINERARIO COMPLETO</p><h2>Salidas Programadas del Día para Metro y Trenes</h2><p class="sub">Consulta todas las salidas de una estación, incluso las horas anteriores.</p></div><span class="source-chip">GTFS / EFE</span></div>
@@ -62,6 +64,7 @@
       <button id="dailySearch" class="primary-button" type="button" disabled>Consultar salidas</button>
     </div>
     <div class="daily-filters"><div class="field"><label for="dailyDate">Fecha de consulta</label><input type="date" id="dailyDate"></div><div class="field" id="dailyLineField" hidden><label for="dailyLine">Línea</label><select id="dailyLine"><option value="">Todas las líneas</option></select></div><div class="field"><label for="dailyDirection">Sentido</label><select id="dailyDirection"><option value="">Todos los sentidos</option></select></div><label id="dailyExpressFilter" class="express-filter" hidden><input id="dailyExpress" type="checkbox" checked> Incluir ruta verde/roja</label></div>
+    <label class="express-filter"><input id="dailyFromNow" type="checkbox"> Mostrar solo salidas desde la hora actual</label>
     <div id="dailyResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Selecciona una estación</strong><span>Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.</span></div></div>
     <aside class="method-note"><strong>Horarios programados GTFS / EFE</strong><p>Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consultada, con respaldo GTFS para Rancagua. No confirman el paso real de los trenes. Las salidas de Tren Nos son estimaciones por frecuencia. Se incluyen las salidas entre las 00:00 y las 23:59 del día civil.</p></aside>
   </section>
@@ -75,6 +78,7 @@
       <div class="field"><label for="poPeriod">Servicio</label><select id="poPeriod"><option>Ambos</option><option>Diurno</option><option>Nocturno</option></select></div>
     </div>
     <button id="poSearch" class="primary-button" type="button">Consultar salidas</button>
+    <label class="express-filter" hidden><input id="poFromNow" type="checkbox"> Mostrar solo salidas desde la hora actual</label>
     <div id="poResults" class="planner-results" aria-live="polite">Ingresa un recorrido o código de parada.</div>
   </section>
   <section id="plannerPanel" class="planner-panel" hidden>
@@ -188,7 +192,7 @@
     <div class="creator-copyright">© 2026 · Proyecto independiente · <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/main/LICENSE" style="color:inherit">Licencia MIT</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></div>
   </div>
 </footer>
-<script src="app.js?v=20261210-geolabels"></script>
+<script src="app.js?v=20261212-sticky-arrivals"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

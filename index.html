@@ -7,17 +7,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261212-sticky-arrivals">
+<link rel="manifest" href="manifest.json?v=20261212-visitor-counter">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261212-sticky-arrivals">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261212-sticky-arrivals">
-<link rel="stylesheet" href="styles.css?v=20261212-sticky-arrivals">
+<link rel="icon" type="image/png" href="favicon.png?v=20261212-visitor-counter">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261212-visitor-counter">
+<link rel="stylesheet" href="styles.css?v=20261212-visitor-counter">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#inicio" aria-label="Inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261212-sticky-arrivals" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
+    <img class="brand-icon" src="icon-192.png?v=20261212-visitor-counter" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · RED EN VIVO</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -191,8 +191,44 @@
     <div style="display:flex;justify-content:center;align-items:center;margin:8px 0"><a href="https://ai-label.org/index_es.html" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none"><span style="display:inline-flex;align-items:center;gap:6px;color:inherit"><img src="ai-label-symbol-assisted.svg" alt="" width="24" height="24" style="display:block;background:#fff;border-radius:3px;padding:2px">Con asistencia de IA</span></a></div>
     <div class="creator-copyright">© 2026 · Proyecto independiente · <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/main/LICENSE" style="color:inherit">Licencia MIT</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></div>
   </div>
+  <section id="visitorStats" hidden aria-label="Estadísticas de visitas" style="margin:16px auto;text-align:center">
+    <div style="display:flex;justify-content:center;gap:24px;flex-wrap:wrap">
+      <div><strong id="visitorTotal" style="font-size:1.4rem">—</strong><div>Visitas totales</div></div>
+      <div><strong id="visitorToday" style="font-size:1.4rem">—</strong><div>Visitas hoy</div></div>
+    </div>
+    <small>Estadísticas agregadas · GoatCounter · Actualización diferida</small>
+  </section>
 </footer>
-<script src="app.js?v=20261212-sticky-arrivals"></script>
+<script>
+(function(){
+  // Configurar con el código de sitio real de GoatCounter antes de activar.
+  const siteCode='';
+  if(location.hostname!=='horariosbustrenmetrostgo.runs-on.dev'||!/^[a-z0-9-]+$/.test(siteCode))return;
+  const base='https://'+siteCode+'.goatcounter.com';
+  const script=document.createElement('script');
+  script.src='https://gc.zgo.at/count.js';
+  script.async=true;
+  script.dataset.goatcounter=base+'/count';
+  script.dataset.goatcounterSettings=JSON.stringify({no_events:true});
+  document.head.appendChild(script);
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const date=['year','month','day'].map(k=>day.find(p=>p.type===k).value).join('-');
+  const stats=document.getElementById('visitorStats');
+  async function readCount(id,query){
+    try{
+      const response=await fetch(base+'/counter/TOTAL.json'+query,{credentials:'omit'});
+      if(!response.ok)return;
+      const data=await response.json();
+      if(typeof data.count!=='string'&&!Number.isFinite(data.count))return;
+      document.getElementById(id).textContent=String(data.count);
+      stats.hidden=false;
+    }catch(error){/* Las estadísticas nunca bloquean el transporte. */}
+  }
+  readCount('visitorTotal','');
+  readCount('visitorToday','?start='+date+'&end='+date);
+})();
+</script>
+<script src="app.js?v=20261212-visitor-counter"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

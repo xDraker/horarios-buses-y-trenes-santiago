@@ -1028,6 +1028,7 @@ async function renderBusArrivals(){
   const seq=++busArrivalSequence, stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults');
   const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && norm($('arrivalQuery').value).toUpperCase()===stop;
   resetArrivalDirection();
+  if(liveArrivalData?.code!==busNorm(stop))liveArrivalData=null;
   renderArrivalScheduled();
   if(!/^[A-Z0-9]{2,12}$/.test(stop)){delete box.dataset.redStop;$('arrivalStatus').textContent='Ingresa un código de parada válido.';$('arrivalStatus').removeAttribute('aria-busy');box.textContent='Ingresa un código de parada válido.';return;}
   pendingBusArrival={seq,stop};
@@ -1042,17 +1043,15 @@ async function renderBusArrivals(){
     const data=await response.json();
     if(!Array.isArray(data.services))throw Error('Respuesta inválida');
     if(!current())return;
-    const rows=data.services.map(s=>{
-      const buses=Array.isArray(s.buses)?s.buses:[];
-      return '<tr><td>'+transportBadge(s.service||'')+'</td><td>'+esc(s.destination||'')+'</td><td>'+ (buses.length?buses.map(b=>'<strong style="font-weight:700">'+esc(String(b.eta||'').replace(/\bY\b/g,'y'))+'</strong>'+(b.distance?' <small>· '+esc(b.distance)+' m</small>':'')).join('<br>'):esc(s.status||'Sin predicción'))+'</td></tr>';
-    }).join('');
-    box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc(stop)+'</strong></div><p class="arrival-operational"><svg class="red-live-signal" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#16803c" stroke-width="2" stroke-linecap="round" style="vertical-align:middle;margin-right:6px"><circle cx="12" cy="12" r="2" fill="#16803c"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>Predicciones en tiempo real · RED</p>'+(rows?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Llegada estimada</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">Sin servicios informados.</div>');
+    liveArrivalData={code:busNorm(stop),services:data.services,stale:false};
+    renderUnifiedBusArrivals();
     box.dataset.redStop=stop;
     $('arrivalStatus').textContent='Predicción RED: '+(data.date||'')+' '+(data.time||'')+' (hora de Santiago).';
   }catch(error){
     if(!current())return;
-    if(box.dataset.redStop!==stop)box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
-    box.querySelector('.red-live-signal')?.classList.add('red-signal-stale');
+    if(box.dataset.redStop!==stop&&!$('arrivalScheduled').checked)box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
+    if(liveArrivalData?.code===busNorm(stop))liveArrivalData.stale=true;
+    renderUnifiedBusArrivals();
     $('arrivalStatus').textContent=box.dataset.redStop===stop?'No fue posible actualizar RED. Se conservan las últimas predicciones; se reintentará automáticamente.':'Predicciones de buses temporalmente no disponibles.';
   }finally{
     clearTimeout(waitingTimer);clearTimeout(slowTimer);
@@ -1560,16 +1559,18 @@ $('dailyMode').addEventListener('change',()=>{if(scheduledGeo.daily.active){sche
 document.querySelectorAll('.mode-button').forEach(button=>button.addEventListener('click',()=>{for(const kind of ['daily','po'])if(button.dataset.mode!==kind&&scheduledGeo[kind].active)stopScheduledGeo(kind);}));
 window.setInterval(()=>{for(const kind of ['daily','po'])refreshScheduledGeo(kind);},60000);
 
-let scheduledArrivalSeq=0;
+let scheduledArrivalSeq=0,liveArrivalData=null,scheduledArrivalData=null;
 async function renderArrivalScheduled(){
   const seq=++scheduledArrivalSeq,box=$('arrivalScheduledResults'),code=busNorm($('arrivalQuery').value);
   box.hidden=$('arrivalMode').value!=='bus'||!$('arrivalScheduled').checked||!code;
-  if(box.hidden)return;
-  if(!poRoutes||!poGtfs){box.textContent='Cargando horarios programados PO + GTFS…';await Promise.all([ensurePoData(),ensurePoDestinations()]);}
+  if(box.hidden){renderUnifiedBusArrivals();return;}
+  box.hidden=true;
+  if(scheduledArrivalData?.code!==code)scheduledArrivalData=null;
+  if(!poRoutes||!poGtfs){scheduledArrivalData={code,groups:[],note:'Cargando horarios programados PO + GTFS…'};renderUnifiedBusArrivals();await Promise.all([ensurePoData(),ensurePoDestinations()]);}
   if(seq!==scheduledArrivalSeq||$('arrivalMode').value!=='bus'||!$('arrivalScheduled').checked||code!==busNorm($('arrivalQuery').value))return;
-  if(!poRoutes||!poGtfs?.poPatterns||!poGtfs?.poStopOffsets){box.textContent='Horarios programados no disponibles.';return;}
+  if(!poRoutes||!poGtfs?.poPatterns||!poGtfs?.poStopOffsets){scheduledArrivalData={code,groups:[],note:'Horarios programados no disponibles.'};renderUnifiedBusArrivals();return;}
   const date=dateISO(),day=poDayInfo(date).day,cutoff=santiagoNow().seconds,key=busDateKey(date);
-  if(key<poGtfs.m.feedStart||key>poGtfs.m.feedEnd){box.textContent='Horarios programados: GTFS fuera de vigencia.';return;}
+  if(key<poGtfs.m.feedStart||key>poGtfs.m.feedEnd){scheduledArrivalData={code,groups:[],note:'Horarios programados: GTFS fuera de vigencia.'};renderUnifiedBusArrivals();return;}
   const stops=poGtfs.s.filter(s=>busNorm(s[0])===code||busNorm(s[2])===code),routes=new Set();
   for(const stop of stops)for(const [id] of poGtfs.poStopOffsets[stop[6]]||[]){const p=poGtfs.poPatterns[id];if(p)routes.add(busNorm(poGtfs.r[p[0]][0]));}
   const groups=new Map();
@@ -1579,8 +1580,8 @@ async function renderArrivalScheduled(){
     if(!Array.isArray(steps))continue;
     for(const x of steps){const k=JSON.stringify([r.route,x.direction,x.destination]);if(!groups.has(k))groups.set(k,{route:r.route,destination:x.destination,steps:[]});groups.get(k).steps.push(x);}
   }
-  const body=[...groups.values()].map(g=>{const times=[...new Map(g.steps.sort((a,b)=>a.time-b.time).map(x=>[x.time+'|'+x.last,x])).values()].slice(0,3);return '<tr><td>'+transportBadge(g.route)+'</td><td>'+esc(g.destination)+'</td><td>'+times.map(x=>busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')).join('<br>')+'</td></tr>';}).join('');
-  box.innerHTML='<div class="results-heading"><strong><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:6px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Próximos pasos programados</strong></div><p>PO + GTFS · '+esc(dateLabel(date))+' · '+esc(poDayLabel(day))+' · Estimaciones, no predicciones RED. * Variante ambigua.</p>'+(body?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Paso estimado</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<p>No hay próximos pasos estimables.</p>');
+  scheduledArrivalData={code,groups:[...groups.values()],note:'PO + GTFS · '+dateLabel(date)+' · '+poDayLabel(day)+' · Estimaciones independientes de RED. * Variante ambigua.'};
+  renderUnifiedBusArrivals();
 }
 $('arrivalScheduled').addEventListener('change',renderArrivalScheduled);
 $('arrivalMode').addEventListener('change',renderArrivalScheduled);
@@ -1596,3 +1597,27 @@ document.head.appendChild(redSignalStyle);
 
 $('poResults').addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('details[data-po-table]')&&el.isConnected)poTableOpen.set(el.dataset.poTable,el.open);},true);
 const poDisclosureStyle=document.createElement('style');poDisclosureStyle.textContent='.po-stop-disclosure{margin:8px 0 16px}.po-stop-disclosure .po-disclosure-action::after{content:" · Mostrar tabla"}.po-stop-disclosure[open] .po-disclosure-action::after{content:" · Ocultar tabla"}';document.head.appendChild(poDisclosureStyle);
+
+function renderUnifiedBusArrivals(){
+  if($('arrivalMode').value!=='bus')return;
+  const code=busNorm($('arrivalQuery').value),box=$('arrivalResults'),show=$('arrivalScheduled').checked;
+  if(!code)return;
+  const live=liveArrivalData?.code===code?liveArrivalData:null,po=show&&scheduledArrivalData?.code===code?scheduledArrivalData:null;
+  if(!live&&!po)return;
+  const rows=(live?.services||[]).map(s=>({service:s.service||'',destination:s.destination||'',live:s,po:null}));
+  for(const g of po?.groups||[]){
+    const candidates=rows.filter(r=>r.live&&busNorm(r.service)===busNorm(g.route)&&busNorm(r.destination)&&busNorm(r.destination)===busNorm(g.destination));
+    const unique=(po.groups||[]).filter(x=>busNorm(x.route)===busNorm(g.route)&&busNorm(x.destination)===busNorm(g.destination)).length===1;
+    if(candidates.length===1&&unique&&!candidates[0].po)candidates[0].po=g;
+    else rows.push({service:g.route,destination:g.destination,live:null,po:g});
+  }
+  const signal='<svg class="red-live-signal" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#16803c" stroke-width="2" stroke-linecap="round" style="vertical-align:middle;margin-right:6px"><circle cx="12" cy="12" r="2" fill="#16803c"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
+  const clock='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const body=rows.map(r=>{
+    const buses=r.live?.buses||[],times=r.po?[...new Map(r.po.steps.slice().sort((a,b)=>a.time-b.time).map(x=>[x.time+'|'+x.last,x])).values()].slice(0,3):[];
+    return '<tr><td>'+transportBadge(r.service)+'<small style="display:block">'+esc(r.destination)+'</small></td><td class="arrival-live-value">'+(buses.length?buses.map(b=>'<strong>'+esc(String(b.eta||''))+'</strong>'+(b.distance?' <small>· '+esc(b.distance)+' m</small>':'')).join('<br>'):esc(r.live?.status||'Sin predicción'))+'</td>'+(show?'<td class="arrival-po-value">'+(times.length?times.map(x=>busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')).join('<br>'):'—')+'</td>':'')+'</tr>';
+  }).join('');
+  box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc($('arrivalQuery').value.toUpperCase())+'</strong></div>'+(body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Servicio / destino</th><th class="arrival-live-value">'+signal+' En vivo · RED</th>'+(show?'<th class="arrival-po-value">'+clock+' Programado</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table></div>':'<p>Sin servicios informados.</p>')+(show?'<p class="arrival-po-value">'+esc(po?.note||'Horarios programados pendientes.')+'</p>':'');
+  if(!live||live.stale)box.querySelector('.red-live-signal')?.classList.add('red-signal-stale');
+}
+const unifiedArrivalStyle=document.createElement('style');unifiedArrivalStyle.textContent='.arrival-live-value{color:#16803c!important}.arrival-po-value{color:#2563eb!important}@media(prefers-color-scheme:dark){.arrival-live-value{color:#4ade80!important}.arrival-po-value{color:#93c5fd!important}}';document.head.appendChild(unifiedArrivalStyle);

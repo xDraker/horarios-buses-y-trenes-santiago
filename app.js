@@ -866,6 +866,8 @@ function arrivalOptions(){
   arrivalLastMode=$('arrivalMode').value;
   $('locateArrival').textContent=arrivalLocationLabel();
   $('arrivalDirectionField').hidden=arrivalLastMode==='bus';
+  $('arrivalScheduledField').hidden=arrivalLastMode!=='bus';
+  if(arrivalLastMode!=='bus')$('arrivalScheduledResults').hidden=true;
   $('arrivalDirectionField').parentElement.classList.toggle('bus-arrivals-form',arrivalLastMode==='bus');
   const list=$('arrivalOptions');list.innerHTML='';
   const relevant=new Set();
@@ -952,7 +954,9 @@ function renderDaily(){
   rows.forEach(r=>directions.set(dailyDirectionKey(r),panelMeta(r.trip[0]).name+' · '+r.direction));
   [...directions].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([key,label])=>filter.add(new Option(label,key)));
   if(directions.has(previous))filter.value=previous;
-  const visible=rows.filter(r=>!filter.value||dailyDirectionKey(r)===filter.value);
+  $('dailyFromNow').disabled=date!==dateISO();
+  const cutoff=$('dailyFromNow').checked&&!$('dailyFromNow').disabled?santiagoNow().seconds:0;
+  const visible=rows.filter(r=>(!filter.value||dailyDirectionKey(r)===filter.value)&&r.departure>=cutoff);
   const body=visible.map(r=>{
     const meta=panelMeta(r.trip[0]);
     return '<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(r.direction,r.trip[7]===1))+expressBadge(r.direction,r.trip[7]===1)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
@@ -1024,6 +1028,7 @@ async function renderBusArrivals(){
   const seq=++busArrivalSequence, stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults');
   const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && norm($('arrivalQuery').value).toUpperCase()===stop;
   resetArrivalDirection();
+  renderArrivalScheduled();
   if(!/^[A-Z0-9]{2,12}$/.test(stop)){delete box.dataset.redStop;$('arrivalStatus').textContent='Ingresa un código de parada válido.';$('arrivalStatus').removeAttribute('aria-busy');box.textContent='Ingresa un código de parada válido.';return;}
   pendingBusArrival={seq,stop};
   $('arrivalStatus').setAttribute('aria-busy','true');
@@ -1330,12 +1335,13 @@ if(cleanUrl.searchParams.has('refresh')){
 var poRoutes=null, poLoading=null;
 var poDestinations=null,poDestinationsLoading=null,poGtfs=null;
 function ensurePoDestinations(){
-  if(poDestinations||poDestinationsLoading)return;
+  if(poDestinations||poDestinationsLoading)return poDestinationsLoading;
   poDestinationsLoading=(busData?Promise.resolve(busData):loadBusData()).then(data=>{
     poGtfs=data;
     poDestinations=data.poDestinations||{};
     renderPo();
   }).catch(()=>{}).finally(()=>{poDestinationsLoading=null;});
+  return poDestinationsLoading;
 }
 function poDestinationHeader(route,sense,label){
   const code=route.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
@@ -1345,7 +1351,7 @@ function poDestinationHeader(route,sense,label){
 function ensurePoData(){
   ensurePoDestinations();
   if(poRoutes){renderPo();return;}
-  if(poLoading)return;
+  if(poLoading)return poLoading;
   $('poResults').setAttribute('aria-busy','true');$('poResults').textContent='Cargando itinerarios PO…';
   poLoading=fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO no disponible');return r.json();}).then(data=>{
     if(!Array.isArray(data.routes))throw Error('PO inválido');
@@ -1354,6 +1360,7 @@ function ensurePoData(){
     $('poOptions').replaceChildren(...codes.map(c=>new Option(c,c)));
     renderPo();
   }).catch(()=>{$('poResults').textContent='Itinerarios PO aún no disponibles. Vuelve a abrir esta pestaña para reintentar.';}).finally(()=>{poLoading=null;$('poResults').removeAttribute('aria-busy');});
+  return poLoading;
 }
 function combinePoDepartures(diurnal,nocturnal){
   const seconds=value=>value.split(':').reduce((total,part)=>total*60+Number(part),0)*(value.split(':').length===2?60:1);
@@ -1391,8 +1398,8 @@ function poDayInfo(date){
   return {holiday,day:holiday||weekday===0?'Domingo y Festivos':weekday===6?'Sábado':'Laboral'};
 }
 function poDayLabel(day){return day==='Laboral'?'DLN':day;}
-function poStopTable(rows,route,day,date,onlyMatches=false){
-  const data=poGtfs,code=busNorm($('poStop').value),sense=$('poSense').value;
+function poStopTable(rows,route,day,date,onlyMatches=false,options={}){
+  const data=poGtfs,code=busNorm(options.code??$('poStop').value),sense=options.sense??$('poSense').value;
   if(!data?.poPatterns||!data?.poStopOffsets)return '<p>Índice PO + GTFS pendiente de actualización.</p>';
   const stops=data.s.filter(s=>busNorm(s[2])===code||busNorm(s[0])===code);
   if(!stops.length)return '<p>Paradero no encontrado en GTFS.</p>';
@@ -1432,6 +1439,10 @@ function poStopTable(rows,route,day,date,onlyMatches=false){
     results.push({origin,direction,destination:[...destinations].join(' / '),time:sorted[0],last:sorted.at(-1),uncertain:missing||sorted.length>1});
   }
   results.sort((a,b)=>a.time-b.time);
+  const cutoff=options.cutoff??(day===poDayInfo(date).day&&$('poFromNow').checked?santiagoNow().seconds:0);
+  const filtered=results.filter(x=>x.last>=cutoff);
+  if(options.raw)return filtered;
+  results.splice(0,results.length,...filtered);
   if(onlyMatches&&!results.length)return '';
   return '<div class="method-note"><strong>Paradero '+esc(stops[0][2]||code)+' · '+esc(stops[0][1])+'</strong><p>PO + GTFS: pasos estimados, no tiempo real. Calendario: '+esc(reference)+'. Se omiten salidas sin coincidencia GTFS. Un rango o asterisco indica variantes ambiguas; paso no confirmado.</p></div>'+(!results.length?'<p>No hay pasos estimables para este paradero y sentido.</p>':'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Salida origen</th><th>Sentido / destino</th><th>Paso estimado</th></tr></thead><tbody>'+results.map(x=>'<tr><td>'+busFmtTime(x.origin)+'</td><td>'+esc((x.direction===0?'Ida':'Retorno')+' · '+x.destination)+'</td><td>'+busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')+'</td></tr>').join('')+'</tbody></table></div>');
 }
@@ -1444,6 +1455,9 @@ function renderPo(){
   if(!poRoutes)return;
   const code=$('poRoute').value.trim().toUpperCase(),selected=$('poDay').value,period=$('poPeriod').value;
   const date=dateISO(),today=poDayInfo(date),day=selected==='auto'?today.day:selected;
+  $('poFromNow').disabled=day!==today.day;
+  const cutoff=$('poFromNow').checked&&!$('poFromNow').disabled?santiagoNow().seconds:0;
+  const future=value=>value!=null&&value!==''&&String(value).split(':').map(Number).reduce((a,b,i,arr)=>a+b*60**(2-i),0)>=cutoff;
   const stopCode=busNorm($('poStop').value),stopOnly=!code&&!!stopCode;
   let matches=poRoutes.filter(r=>busNorm(r.route)===busNorm(code));
   if(stopOnly){
@@ -1472,8 +1486,8 @@ function renderPo(){
   $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
     const rows=p==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+p]||[];
     if($('poStop').value.trim())return '<h3>'+esc(p)+'</h3>'+poStopTable(rows,r.route,day,date);
-    if(sense!=='all'){const i=Number(sense);return '<h3>'+esc(p)+'</h3><div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>'+poDestinationHeader(r.route,sense,i===0?'Ida':'Retorno')+'</th></tr></thead><tbody>'+rows.filter(row=>row[i]).map((row,n)=>'<tr><td>'+(n+1)+'</td><td>'+esc(poDisplayTime(row[i]))+'</td></tr>').join('')+'</tbody></table></div>';}
-    return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>'+poDestinationHeader(r.route,'0','Ida')+'</th><th>'+poDestinationHeader(r.route,'1','Retorno')+'</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(poDisplayTime(row[0]))+'</td><td>'+esc(poDisplayTime(row[1]))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
+    if(sense!=='all'){const i=Number(sense);return '<h3>'+esc(p)+'</h3><div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>'+poDestinationHeader(r.route,sense,i===0?'Ida':'Retorno')+'</th></tr></thead><tbody>'+rows.filter(row=>future(row[i])).map((row,n)=>'<tr><td>'+(n+1)+'</td><td>'+esc(poDisplayTime(row[i]))+'</td></tr>').join('')+'</tbody></table></div>';}
+    return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>'+poDestinationHeader(r.route,'0','Ida')+'</th><th>'+poDestinationHeader(r.route,'1','Retorno')+'</th></tr></thead><tbody>'+rows.filter(row=>row.some(future)).map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(poDisplayTime(future(row[0])?row[0]:null))+'</td><td>'+esc(poDisplayTime(future(row[1])?row[1]:null))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
   }).join('')).join('');
 }
 $('poSearch').addEventListener('click',ensurePoData);
@@ -1539,3 +1553,32 @@ for(const kind of ['daily','po']){
 $('dailyMode').addEventListener('change',()=>{if(scheduledGeo.daily.active){scheduledGeo.daily.seq++;$('locateDailyNearby').hidden=true;refreshScheduledGeo('daily');}});
 document.querySelectorAll('.mode-button').forEach(button=>button.addEventListener('click',()=>{for(const kind of ['daily','po'])if(button.dataset.mode!==kind&&scheduledGeo[kind].active)stopScheduledGeo(kind);}));
 window.setInterval(()=>{for(const kind of ['daily','po'])refreshScheduledGeo(kind);},60000);
+
+let scheduledArrivalSeq=0;
+async function renderArrivalScheduled(){
+  const seq=++scheduledArrivalSeq,box=$('arrivalScheduledResults'),code=busNorm($('arrivalQuery').value);
+  box.hidden=$('arrivalMode').value!=='bus'||!$('arrivalScheduled').checked||!code;
+  if(box.hidden)return;
+  if(!poRoutes||!poGtfs){box.textContent='Cargando horarios programados PO + GTFS…';await Promise.all([ensurePoData(),ensurePoDestinations()]);}
+  if(seq!==scheduledArrivalSeq||$('arrivalMode').value!=='bus'||!$('arrivalScheduled').checked||code!==busNorm($('arrivalQuery').value))return;
+  if(!poRoutes||!poGtfs?.poPatterns||!poGtfs?.poStopOffsets){box.textContent='Horarios programados no disponibles.';return;}
+  const date=dateISO(),day=poDayInfo(date).day,cutoff=santiagoNow().seconds,key=busDateKey(date);
+  if(key<poGtfs.m.feedStart||key>poGtfs.m.feedEnd){box.textContent='Horarios programados: GTFS fuera de vigencia.';return;}
+  const stops=poGtfs.s.filter(s=>busNorm(s[0])===code||busNorm(s[2])===code),routes=new Set();
+  for(const stop of stops)for(const [id] of poGtfs.poStopOffsets[stop[6]]||[]){const p=poGtfs.poPatterns[id];if(p)routes.add(busNorm(poGtfs.r[p[0]][0]));}
+  const groups=new Map();
+  for(const r of poRoutes.filter(r=>routes.has(busNorm(r.route)))){
+    const rows=combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]);
+    const steps=poStopTable(rows,r.route,day,date,true,{code,sense:'all',cutoff,raw:true});
+    if(!Array.isArray(steps))continue;
+    for(const x of steps){const k=JSON.stringify([r.route,x.direction,x.destination]);if(!groups.has(k))groups.set(k,{route:r.route,destination:x.destination,steps:[]});groups.get(k).steps.push(x);}
+  }
+  const body=[...groups.values()].map(g=>{const times=[...new Map(g.steps.sort((a,b)=>a.time-b.time).map(x=>[x.time+'|'+x.last,x])).values()].slice(0,3);return '<tr><td>'+transportBadge(g.route)+'</td><td>'+esc(g.destination)+'</td><td>'+times.map(x=>busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')).join('<br>')+'</td></tr>';}).join('');
+  box.innerHTML='<div class="results-heading"><strong>Próximos pasos programados</strong></div><p>PO + GTFS · '+esc(dateLabel(date))+' · '+esc(poDayLabel(day))+' · Estimaciones, no predicciones RED. * Variante ambigua.</p>'+(body?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Paso estimado</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<p>No hay próximos pasos estimables.</p>');
+}
+$('arrivalScheduled').addEventListener('change',renderArrivalScheduled);
+$('arrivalMode').addEventListener('change',renderArrivalScheduled);
+$('arrivalQuery').addEventListener('input',()=>{++scheduledArrivalSeq;$('arrivalScheduledResults').hidden=true;});
+$('dailyFromNow').addEventListener('change',renderDaily);
+$('poFromNow').addEventListener('change',renderPo);
+window.setInterval(()=>{if(document.hidden)return;if(!$('dailyPanel').hidden&&$('dailyFromNow').checked)renderDaily();if(!$('poPanel').hidden&&$('poFromNow').checked)renderPo();if(!$('arrivalsPanel').hidden&&$('arrivalScheduled').checked)renderArrivalScheduled();},60000);

@@ -1046,12 +1046,13 @@ async function renderBusArrivals(){
       const buses=Array.isArray(s.buses)?s.buses:[];
       return '<tr><td>'+transportBadge(s.service||'')+'</td><td>'+esc(s.destination||'')+'</td><td>'+ (buses.length?buses.map(b=>'<strong style="font-weight:700">'+esc(String(b.eta||'').replace(/\bY\b/g,'y'))+'</strong>'+(b.distance?' <small>· '+esc(b.distance)+' m</small>':'')).join('<br>'):esc(s.status||'Sin predicción'))+'</td></tr>';
     }).join('');
-    box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc(stop)+'</strong></div><p class="arrival-operational"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#16803c" stroke-width="2" stroke-linecap="round" style="vertical-align:middle;margin-right:6px"><circle cx="12" cy="12" r="2" fill="#16803c"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>Predicciones en tiempo real · RED</p>'+(rows?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Llegada estimada</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">Sin servicios informados.</div>');
+    box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc(stop)+'</strong></div><p class="arrival-operational"><svg class="red-live-signal" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#16803c" stroke-width="2" stroke-linecap="round" style="vertical-align:middle;margin-right:6px"><circle cx="12" cy="12" r="2" fill="#16803c"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>Predicciones en tiempo real · RED</p>'+(rows?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Servicio</th><th>Destino</th><th>Llegada estimada</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">Sin servicios informados.</div>');
     box.dataset.redStop=stop;
     $('arrivalStatus').textContent='Predicción RED: '+(data.date||'')+' '+(data.time||'')+' (hora de Santiago).';
   }catch(error){
     if(!current())return;
     if(box.dataset.redStop!==stop)box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
+    box.querySelector('.red-live-signal')?.classList.add('red-signal-stale');
     $('arrivalStatus').textContent=box.dataset.redStop===stop?'No fue posible actualizar RED. Se conservan las últimas predicciones; se reintentará automáticamente.':'Predicciones de buses temporalmente no disponibles.';
   }finally{
     clearTimeout(waitingTimer);clearTimeout(slowTimer);
@@ -1582,3 +1583,8 @@ $('arrivalQuery').addEventListener('input',()=>{++scheduledArrivalSeq;$('arrival
 $('dailyFromNow').addEventListener('change',renderDaily);
 $('poFromNow').addEventListener('change',renderPo);
 window.setInterval(()=>{if(document.hidden)return;if(!$('dailyPanel').hidden&&$('dailyFromNow').checked)renderDaily();if(!$('poPanel').hidden&&$('poFromNow').checked)renderPo();if(!$('arrivalsPanel').hidden&&$('arrivalScheduled').checked)renderArrivalScheduled();},60000);
+
+// Animación de señal RED; se detiene cuando las predicciones quedan desactualizadas.
+const redSignalStyle=document.createElement('style');
+redSignalStyle.textContent='.red-live-signal path{animation:redSignalPulse 1.8s ease-in-out infinite;transform-origin:center;transform-box:view-box}.red-live-signal.red-signal-stale{opacity:.55}.red-live-signal.red-signal-stale path{animation:none}@keyframes redSignalPulse{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.red-live-signal path{animation:none}}';
+document.head.appendChild(redSignalStyle);

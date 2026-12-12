@@ -1399,6 +1399,7 @@ function poDayInfo(date){
   return {holiday,day:holiday||weekday===0?'Domingo y Festivos':weekday===6?'Sábado':'Laboral'};
 }
 function poDayLabel(day){return day==='Laboral'?'DLN':day;}
+const poTableOpen=new Map();
 function poStopTable(rows,route,day,date,onlyMatches=false,options={}){
   const data=poGtfs,code=busNorm(options.code??$('poStop').value),sense=options.sense??$('poSense').value;
   if(!data?.poPatterns||!data?.poStopOffsets)return '<p>Índice PO + GTFS pendiente de actualización.</p>';
@@ -1445,7 +1446,11 @@ function poStopTable(rows,route,day,date,onlyMatches=false,options={}){
   if(options.raw)return filtered;
   results.splice(0,results.length,...filtered);
   if(onlyMatches&&!results.length)return '';
-  return '<div class="method-note"><strong>Paradero '+esc(stops[0][2]||code)+' · '+esc(stops[0][1])+'</strong><p>PO + GTFS: pasos estimados, no tiempo real. Calendario: '+esc(reference)+'. Se omiten salidas sin coincidencia GTFS. Un rango o asterisco indica variantes ambiguas; paso no confirmado.</p></div>'+(!results.length?'<p>No hay pasos estimables para este paradero y sentido.</p>':'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Salida origen</th><th>Sentido / destino</th><th>Paso estimado</th></tr></thead><tbody>'+results.map(x=>'<tr><td>'+busFmtTime(x.origin)+'</td><td>'+esc((x.direction===0?'Ida':'Retorno')+' · '+x.destination)+'</td><td>'+busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')+'</td></tr>').join('')+'</tbody></table></div>');
+  const tableKey=JSON.stringify([code,route,day,date,sense,options.group||'',$('poPeriod').value]);
+  const open=poTableOpen.get(tableKey)??results.length<=20;
+  const destinations=[...new Set(results.map(x=>x.destination).filter(Boolean))].join(' / ');
+  const disclosure='<details class="po-stop-disclosure" data-po-table="'+esc(tableKey)+'"'+(open?' open':'')+'><summary style="cursor:pointer;padding:12px 4px;font-weight:600">'+esc(route)+' · '+results.length+' pasos estimados'+(destinations?' · '+esc(destinations):'')+' <small class="po-disclosure-action"></small></summary>';
+  return '<div class="method-note"><strong>Paradero '+esc(stops[0][2]||code)+' · '+esc(stops[0][1])+'</strong><p>PO + GTFS: pasos estimados, no tiempo real. Calendario: '+esc(reference)+'. Se omiten salidas sin coincidencia GTFS. Un rango o asterisco indica variantes ambiguas; paso no confirmado.</p></div>'+(!results.length?'<p>No hay pasos estimables para este paradero y sentido.</p>':disclosure+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Salida origen</th><th>Sentido / destino</th><th>Paso estimado</th></tr></thead><tbody>'+results.map(x=>'<tr><td>'+busFmtTime(x.origin)+'</td><td>'+esc((x.direction===0?'Ida':'Retorno')+' · '+x.destination)+'</td><td>'+busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')+'</td></tr>').join('')+'</tbody></table></div></details>');
 }
 function poDisplayTime(value){
   if(value==null||value==='')return '—';
@@ -1479,14 +1484,14 @@ function renderPo(){
   if(stopOnly){
     const sections=matches.map(r=>{
       const rows=period==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+period]||[];
-      const table=poStopTable(rows,r.route,day,date,true);
+      const table=poStopTable(rows,r.route,day,date,true,{group:r.ts+'|'+r.unit});
       return table?'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+table:'';
     }).filter(Boolean);
     $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+'</div>'+(sections.join('')||'<p>No hay pasos estimables para este paradero y filtros.</p>');return;
   }
   $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
     const rows=p==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+p]||[];
-    if($('poStop').value.trim())return '<h3>'+esc(p)+'</h3>'+poStopTable(rows,r.route,day,date);
+    if($('poStop').value.trim())return '<h3>'+esc(p)+'</h3>'+poStopTable(rows,r.route,day,date,false,{group:r.ts+'|'+r.unit});
     if(sense!=='all'){const i=Number(sense);return '<h3>'+esc(p)+'</h3><div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>'+poDestinationHeader(r.route,sense,i===0?'Ida':'Retorno')+'</th></tr></thead><tbody>'+rows.filter(row=>future(row[i])).map((row,n)=>'<tr><td>'+(n+1)+'</td><td>'+esc(poDisplayTime(row[i]))+'</td></tr>').join('')+'</tbody></table></div>';}
     return '<h3>'+esc(p)+'</h3>'+ (rows.length?'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>N.º salida</th><th>'+poDestinationHeader(r.route,'0','Ida')+'</th><th>'+poDestinationHeader(r.route,'1','Retorno')+'</th></tr></thead><tbody>'+rows.filter(row=>row.some(future)).map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(poDisplayTime(future(row[0])?row[0]:null))+'</td><td>'+esc(poDisplayTime(future(row[1])?row[1]:null))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Sin salidas programadas.</p>');
   }).join('')).join('');
@@ -1588,3 +1593,6 @@ window.setInterval(()=>{if(document.hidden)return;if(!$('dailyPanel').hidden&&$(
 const redSignalStyle=document.createElement('style');
 redSignalStyle.textContent='.red-live-signal path{animation:redSignalPulse 1.8s ease-in-out infinite;transform-origin:center;transform-box:view-box}.red-live-signal.red-signal-stale{opacity:.55}.red-live-signal.red-signal-stale path{animation:none}@keyframes redSignalPulse{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.red-live-signal path{animation:none}}';
 document.head.appendChild(redSignalStyle);
+
+$('poResults').addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('details[data-po-table]')&&el.isConnected)poTableOpen.set(el.dataset.poTable,el.open);},true);
+const poDisclosureStyle=document.createElement('style');poDisclosureStyle.textContent='.po-stop-disclosure{margin:8px 0 16px}.po-stop-disclosure .po-disclosure-action::after{content:" · Mostrar tabla"}.po-stop-disclosure[open] .po-disclosure-action::after{content:" · Ocultar tabla"}';document.head.appendChild(poDisclosureStyle);

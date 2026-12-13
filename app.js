@@ -1357,7 +1357,8 @@ function ensurePoData(){
     if(!Array.isArray(data.routes))throw Error('PO inválido');
     poRoutes=data.routes;
     const codes=[...new Set(poRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
-    $('poOptions').replaceChildren(...codes.map(c=>new Option(c,c)));
+    const tsOptions=[...new Map(poRoutes.filter(r=>r.ts).map(r=>[String(r.ts),r.route])).entries()].sort((a,b)=>a[0].localeCompare(b[0],'es',{numeric:true}));
+    $('poOptions').replaceChildren(...codes.map(c=>new Option(c,c)),...tsOptions.map(([ts,route])=>new Option('Código TS '+ts+' · '+route,'TS '+ts)));
     renderPo();
   }).catch(()=>{$('poResults').textContent='Itinerarios PO aún no disponibles. Vuelve a abrir esta pestaña para reintentar.';}).finally(()=>{poLoading=null;$('poResults').removeAttribute('aria-busy');});
   return poLoading;
@@ -1467,7 +1468,8 @@ function renderPo(){
   const cutoff=$('poFromNow').checked&&!$('poFromNow').disabled?santiagoNow().seconds:0;
   const future=value=>value!=null&&value!==''&&String(value).split(':').map(Number).reduce((a,b,i,arr)=>a+b*60**(2-i),0)>=cutoff;
   const stopCode=busNorm($('poStop').value),stopOnly=!code&&!!stopCode;
-  let matches=poRoutes.filter(r=>busNorm(r.route)===busNorm(code));
+  const explicitTs=/^TS\s*[: -]?\s*/i.test(code),searchKey=busNorm(explicitTs?code.replace(/^TS\s*[: -]?\s*/i,''):code);
+  let matches=poRoutes.filter(r=>searchKey&&(!explicitTs&&busNorm(r.route)===searchKey||busNorm(r.ts)===searchKey));
   if(stopOnly){
     if(!poGtfs?.poPatterns||!poGtfs?.poStopOffsets){$('poResults').textContent='Índice PO + GTFS no disponible o cargando…';return;}
     const stops=poGtfs.s.filter(s=>busNorm(s[2])===stopCode||busNorm(s[0])===stopCode);
@@ -1481,8 +1483,8 @@ function renderPo(){
   for(const option of selector.options){const allowed=option.value==='all'?available.length!==1:available.includes(Number(option.value));option.hidden=!allowed;option.disabled=!allowed;}
   if(selector.selectedOptions[0]?.disabled)selector.value=available.length===1?String(available[0]):'all';
   const sense=selector.value;
-  for(const option of $('poSense').options){if(option.value==='all')continue;const names=poDestinations?.[busNorm(code)]?.[option.value];option.textContent=(option.value==='0'?'Ida':'Retorno')+(names?.length?' · '+names.join(' / '):'');}
-  if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':stopOnly?'No hay recorridos PO asociados a este paradero.':'Ingresa un recorrido o código de parada.';return;}
+  for(const option of $('poSense').options){if(option.value==='all')continue;const names=[...new Set(matches.flatMap(r=>poDestinations?.[busNorm(r.route)]?.[option.value]||[]))];option.textContent=(option.value==='0'?'Ida':'Retorno')+(names?.length?' · '+names.join(' / '):'');}
+  if(!matches.length){$('poResults').textContent=code?'Recorrido o Código TS no encontrado.':stopOnly?'No hay recorridos PO asociados a este paradero.':'Ingresa un recorrido, Código TS o código de parada.';return;}
   if(stopOnly){
     const sections=matches.map(r=>{
       const rows=period==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+period]||[];

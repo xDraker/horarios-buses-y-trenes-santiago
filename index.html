@@ -7,17 +7,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261212-static-red">
+<link rel="manifest" href="manifest.json?v=20261213-ts-search">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261212-static-red">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261212-static-red">
-<link rel="stylesheet" href="styles.css?v=20261212-static-red">
+<link rel="icon" type="image/png" href="favicon.png?v=20261213-ts-search">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261213-ts-search">
+<link rel="stylesheet" href="styles.css?v=20261213-ts-search">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#inicio" aria-label="Inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261212-static-red" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
+    <img class="brand-icon" src="icon-192.png?v=20261213-ts-search" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · RED EN VIVO</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -71,7 +71,7 @@
   <section id="poPanel" class="planner-panel" hidden>
     <div class="panel-heading"><div><p class="eyebrow">ITINERARIOS PO</p><h2>Salidas Programadas del Día para Buses RED Movilidad</h2><p class="sub">Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.</p></div><span class="source-chip">Anexo PO N.º 8</span></div>
     <div class="daily-filters">
-      <div class="field"><label for="poRoute">Recorrido (opcional)</label><input id="poRoute" list="poOptions" autocomplete="off" placeholder="Ej.: 104"><datalist id="poOptions"></datalist></div>
+      <div class="field"><label for="poRoute">Recorrido o Código TS (opcional)</label><input id="poRoute" list="poOptions" autocomplete="off" placeholder="Ej.: 103 o 1223"><datalist id="poOptions"></datalist></div>
       <div class="field"><label for="poStop">Código de parada (opcional)</label><div class="location-input-row"><input id="poStop" autocomplete="off" placeholder="Ej.: PA1"><button id="locatePo" class="geo-button" type="button">Buscar paradas cercanas</button></div><div id="locatePoStatus" role="status"></div><div id="locatePoNearby" hidden></div></div>
       <div class="field"><label for="poSense">Sentido</label><select id="poSense"><option value="all">Todos los sentidos</option><option value="0">Ida</option><option value="1">Retorno</option></select></div>
       <div class="field"><label for="poDay">Tipo de día</label><select id="poDay"><option value="auto">Automático (Hoy)</option><option value="Laboral">DLN</option><option>Sábado</option><option>Domingo y Festivos</option></select></div>
@@ -172,8 +172,8 @@
       <div><p class="eyebrow">TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO</p><h2>Primeras y últimas horas de servicio de RED Movilidad</h2><p class="sub">Consulta los horarios de inicio y término de operación de los servicios de RED Movilidad, según tipo de día y servicio.</p></div>
     </div>
     <div class="controls">
-      <label for="redtsSearchInput">Buscar por servicio</label>
-      <div class="tools"><input id="redtsSearchInput" type="search" placeholder="Servicio…" aria-label="Buscar por servicio"><button id="redtsClearSearch" type="button">Limpiar</button></div>
+      <label for="redtsSearchInput">Buscar por servicio o Código TS</label>
+      <div class="tools"><input id="redtsSearchInput" type="search" placeholder="Ej.: 103 o 1223" aria-label="Buscar por servicio o Código TS"><button id="redtsClearSearch" type="button">Limpiar</button></div>
       <label for="redtsDaySelect">Mostrar horarios de</label>
       <div class="select-wrap"><select id="redtsDaySelect" aria-label="Seleccionar tipo de día"><option value="todos" selected>Todos</option><option value="laboral">Laboral (DLN)</option><option value="sabado">Sábado</option><option value="domingo">Domingo</option></select><span aria-hidden="true">⌄</span></div>
     </div>
@@ -228,7 +228,7 @@
   readCount('visitorToday','?start='+date+'&end='+date);
 })();
 </script>
-<script src="app.js?v=20261212-static-red"></script>
+<script src="app.js?v=20261213-ts-search"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "source": "EFE",
-  "date": "2026-12-14",
-  "fetchedAt": "2026-12-14T01:22:32.859134-03:00",
+  "date": "2026-12-15",
+  "fetchedAt": "2026-12-15T00:33:50.295440-03:00",
   "method": "inferred-from-pairwise-timetables",
   "uniquePairRecords": 3563,
   "duplicatePairRecords": 2919,

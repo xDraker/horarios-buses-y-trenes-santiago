@@ -1,6 +1,7 @@
 import asyncio
 import json
 import threading
+import time
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -117,3 +118,24 @@ class PredictionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNot(first, second)
         self.assertIs(main.predictor.get_token("FAST", deadline, rejected=first), second)
         self.assertEqual(self.count(main.PAGE), 2)
+
+    async def test_rate_limit_does_not_call_provider_or_block_health(self):
+        with patch.object(main, "admission", main.Admission(capacity=1, refill_per_second=0)):
+            self.assertEqual((await self.lookup("FAST")).status_code, 200)
+            r = await self.lookup("NEXT")
+            self.assertEqual(r.status_code, 429)
+            self.assertEqual(r.headers["retry-after"], "1")
+            self.assertEqual(self.count(main.API, "NEXT"), 0)
+            self.assertEqual((await self.client.get("/health")).status_code, 200)
+
+    async def test_provider_cooldown_keeps_valid_cache(self):
+        self.assertEqual((await self.lookup("FAST")).status_code, 200)
+        self.request.side_effect = HTTPError("http://fixture", 429, "fixture", {"Retry-After": "20"}, None)
+        self.assertEqual((await self.lookup("NEXT")).status_code, 503)
+        calls = self.request.call_count
+        self.assertEqual((await self.lookup("FAST")).status_code, 200)
+        self.assertEqual((await self.lookup("LAST")).status_code, 503)
+        self.assertEqual(self.request.call_count, calls)
+        main.predictor.cooldown_until = time.monotonic() - 1
+        self.request.side_effect = self.provider
+        self.assertEqual((await self.lookup("LAST")).status_code, 200)

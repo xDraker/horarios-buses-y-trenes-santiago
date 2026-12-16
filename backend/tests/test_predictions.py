@@ -139,3 +139,15 @@ class PredictionTests(unittest.IsolatedAsyncioTestCase):
         main.predictor.cooldown_until = time.monotonic() - 1
         self.request.side_effect = self.provider
         self.assertEqual((await self.lookup("LAST")).status_code, 200)
+
+    async def test_structured_logs_exclude_request_values_and_health_noise(self):
+        with self.assertLogs("uvicorn.error", level="INFO") as logs:
+            await self.client.get("/health")
+            self.assertEqual((await self.lookup("FAST", "PRIVATE")).status_code, 200)
+            self.assertEqual((await self.lookup("INVALIDSTOPLONG")).status_code, 422)
+        payloads = [json.loads(record.getMessage()) for record in logs.records]
+        self.assertEqual([x["status"] for x in payloads], [200, 422])
+        for event in payloads:
+            self.assertEqual(set(event), {"event", "status", "duration_ms"})
+            self.assertEqual(event["event"], "red_prediction_response")
+            self.assertGreaterEqual(event["duration_ms"], 0)

@@ -11,3 +11,26 @@ mode('arrivals'); mode('planner'); assert.equal(downloads,0);
 mode('sheets'); mode('redts'); assert.equal(downloads,2);
 assert.match(source,/if\(metroWorkbookRequest\)return metroWorkbookRequest/);
 assert.match(source,/if\(redWorkbookRequest\)return redWorkbookRequest/);
+
+async function redFailureAndRetry(){
+  const start=source.indexOf('function ensureRedWorkbook('),end=source.indexOf("select.addEventListener('change'",start);
+  assert.ok(start>=0&&end>start);
+  const element=()=>({children:[],textContent:'',append(...c){this.children.push(...c);},replaceChildren(...c){this.children=c;},addEventListener(_,fn){this.click=fn;}});
+  const wrap=element();
+  let attempts=0,rendered=0;
+  const attempt=new Function('$','document','loadRedts','renderRedts','console',
+    'let redWorkbookRequest,redts;const pendingAutoRefreshState=null;'+source.slice(start,end)+';return ensureRedWorkbook;')(
+      ()=>wrap,{createElement:element},()=>{attempts++;return attempts===1?Promise.reject(Error('503')):Promise.resolve({rows:[]});},
+      ()=>{rendered++;wrap.replaceChildren();},{warn(){}});
+  const first=attempt();
+  assert.equal(first,attempt());
+  await first;
+  const [notice]=wrap.children;
+  assert.equal(notice.children[0].textContent,'No se pudo cargar la tabla RED');
+  assert.equal(notice.children[1].textContent,'Reintentar');
+  notice.children[1].click();
+  await attempt();
+  assert.equal(attempts,2);
+  assert.equal(rendered,1);
+}
+redFailureAndRetry().catch(error=>{console.error(error);process.exitCode=1;});

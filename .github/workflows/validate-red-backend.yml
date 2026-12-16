@@ -1,7 +1,7 @@
 name: Validate RED prediction backend
 on:
   pull_request:
-    branches: [backend/red-predictor]
+    branches: [backend/red-predictor, fix/backend-concurrency-cache, security/backend-resilience]
     paths:
       - 'backend/**'
       - 'scripts/probe_red_predictor.py'

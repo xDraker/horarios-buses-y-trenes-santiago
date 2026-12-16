@@ -28,6 +28,30 @@ def remaining(deadline):
     return seconds
 
 
+class Admission:
+    """Process-wide admission control without trusting proxy headers or retaining IPs."""
+
+    def __init__(self, capacity=40, refill_per_second=8):
+        self.capacity = capacity
+        self.refill = refill_per_second
+        self.balance = capacity
+        self.updated = time.monotonic()
+        self.lock = threading.Lock()
+
+    def allow(self):
+        with self.lock:
+            now = time.monotonic()
+            self.balance = min(self.capacity, self.balance + (now - self.updated) * self.refill)
+            self.updated = now
+            if self.balance < 1:
+                return False
+            self.balance -= 1
+            return True
+
+
+admission = Admission()
+
+
 class Predictor:
     def __init__(self, max_upstream=MAX_UPSTREAM):
         self.max_upstream = max_upstream
@@ -36,6 +60,7 @@ class Predictor:
         self.token_lock = threading.Lock()
         self.cache = OrderedDict()
         self.inflight = {}
+        self.cooldown_until = 0
         self.token = None  # (value, issued_at); object identity distinguishes renewals.
 
     def submit(self, key):
@@ -49,7 +74,7 @@ class Predictor:
                 del self.cache[key]
             future = self.inflight.get(key)
             if future is None:
-                if len(self.inflight) >= self.max_upstream:
+                if now < self.cooldown_until or len(self.inflight) >= self.max_upstream:
                     raise HTTPException(status_code=503, detail="RED predictor unavailable")
                 future = self.executor.submit(self._run, key, now + RESPONSE_TIMEOUT)
                 self.inflight[key] = future
@@ -97,6 +122,11 @@ class Predictor:
                 )
                 break
             except HTTPError as exc:
+                if exc.code == 429:
+                    value = (exc.headers or {}).get("Retry-After", "")
+                    seconds = max(1, min(30, int(value))) if value.isascii() and value.isdigit() and len(value) <= 3 else 5
+                    with self.state_lock:
+                        self.cooldown_until = max(self.cooldown_until, time.monotonic() + seconds)
                 if exc.code not in (401, 403):
                     raise
                 if attempt:
@@ -107,7 +137,7 @@ class Predictor:
         items = data["servicios"]["item"]
         if isinstance(items, dict):
             items = [items]
-        if not isinstance(items, list):
+        if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
             raise ValueError("Unexpected services")
         result = {"source": "RED", "stop": stop, "date": data.get("fechaprediccion"), "time": data.get("horaprediccion"), "status": data.get("respuestaParadero"), "services": []}
         for item in items:
@@ -135,6 +165,8 @@ def consume_exception(future):
 
 @app.get("/api/predictions/{stop}")
 async def predictions(stop: str = Path(pattern=r"^[A-Za-z0-9]{2,12}$"), service: str = Query(default="", pattern=r"^[A-Za-z0-9]{0,10}$")):
+    if not admission.allow():
+        raise HTTPException(status_code=429, detail="Too many requests", headers={"Retry-After": "1"})
     cached, future = predictor.submit((stop.upper(), service.upper()))
     if future is None:
         return cached

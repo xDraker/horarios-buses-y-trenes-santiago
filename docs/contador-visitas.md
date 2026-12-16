@@ -1,0 +1,8 @@
+# Visitas del sitio con GoatCounter
+
+Este cambio queda **inactivo** mientras `data-goatcounter-site` esté vacío en `index.html`. No usar una clave de API: el campo solo admite el código público de sitio suministrado o verificado por el responsable.
+
+- Antes de activar: confirmar código y titular, configurar `America/Santiago`, revisar la [privacidad de GoatCounter](https://www.goatcounter.com/privacy), su configuración de [sesiones](https://www.goatcounter.com/help/sessions) y el aviso del portal. Habilitar la publicación del conteo solo si está aprobada en [ajustes del sitio](https://www.goatcounter.com/help/visitor-counter). No se activa en previews, ni con DNT/GPC.
+- Con sesiones habilitadas, una visita a la misma ruta en la ventana de sesión de GoatCounter se deduplica; el contador no representa personas distintas durante todo el período. No se usa `count_unique`, que es un alias histórico. Si se desactivan sesiones, confirmar la métrica y cambiar el rótulo antes de publicar.
+- Solo se instrumenta la portada canónica, una vez por documento, sin eventos de navegación interna ni los filtros de transporte. El envío omite el referrer como dato de analítica y las lecturas públicas no envían credenciales. Si el proveedor no responde, el portal sigue funcionando y se ocultan los conteos no disponibles.
+- Para aceptar: en un ambiente autorizado, verificar que preview no carga scripts ni emite conteos. En producción, tras aprobación, comprobar un envío al abrir la portada y cero envíos al cambiar de panel; revisar luego que el tablero y el contador público reflejen registros. Los conteos públicos pueden tardar hasta cuatro horas por caché. No generar tráfico artificial masivo. Desactivar restaurando el valor vacío mediante un PR autorizado.

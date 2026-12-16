@@ -158,6 +158,17 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 .red-wait-spinner{display:inline-block;width:20px;height:20px;box-sizing:border-box;border:3px solid #b9c9da;border-top-color:#194d75;border-radius:50%;vertical-align:middle;margin-right:9px;animation:activity-spin .8s linear infinite;}
 @media(prefers-reduced-motion:reduce){.red-wait-spinner{animation:none;}}
 
+/* Presentación móvil y teclado sin ocultar información de trayectos. */
+.skip-link{position:fixed;z-index:1000;top:8px;left:8px;transform:translateY(-150%);background:#fff;color:#182536;padding:12px 16px;}
+.skip-link:focus{transform:none;}
+:where(button,a,input,select,[tabindex]):focus-visible{outline:3px solid #164984;outline-offset:3px;}
+.mode-button:focus-visible,.table-wrap:focus-visible{outline-offset:-3px;}
+#arrivalScheduledField[hidden]{display:none!important;}
+@media(max-width:600px){
+  .mode-button,#arrivalPanel button,#arrivalsPanel button{min-height:44px;}
+  #arrivalResults table.arrivals-table td:nth-child(2){white-space:normal;overflow-wrap:anywhere;text-overflow:clip;}
+}
+
 .visitor-stats { margin: 1rem auto; padding-inline: .75rem; text-align: center; }
 .visitor-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.5rem; }
 .visitor-counts strong { font-size: 1.25rem; }

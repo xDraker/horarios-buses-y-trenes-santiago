@@ -1019,48 +1019,63 @@ async function renderTrainArrivals(restoredDirection){
 }
 let busArrivalSequence=0;
 let pendingBusArrival=null;
+function cancelPendingBusArrival(){
+  if(!pendingBusArrival)return;
+  ++busArrivalSequence;
+  pendingBusArrival.controller.abort();
+  pendingBusArrival=null;
+  $('arrivalStatus').removeAttribute('aria-busy');
+  $('arrivalStatus').querySelector('.red-wait-spinner')?.remove();
+}
 function showRedWait(message){
   const status=$('arrivalStatus'), spinner=document.createElement('span');
   spinner.className='red-wait-spinner';spinner.setAttribute('aria-hidden','true');
   status.replaceChildren(spinner,document.createTextNode(message));
 }
 async function renderBusArrivals(){
-  const seq=++busArrivalSequence, stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults');
+  const stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults');
+  if(pendingBusArrival?.stop===stop)return;
+  cancelPendingBusArrival();
+  const seq=++busArrivalSequence;
   const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && norm($('arrivalQuery').value).toUpperCase()===stop;
   resetArrivalDirection();
   if(liveArrivalData?.code!==busNorm(stop))liveArrivalData=null;
   renderArrivalScheduled();
   if(!/^[A-Z0-9]{2,12}$/.test(stop)){delete box.dataset.redStop;$('arrivalStatus').textContent='Ingresa un código de parada válido.';$('arrivalStatus').removeAttribute('aria-busy');box.textContent='Ingresa un código de parada válido.';return;}
-  pendingBusArrival={seq,stop};
+  const controller=new AbortController();
+  pendingBusArrival={seq,stop,controller};
+  const deadline=setTimeout(()=>controller.abort(),90000);
   $('arrivalStatus').setAttribute('aria-busy','true');
   showRedWait('Consultando RED…');
   if(box.dataset.redStop!==stop){delete box.dataset.redStop;box.innerHTML='<div class="empty-state"><strong>Buscando próximas llegadas</strong><span>Consultando las predicciones en tiempo real del paradero '+esc(stop)+'.</span></div>';}
   const waitingTimer=setTimeout(()=>{if(current())showRedWait('Esperando respuesta de RED…');},10000);
   const slowTimer=setTimeout(()=>{if(current())showRedWait('La consulta está tardando más de lo habitual. El servidor podría estar iniciándose. Por favor, espera.');},30000);
   try{
-    const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:AbortSignal.timeout(90000)});
-    if(!response.ok)throw Error('RED no disponible');
+    const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:controller.signal});
+    if(!response.ok)throw Error('RED no disponible (HTTP '+response.status+')');
     const data=await response.json();
     if(!Array.isArray(data.services))throw Error('Respuesta inválida');
     if(!current())return;
     liveArrivalData={code:busNorm(stop),services:data.services,stale:false};
     renderUnifiedBusArrivals();
     box.dataset.redStop=stop;
-    $('arrivalStatus').textContent='Predicción RED: '+(data.date||'')+' '+(data.time||'')+' (hora de Santiago).';
+    $('arrivalStatus').textContent=(data.services.length?'Predicción RED: ':'RED no informó servicios para el paradero. Actualización: ')+(data.date||'')+' '+(data.time||'')+' (hora de Santiago).';
   }catch(error){
     if(!current())return;
+    const explanation=error.name==='AbortError'?'RED no respondió a tiempo.':error instanceof TypeError?'No fue posible conectar con RED.':'El proveedor RED no entregó predicciones válidas.';
     if(box.dataset.redStop!==stop&&!$('arrivalScheduled').checked)box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
     if(liveArrivalData?.code===busNorm(stop))liveArrivalData.stale=true;
     renderUnifiedBusArrivals();
-    $('arrivalStatus').textContent=box.dataset.redStop===stop?'No fue posible actualizar RED. Se conservan las últimas predicciones; se reintentará automáticamente.':'Predicciones de buses temporalmente no disponibles.';
+    $('arrivalStatus').textContent=explanation+(box.dataset.redStop===stop?' Se conservan las últimas predicciones.':'')+' Se reintentará automáticamente.';
   }finally{
-    clearTimeout(waitingTimer);clearTimeout(slowTimer);
+    clearTimeout(deadline);clearTimeout(waitingTimer);clearTimeout(slowTimer);
     if(pendingBusArrival?.seq===seq)pendingBusArrival=null;
     if(seq===busArrivalSequence)$('arrivalStatus').removeAttribute('aria-busy');
   }
 }
 async function renderArrivals(restoredDirection){
   if($('arrivalMode').value==='bus')return renderBusArrivals();
+  cancelPendingBusArrival();
   ++busArrivalSequence;
   delete $('arrivalResults').dataset.redStop;
   $('arrivalStatus').removeAttribute('aria-busy');
@@ -1086,8 +1101,11 @@ function setCurrentPlannerTime(){if(!plannerTimeEdited)$('plannerTime').value=fo
 setCurrentPlannerTime();
 $('plannerTime').addEventListener('input',()=>{plannerTimeEdited=true;});
 function setMode(mode){
+  if(mode!=='arrivals')cancelPendingBusArrival();
   if(mode==='planner')setCurrentPlannerTime();
   if(mode==='bus')ensureBusData();
+  if(mode==='sheets')ensureMetroWorkbook();
+  if(mode==='redts')ensureRedWorkbook();
   ['arrivals','daily','po','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
@@ -1161,7 +1179,10 @@ fetch('gtfs-data.json')
   });
 
 // La tabla Excel se carga por separado y conserva su disponibilidad aunque falle GTFS.
-fetch('data.json')
+let metroWorkbookRequest;
+function ensureMetroWorkbook(){
+  if(metroWorkbookRequest)return metroWorkbookRequest;
+  metroWorkbookRequest=fetch('data.json')
   .then(response => {
     if (!response.ok) throw new Error('No se pudo cargar data.json (HTTP ' + response.status + ')');
     return response.json();
@@ -1183,16 +1204,28 @@ fetch('data.json')
   })
   .catch(error => {
     console.warn('No se pudo cargar la tabla Excel:', error);
+    metroWorkbookRequest=null;
     title.textContent = 'Tabla Excel no disponible';
     wrap.innerHTML = '<div class="empty-state"><strong>No se pudo cargar la tabla Excel</strong><span>' + esc(error.message) + '</span></div>';
   });
 
-// RED Excel se carga en segundo plano; los datos de buses se solicitan al abrir su pestaña.
-loadRedts().then(sheet => {
+  return metroWorkbookRequest;
+}
+
+// Los libros se cargan solo al abrir su panel; los datos de buses ya eran diferidos.
+let redWorkbookRequest;
+function ensureRedWorkbook(){
+  if(redWorkbookRequest)return redWorkbookRequest;
+  redWorkbookRequest=loadRedts().then(sheet => {
   redts = sheet;
   renderRedts();
   if(pendingAutoRefreshState?.mode==='redts')applyRedtsSearch();
-}).catch(error => console.warn('No se pudo cargar la tabla RED:', error));
+}).catch(error => {
+    redWorkbookRequest=null;
+    console.warn('No se pudo cargar la tabla RED:', error);
+  });
+  return redWorkbookRequest;
+}
 
 select.addEventListener('change',()=>renderSheet(Number(select.value)));
 search.addEventListener('input',applySearch);
@@ -1210,7 +1243,7 @@ $('dailyLine').addEventListener('change',()=>{$('dailyDirection').value='';rende
 $('dailyDirection').addEventListener('change',renderDaily);
 $('dailyExpress').addEventListener('change',renderDaily);
 
-$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;++busArrivalSequence;delete $('arrivalResults').dataset.redStop;$('arrivalStatus').removeAttribute('aria-busy');$('arrivalStatus').textContent=$('arrivalMode').value==='bus'?'Ingresa un código de parada.':'Ingresa una estación.';$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
+$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;cancelPendingBusArrival();++busArrivalSequence;delete $('arrivalResults').dataset.redStop;$('arrivalStatus').removeAttribute('aria-busy');$('arrivalStatus').textContent=$('arrivalMode').value==='bus'?'Ingresa un código de parada.':'Ingresa una estación.';$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance,accuracy)=>{
@@ -1229,6 +1262,7 @@ $('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLas
 }));
 
 $('arrivalQuery').addEventListener('input',()=>{
+  if(pendingBusArrival&&pendingBusArrival.stop!==norm($('arrivalQuery').value).toUpperCase())cancelPendingBusArrival();
   if(!gtfs)return;
   if($('arrivalMode').value==='bus')return;
   const mode=$('arrivalMode').value,station=panelStation($('arrivalQuery').value.trim(),mode);
@@ -1324,7 +1358,10 @@ function refreshArrivalsInBackground(){
   });
 }
 window.setInterval(refreshArrivalsInBackground,60000);
-document.addEventListener('visibilitychange',refreshArrivalsInBackground);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){cancelPendingBusArrival();return;}
+  refreshArrivalsInBackground();
+});
 
 const cleanUrl=new URL(window.location.href);
 if(cleanUrl.searchParams.has('refresh')){

@@ -5,7 +5,7 @@
 <h1 align="center">Horarios de Buses y Trenes en Santiago</h1>
 
 <p align="center">
-  Consulta horarios de buses RED, Metro de Santiago y Tren Nos.
+  Consulta horarios de buses RED, Metro, Tren Nos, Tren Rancagua y San Fernando.
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
 
 ---
 
-# Últimos buses y trenes de Santiago
+## Qué hace el proyecto
 
 Aplicación estática para GitHub Pages que reúne el planificador ferroviario, últimas salidas de Metro/Tren Nos y buses RED Movilidad, además de los libros Excel de referencia.
 
@@ -47,12 +47,14 @@ Aplicación estática para GitHub Pages que reúne el planificador ferroviario, 
 - `.github/workflows/build-gtfs.yml`: reconstruye ambos datasets desde el ZIP GTFS de DTPM y actualiza los archivos generados.
 
 ## Vigencia y criterios
-El feed GTFS integrado es V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Metro usa horarios por viaje; Tren Nos y los buses se publican mediante frecuencias con `exact_times=0`, por lo que esas salidas se presentan como estimaciones derivadas de los intervalos, no como horas exactas de paso. La aplicación no muestra operación en tiempo real.
+Consulta la versión y fechas del feed integrado en [`gtfs-source.json`](gtfs-source.json). Metro usa horarios por viaje; Tren Nos y los buses se publican mediante frecuencias con `exact_times=0`, por lo que esas salidas se presentan como estimaciones derivadas de los intervalos, no como horas exactas de paso. La web ofrece predicciones en vivo para buses RED; Metro y Trenes EFE no muestran posición, retraso ni operación en tiempo real. La disponibilidad y el origen de cada resultado se indican en la consulta.
 
 La consulta de buses considera los calendarios y excepciones del GTFS. La búsqueda acepta el identificador de parada `stop_id` (por ejemplo PA1) o el código/nombre de servicio (por ejemplo 506).
 
 
 ## Calidad y mantenimiento
+
+Para mantener, diagnosticar o recuperar el servicio, consulta el [manual de operación](docs/mantenimiento.md).
 - **ESLint:** `npx eslint app.js service-worker.js` detecta identificadores no definidos.
 - **Pruebas de lógica:** `node tests/app-logic.test.js` verifica fechas de Santiago, calendarios GTFS, servicios después de medianoche y rutas de estaciones.
 - **Pruebas de navegador:** `node tests/browser-smoke.test.js` ejecuta recorridos de navegación, planificador, llegadas, primeros/últimos trenes y buses con Playwright.

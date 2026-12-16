@@ -76,13 +76,12 @@ def extract(sha, cwd):
         arch.extractall(cwd, filter="data")
     temp.unlink()
 
-def node_tests(cwd):
+def node_tests(cwd, row):
     paths = sorted(p for p in (cwd / "tests").glob("*.test.js") if "browser" not in p.name)
     if not paths:
         raise RuntimeError("No Node fixtures found")
     for path in paths:
-        cmdtest(["node", str(path)], cwd)
-    return str(len(paths)) + " files"
+        add(row, "JS " + path.name, lambda: cmdtest(["node", str(path)], cwd))
 
 def local_docs(cwd, paths):
     count = 0
@@ -100,7 +99,7 @@ def local_docs(cwd, paths):
             count += 1
     return str(count) + " local links"
 
-def browser_run(cwd, n):
+def browser_run(cwd, mode):
     local_test = cwd / "tests" / "qa-browser-smoke.cjs"
     source = (cwd / "tests" / "browser-smoke.test.js").read_text()
     needle = "const page = await browser.newPage();"
@@ -128,10 +127,10 @@ def browser_run(cwd, n):
                     break
             except OSError:
                 time.sleep(.15)
-        cmdtest(["node", str(local_test)], cwd, env, 80)
-        if n in {0, 60, 74}:
+        if mode == "offline":
             cmdtest(["node", str(ROOT / "qa-render/offline.cjs")], cwd, env, 45)
-            return "Browser regression + offline navigation"
+            return "Offline navigation"
+        cmdtest(["node", str(local_test)], cwd, env, 80)
         return "Browser regression"
     finally:
         server.terminate()
@@ -150,7 +149,7 @@ def run(pr, parent, old, new, browser_ready):
             add(row, "Arranque Uvicorn y /health", lambda: backend_health(target, old))
         else:
             if n in {0, 59, 60, 65, 67, 69, 70, 72, 73, 74}:
-                add(row, "Regresiones JS", lambda: node_tests(target))
+                node_tests(target, row)
             if n in {59, 63}:
                 executable = new if n == 63 else old
                 add(row, "Contrato HTTP y CORS", lambda: cmdtest([executable, "-m", "unittest", "discover", "-s", "backend/tests", "-q"], target))
@@ -164,7 +163,9 @@ def run(pr, parent, old, new, browser_ready):
                 add(row,"Dependencias instaladas",lambda: cmdtest([new,"-m","pip","check"],target))
             if n in BROWSER_PRS:
                 if browser_ready:
-                    add(row,"Chromium",lambda: browser_run(target,n))
+                    add(row,"Chromium",lambda: browser_run(target,"smoke"))
+                    if n in {0, 60, 74}:
+                        add(row,"PWA offline",lambda: browser_run(target,"offline"))
                 else:
                     row["tests"].append({"name":"Chromium","status":"not_run","summary":"Browser installation unavailable in this build"})
         if n in DOCS:

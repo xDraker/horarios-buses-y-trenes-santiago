@@ -21,11 +21,11 @@ def token_from_page(html):
         return match.group()
     raise ValueError("No public predictor token found")
 
-def request(path, params, referer=None):
+def request(path, params, referer=None, *, timeout=20):
     headers = {"User-Agent": "Mozilla/5.0", "Accept": "application/json,text/html"}
     if referer:
         headers["Referer"] = referer
-    with urlopen(Request(BASE + path + "?" + urlencode(params), headers=headers), timeout=20) as response:
+    with urlopen(Request(BASE + path + "?" + urlencode(params), headers=headers), timeout=timeout) as response:
         return response.read().decode("utf-8"), response.headers.get("Access-Control-Allow-Origin", "absent")
 
 def summarize(data):

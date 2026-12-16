@@ -3,14 +3,11 @@
 //   así se ve el horario más reciente con conexión y sigue funcionando sin ella.
 // - Archivos versionados (?v=...): caché primero, porque su URL cambia al publicar.
 // Sube APP_ASSET_VERSION en cada publicación para renovar la caché.
-const APP_ASSET_VERSION = '20261212-sticky-arrivals';
+const APP_ASSET_VERSION = '20261216-navigation-integrity';
 const CACHE = 'horarios-' + APP_ASSET_VERSION;
 const NETWORK_TIMEOUT_MS = 3500;
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
-});
-
+// No usar skipWaiting: se activa al cerrarse las pestañas anteriores.
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
@@ -20,34 +17,66 @@ self.addEventListener('activate', event => {
 });
 
 function cacheResponse(key, response) {
-  if (!response || !response.ok || response.type !== 'basic') return;
+  if (!response.ok || response.type !== 'basic' || response.redirected) return Promise.resolve();
   const copy = response.clone();
-  caches.open(CACHE).then(cache => cache.put(key, copy)).catch(() => {});
+  return caches.open(CACHE).then(cache => cache.put(key, copy)).catch(() => {});
 }
 
-// Red primero; si tarda más de NETWORK_TIMEOUT_MS o falla, usa la caché.
-// La descarga continúa en segundo plano y deja la caché actualizada.
-function networkFirst(event, request, key) {
+async function cachedResponse(key) {
+  try {
+    return await (await caches.open(CACHE)).match(key);
+  } catch {
+    return undefined;
+  }
+}
+
+function navigationKey(url) {
+  const scope = new URL(self.registration.scope);
+  if (url.pathname === scope.pathname + 'index.html') url.pathname = scope.pathname;
+  url.searchParams.delete('refresh');
+  url.hash = '';
+  return url.href;
+}
+
+// El evento mantiene vivo al worker hasta finalizar la escritura, incluso si el
+// usuario ya recibió un resultado en caché.
+function fetchAndStore(event, request, key) {
+  let write = Promise.resolve();
   const network = fetch(request).then(response => {
-    cacheResponse(key, response);
+    write = cacheResponse(key, response);
     return response;
   });
-  event.waitUntil(network.catch(() => {}));
-  return caches.match(key).then(cached => {
+  event.waitUntil(network.then(() => write, () => {}));
+  return network;
+}
+
+function networkFirst(event, request, key) {
+  const network = fetchAndStore(event, request, key);
+  const outcome = network.then(response => ({response}), error => ({error}));
+  return cachedResponse(key).then(async cached => {
     if (!cached) return network;
-    const timeout = new Promise(resolve => setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS));
-    return Promise.race([network.catch(() => null), timeout]).then(response => response || cached);
+    let timer;
+    try {
+      const timeout = new Promise(resolve => { timer = setTimeout(() => resolve({}), NETWORK_TIMEOUT_MS); });
+      const {response} = await Promise.race([outcome, timeout]);
+      // No enmascarar 404/403: solo fallos transitorios del servidor.
+      return response && response.status < 500 ? response : cached;
+    } finally {
+      clearTimeout(timer);
+    }
   });
 }
 
-function cacheFirst(request) {
-  return caches.match(request).then(cached => {
-    if (cached) return cached;
-    return fetch(request).then(response => {
-      cacheResponse(request, response);
-      return response;
-    });
+function cacheFirst(event, request) {
+  // Registrar waitUntil sin esperar la lectura: la validación del evento
+  // no depende de que la promesa de caché resuelva a tiempo.
+  const result = cachedResponse(request).then(async cached => {
+    if (cached) return {response: cached};
+    const response = await fetch(request);
+    return {response, write: cacheResponse(request, response)};
   });
+  event.waitUntil(result.then(({write}) => write, () => {}));
+  return result.then(({response}) => response);
 }
 
 self.addEventListener('fetch', event => {
@@ -58,10 +87,9 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    // Una sola entrada para la página, aunque la URL traiga ?refresh=... o #hash.
-    event.respondWith(networkFirst(event, request, self.registration.scope));
+    event.respondWith(networkFirst(event, request, navigationKey(url)));
   } else if (url.searchParams.has('v')) {
-    event.respondWith(cacheFirst(request));
+    event.respondWith(cacheFirst(event, request));
   } else {
     event.respondWith(networkFirst(event, request, request.url));
   }

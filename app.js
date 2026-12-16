@@ -1200,12 +1200,27 @@ function ensureMetroWorkbook(){
 let redWorkbookRequest;
 function ensureRedWorkbook(){
   if(redWorkbookRequest)return redWorkbookRequest;
+  const wrap=$('redtsTableWrap');
+  const loading=document.createElement('div');
+  loading.className='loading';
+  loading.textContent='Cargando tabla RED…';
+  wrap.replaceChildren(loading);
   redWorkbookRequest=loadRedts().then(sheet => {
-  redts = sheet;
-  renderRedts();
-  if(pendingAutoRefreshState?.mode==='redts')applyRedtsSearch();
-}).catch(error => {
+    redts = sheet;
+    renderRedts();
+    if(pendingAutoRefreshState?.mode==='redts')applyRedtsSearch();
+  }).catch(error => {
     redWorkbookRequest=null;
+    const notice=document.createElement('div');
+    notice.className='empty-state';
+    const heading=document.createElement('strong');
+    heading.textContent='No se pudo cargar la tabla RED';
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.textContent='Reintentar';
+    retry.addEventListener('click',()=>{ensureRedWorkbook();},{once:true});
+    notice.append(heading,retry);
+    wrap.replaceChildren(notice);
     console.warn('No se pudo cargar la tabla RED:', error);
   });
   return redWorkbookRequest;

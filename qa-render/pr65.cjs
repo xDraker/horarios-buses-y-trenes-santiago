@@ -73,11 +73,27 @@ async function workbook(p,kind){
    await button(q.p,'arrivals').click();await workbook(q.p,'sheets');
    const warned=q.p.waitForEvent('console',{predicate:m=>m.type()==='warning'&&m.text().includes('No se pudo cargar la tabla RED')});
    await button(q.p,'redts').click();await warned;
-   const redAfterFailure=await q.p.locator('#redtsTableWrap').innerText();
-   await button(q.p,'arrivals').click();await workbook(q.p,'redts');
+   const redPanel=q.p.locator('#redtsTableWrap');
+   await redPanel.getByText('No se pudo cargar la tabla RED',{exact:true}).waitFor();
+   await redPanel.getByRole('button',{name:'Reintentar',exact:true}).click();
+   await redPanel.locator('table tbody tr').first().waitFor({timeout:12000});
    assert.equal(q.hits[METRO],2);assert.equal(q.hits[RED],2);
-   assert.doesNotMatch(redAfterFailure,/^Cargando tabla RED/i,'RED queda mostrando «Cargando tabla RED…» después de un 503; reabrir sí recupera datos.');
    return 'Errores visibles y ambos reintentos correctos.';
+  }finally{await q.context.close();}
+ });
+ await test('PWA sin conexión: primer acceso a RED sin el libro en caché',async()=>{
+  const q=await page(browser,origin,{sw:true});
+  try{
+   await q.p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+   await q.p.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:10000});
+   await q.context.setOffline(true);
+   await button(q.p,'redts').click();
+   const redPanel=q.p.locator('#redtsTableWrap');
+   await redPanel.getByText('No se pudo cargar la tabla RED',{exact:true}).waitFor({timeout:8000});
+   await q.context.setOffline(false);
+   await redPanel.getByRole('button',{name:'Reintentar',exact:true}).click();
+   await redPanel.locator('table tbody tr').first().waitFor({timeout:12000});
+   return 'El libro no consultado no está disponible sin red; se muestra el aviso y se recupera al volver la conexión.';
   }finally{await q.context.close();}
  });
  await test('PWA sin conexión: persistencia de libros consultados',async()=>{

@@ -12,7 +12,7 @@ for name in ("index.html","resultados.json","pr60.html","pr60.json","pr60-live.h
             (out/name).write_bytes(r.read())
     except OSError:
         pass
-result={"platform":"Render build","pr":65,"base":"4ba477b09fe393e9fb96f6bc16fe7d777b40bb15","head":"043f94f80077b356e88b50c7ad8232ca344886e7","tests":[]}
+result={"platform":"Render build","pr":65,"base":"4ba477b09fe393e9fb96f6bc16fe7d777b40bb15","head":"c0ed23b73f0de42df10d6ff8deb493d900ee25ad","tests":[]}
 env=dict(os.environ,NODE_PATH=str(pathlib.Path(".qa-node/node_modules").resolve()),PLAYWRIGHT_BROWSERS_PATH=str(pathlib.Path(".qa-browsers").resolve()))
 def run(name,cmd,secs=95):
     try:

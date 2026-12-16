@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import time
 import threading
 from collections import OrderedDict
@@ -12,6 +13,27 @@ from scripts.probe_red_predictor import request, token_from_page, BASE, PAGE, AP
 
 app = FastAPI(title="RED predictions")
 app.add_middleware(CORSMiddleware, allow_origins=["https://horariosbustrenmetrostgo.runs-on.dev", "https://xdraker.github.io", "https://horarios-transporte-preview.onrender.com"], allow_origin_regex=r"https://horarios-transporte-preview-pr-[0-9]+\.onrender\.com", allow_methods=["GET"], allow_headers=[])
+
+logger = logging.getLogger("uvicorn.error")
+
+
+@app.middleware("http")
+async def log_prediction_result(request, call_next):
+    if not request.url.path.startswith("/api/predictions/"):
+        return await call_next(request)
+    started = time.monotonic()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        logger.info("%s", json.dumps({
+            "event": "red_prediction_response",
+            "status": status,
+            "duration_ms": round((time.monotonic() - started) * 1000),
+        }))
+
 
 CACHE_TTL = 30
 CACHE_MAX = 256

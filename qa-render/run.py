@@ -45,7 +45,7 @@ def add(row, name, fn):
         note = fn()
         row["tests"].append({"name": name, "status": "pass", "summary": note or ""})
     except Exception as exc:
-        row["tests"].append({"name": name, "status": "fail", "summary": str(exc)[-1000:]})
+        row["tests"].append({"name": name, "status": "fail", "summary": re.sub(r"/tmp/qa-render-[^/ ]+/pr[0-9]+/", "", str(exc))[-1000:]})
     print(row["n"], row["sha"][:8], name, row["tests"][-1]["status"], flush=True)
 
 def cmdtest(cmd, cwd, env=None, seconds=90):
@@ -156,7 +156,7 @@ def run(pr, parent, old, new, browser_ready):
             if n in {59, 64, 68}:
                 add(row, "Regresiones Python", lambda: cmdtest([old, "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py", "-q"], target))
             if n == 59:
-                add(row, "HTML / CSS / PWA", lambda: cmdtest([old, "tools/project_assets_test.py"], target))
+                add(row, "HTML / CSS / PWA", lambda: cmdtest([old, "-m", "unittest", "discover", "-s", "tools", "-p", "project_assets_test.py", "-q"], target))
             if n == 72:
                 add(row, "Importación Excel", lambda: cmdtest([old, "-m", "unittest", "discover", "-s", "tests", "-p", "*_test.py", "-q"], target, dict(os.environ,PYTHONPATH=str(target/"tools"))))
             if n == 63:
@@ -228,7 +228,7 @@ def main():
             print("Browser unavailable: " + str(e)[-480:], flush=True)
     with tempfile.TemporaryDirectory(prefix="qa-render-") as tmp:
         parent = pathlib.Path(tmp)
-        deps = ["uvicorn==0.34.2","httpx==0.28.1","requests==2.32.5","beautifulsoup4==4.13.4","openpyxl==3.1.5"]
+        deps = ["uvicorn==0.34.2","httpx==0.28.1","requests==2.32.5","beautifulsoup4==4.13.5","openpyxl==3.1.5","tinycss2==1.4.0"]
         old = install(parent / "old", [*deps,"fastapi==0.115.12"])
         new = install(parent / "new", [*deps,"fastapi==0.141.1","starlette==1.6.0"])
         for p in batch:

@@ -1088,6 +1088,8 @@ $('plannerTime').addEventListener('input',()=>{plannerTimeEdited=true;});
 function setMode(mode){
   if(mode==='planner')setCurrentPlannerTime();
   if(mode==='bus')ensureBusData();
+  if(mode==='sheets')ensureMetroWorkbook();
+  if(mode==='redts')ensureRedWorkbook();
   ['arrivals','daily','po','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
@@ -1161,7 +1163,10 @@ fetch('gtfs-data.json')
   });
 
 // La tabla Excel se carga por separado y conserva su disponibilidad aunque falle GTFS.
-fetch('data.json')
+let metroWorkbookRequest;
+function ensureMetroWorkbook(){
+  if(metroWorkbookRequest)return metroWorkbookRequest;
+  metroWorkbookRequest=fetch('data.json')
   .then(response => {
     if (!response.ok) throw new Error('No se pudo cargar data.json (HTTP ' + response.status + ')');
     return response.json();
@@ -1183,16 +1188,28 @@ fetch('data.json')
   })
   .catch(error => {
     console.warn('No se pudo cargar la tabla Excel:', error);
+    metroWorkbookRequest=null;
     title.textContent = 'Tabla Excel no disponible';
     wrap.innerHTML = '<div class="empty-state"><strong>No se pudo cargar la tabla Excel</strong><span>' + esc(error.message) + '</span></div>';
   });
 
-// RED Excel se carga en segundo plano; los datos de buses se solicitan al abrir su pestaña.
-loadRedts().then(sheet => {
+  return metroWorkbookRequest;
+}
+
+// Los libros se cargan solo al abrir su panel; los datos de buses ya eran diferidos.
+let redWorkbookRequest;
+function ensureRedWorkbook(){
+  if(redWorkbookRequest)return redWorkbookRequest;
+  redWorkbookRequest=loadRedts().then(sheet => {
   redts = sheet;
   renderRedts();
   if(pendingAutoRefreshState?.mode==='redts')applyRedtsSearch();
-}).catch(error => console.warn('No se pudo cargar la tabla RED:', error));
+}).catch(error => {
+    redWorkbookRequest=null;
+    console.warn('No se pudo cargar la tabla RED:', error);
+  });
+  return redWorkbookRequest;
+}
 
 select.addEventListener('change',()=>renderSheet(Number(select.value)));
 search.addEventListener('input',applySearch);

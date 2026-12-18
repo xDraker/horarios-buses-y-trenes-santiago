@@ -68,6 +68,7 @@ jobs:
         run: node tests/arrival-grouping.test.js
       - name: Check source hygiene (escaped newlines)
         run: node tests/source-hygiene.test.js
+          node tests/po-nearby.test.js
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save eslint@9 globals@15 playwright@1.57.0

@@ -183,3 +183,9 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 #arrivalResults .arrival-scroll .arrivals-table td:first-child small{white-space:normal;overflow-wrap:anywhere;}
 .arrival-scroll-hint{font-size:.8rem;color:#475569;margin:4px 0 8px;}
 .arrival-scroll-hint[hidden]{display:none;}
+
+
+/* Los nombres largos de paraderos deben caber sin recortarse. */
+#locatePoStatus:not(:empty){margin:8px 0 4px;color:#475569;font-size:13px;line-height:1.4;overflow-wrap:anywhere;}
+#locatePoNearby:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;}
+#locatePoNearby .geo-button{width:100%;min-width:0;min-height:44px;padding:8px 11px;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.4;}

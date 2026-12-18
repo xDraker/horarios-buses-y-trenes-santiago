@@ -1627,7 +1627,15 @@ $('poSearch').addEventListener('click',ensurePoData);
 ['poRoute','poDay','poPeriod','poStop','poSense'].forEach(id=>$(id).addEventListener(['poRoute','poStop'].includes(id)?'input':'change',renderPo));
 document.querySelector('[data-mode="po"]').addEventListener('click',ensurePoData);
 
- // Ubicación de salidas programadas: solo tras una acción explícita.
+ // El nombre del GTFS puede venir con el código del paradero como prefijo.
+function poNearbyStopLabel(code,name){
+  const label=String(name??'').trim();
+  const prefixed=label.match(/^([a-z0-9]+)(?:\s*[-–—·:]\s*|\s+)(.*)$/i);
+  const key=code.toUpperCase();
+  const plain=prefixed?.[1].toUpperCase()===key?prefixed[2].trim():label;
+  return code+' · '+(plain&&plain.toUpperCase()!==key?plain:'Paradero');
+}
+// Ubicación de salidas programadas: solo tras una acción explícita.
 const scheduledGeo={daily:{active:false,busy:false,seq:0},po:{active:false,busy:false,seq:0}};
 function scheduledGeoButton(kind){return kind==='daily'?'locateDaily':'locatePo';}
 function stopScheduledGeo(kind){
@@ -1651,7 +1659,7 @@ async function refreshScheduledGeo(kind){
     if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!data)throw Error('Datos no disponibles');
     let results,initial,expanded;
     if(kind==='po'){
-      results=nearestBusStops(data.s,latitude,longitude).map(x=>({...x,value:x.code,label:x.code+' · '+(x.name||'Paradero')}));
+      results=nearestBusStops(data.s,latitude,longitude).map(x=>({...x,value:x.code,label:poNearbyStopLabel(x.code,x.name)}));
       initial=500;expanded=1000;
     }else{
       results=data.stations.filter(st=>Number.isFinite(st.lat)&&Number.isFinite(st.lon)&&(mode==='all'?isRailInterchange(st):mode==='rancagua'?st.routes.some(r=>r==='MTR'||r==='EFE-SF'):st.routes.some(r=>arrivalRouteMatches(r,mode))))

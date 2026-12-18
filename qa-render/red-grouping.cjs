@@ -113,10 +113,16 @@ async function candidate(p){
  const labels=getRows(rows,'103')[0].labels;
  assert.match(labels,/San Joaquín/i);
  assert.match(labels,/San Luis de Macul/i);
+ assert.ok(labels.search(/San Luis de Macul/i)<labels.search(/San Joaquín/i),'El destino programado es el rótulo principal del 103');
+ const label117=getRows(rows,'117')[0].labels;
+ assert.match(label117,/Departamental Oriente/);assert.doesNotMatch(label117,/Departamental Ote\./);
  await get(p,'arrivalScheduled').uncheck();
  rows=await snap(p);
  assert.equal(rows.length,2);assert.ok(rows.every(r=>r.scheduled===undefined));
- return 'PC7: 103 y 117 en una fila por servicio, con ambas columnas; 103 conserva los dos destinos; sin programados vuelve a dos columnas.';
+ assert.match(getRows(rows,'103')[0].labels,/San Joaquín/i);
+ assert.doesNotMatch(getRows(rows,'103')[0].labels,/San Luis de Macul/i);
+ assert.match(getRows(rows,'117')[0].labels,/Departamental Ote\./);
+ return 'PC7: una fila por servicio con el destino programado como principal y mismas horas; RED original visible si difiere. Sin programados mantiene etiquetas RED.';
 }
 async function unverified(p){
  await sendFixture(p,[{...fixtures[0],destination:'Terminal de prueba distinto'},fixtures[1]]);

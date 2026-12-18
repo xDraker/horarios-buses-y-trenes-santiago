@@ -5,7 +5,7 @@ const app=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
 const helpers=app.slice(app.indexOf('function redDestinationKey'),app.indexOf('function renderUnifiedBusArrivals'));
 const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const builder=app.slice(app.indexOf('function addScheduledArrivalSteps'),app.indexOf('async function renderArrivalScheduled'));
-const {matchRedArrivalRows:match,hasPc7Route103Proof:proof,addScheduledArrivalSteps}=new Function('busNorm',helpers+builder+';return {matchRedArrivalRows,hasPc7Route103Proof,addScheduledArrivalSteps};')(norm);
+const {matchRedArrivalRows:match,hasPc7Route103Proof:proof,redArrivalDestinationLabels:labels,addScheduledArrivalSteps}=new Function('busNorm',helpers+builder+';return {matchRedArrivalRows,hasPc7Route103Proof,redArrivalDestinationLabels,addScheduledArrivalSteps};')(norm);
 const live=(service,destination,direction)=>({service,destination,direction,buses:[{eta:'3 min'}]});
 const po=(route,destination,direction=0)=>({route,destination,direction,steps:[{time:3600,last:3600}]});
 const raw={s:[['stop','','PC7',null,null,null,5]],poStopOffsets:{5:[[0,100],[1,150]]},poPatterns:[[0,0,null,0],[1,0,null,1]],r:[['103'],['117']],d:['San Luis De Macul','Departamental Oriente']};
@@ -44,5 +44,16 @@ assert.equal(match([services[0]],[grouped[0],po('117','Departamental Oriente',1)
 assert.equal(match([services[0],live('117','Departamental Oriente')],[grouped[0]]).rows.length,3);
 assert.equal(match([live('117','Departamental Oriente')],[po('117','Departamental Oriente / Otro')]).rows.length,2);
 assert.equal(match([live('500','Plaza de Maipú')],[po('500','PLAZA DE MAIPU')]).rows.length,1);
-assert.match(app,/RED: '\+esc\(r.destination\)\+'<br>Programado: '\+esc\(r.po.destination\)/);
+assert.deepEqual(labels(pair.rows[0]),{primary:'Departamental Oriente',redAlias:''});
+assert.deepEqual(labels(pair.rows[1]),{primary:'San Luis De Macul',redAlias:'San Joaquín'});
+assert.equal(pair.rows[0].live.destination,'Departamental Ote.');
+assert.equal(pair.rows[1].live.destination,'San Joaquín');
+assert.deepEqual(match(services,[]).rows.map(labels),[
+  {primary:'Departamental Ote.',redAlias:''},
+  {primary:'San Joaquín',redAlias:''}
+]);
+assert.deepEqual(match([services[1]],[po('103','Providencia',1)],false).rows.map(labels),[
+  {primary:'San Joaquín',redAlias:''},
+  {primary:'Providencia',redAlias:''}
+]);
 console.log('RED source matching: screenshot case and ambiguous directions passed.');

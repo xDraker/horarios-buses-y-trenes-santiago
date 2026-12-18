@@ -35,13 +35,24 @@ assert.match(express.expressBadge('Destino (Ruta Roja)',true),/Ruta roja,#c8102e
 assert.match(express.expressBadge('Destino (Ruta Verde)',true),/Ruta verde,#00843d/);
 assert.equal(express.expressBadge('',false),'');
 const setup="const box=globalThis.testResultBox={}; const $=()=>box,esc=String,resolveStation=n=>({routes:n==='Metro'?['L1']:['MTN']});";
-const plans=functions(['renderJourneys','metroLastTrainNotice'],setup);
+const plans=functions(['renderJourneys','metroLastTrainNotice','metroChristmasNotice'],setup);
 for(const [station,seconds,latest,expected] of [
   ['Metro',79199,false,false],['Metro',79200,false,true],['Metro',0,true,true],['Nos',79200,false,false]
 ]){
   plans.renderJourneys({journeys:[],latestDeparture:latest},station,'Otro','2026-12-16',seconds);
   assert.equal(globalThis.testResultBox.innerHTML.includes('Información sobre el último tren de Metro'),expected);
 }
+plans.renderJourneys({journeys:[],latestDeparture:true},'Metro','Otro','2026-12-25',79200);
+assert.match(globalThis.testResultBox.innerHTML,/Metro en Navidad: verifica el horario oficial/);
+assert.doesNotMatch(globalThis.testResultBox.innerHTML,/Información sobre el último tren de Metro/);
+const holiday=functions(['metroChristmasRule'], "const gtfs={get exceptions(){return globalThis.fixtureExceptions}};");
+globalThis.fixtureExceptions=[{date:'20261225',service_id:'L',exception_type:'2'},{date:'20261225',service_id:'F',exception_type:'1'}];
+assert.deepEqual(holiday.metroChristmasRule('2026-12-25'),{omitFriday:true,openingFloor:27000});
+assert.deepEqual(holiday.metroChristmasRule('2026-12-25','2026-12-24'),{omitFriday:false,openingFloor:27000});
+globalThis.fixtureExceptions.push({date:'20261225',service_id:'V',exception_type:'1'});
+assert.equal(holiday.metroChristmasRule('2026-12-25').omitFriday,false);
+assert.equal(holiday.metroChristmasRule('2026-12-26'),null);
+delete globalThis.fixtureExceptions;
 delete globalThis.testResultBox;
 const arrivals=functions(['renderUnifiedBusArrivals'],
   "const box=globalThis.testArrivalBox={dataset:{},querySelector:()=>null}; const $=id=>({arrivalMode:{value:'bus'},arrivalQuery:{value:'PA9'},arrivalResults:box,arrivalScheduled:{checked:globalThis.useSchedule}}[id]); const busNorm=x=>String(x).toLowerCase(); const transportBadge=String,esc=String,busFmtTime=String; const liveArrivalData=globalThis.liveFixture; const scheduledArrivalData={code:'pa9',note:'Estimación de fixture',groups:[{route:'X1',destination:'Norte',steps:[{time:400,last:500,uncertain:true}]}]};");

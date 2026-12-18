@@ -1,0 +1,25 @@
+name: Validate transport contracts
+on:
+  pull_request:
+    paths:
+      - 'app.js'
+      - 'tests/transport-contracts.test.js'
+      - 'tools/update_excel.py'
+      - 'tests/transport_excel_test.py'
+      - '.github/workflows/transport-contracts.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node tests/transport-contracts.test.js
+      - run: python -m pip install openpyxl==3.1.5
+      - run: PYTHONPATH=tools python -m unittest discover -s tests -p transport_excel_test.py

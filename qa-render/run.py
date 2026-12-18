@@ -21,12 +21,13 @@ with tempfile.TemporaryDirectory() as tmp:
     root=pathlib.Path(tmp)
     control=root/'control';candidate=root/'candidate';control.mkdir();candidate.mkdir()
     def prepare():
+        repo=root/'git-data';repo.mkdir();cmd(['git','init','--bare'],repo)
         for sha,dest in [(base,control),(head,candidate)]:
-            cmd(['git','fetch','--no-tags','--depth=1','origin',sha])
+            cmd(['git','fetch','--no-tags','--depth=1','https://github.com/xDraker/horarios-buses-y-trenes-santiago.git',sha],repo)
             archive=root/'snapshot.tar'
-            cmd(['git','archive','-o',str(archive),sha])
+            cmd(['git','archive','-o',str(archive),sha],repo)
             cmd(['tar','-xf',str(archive),'-C',str(dest)])
-        files=cmd(['git','diff','--name-only',base,head]).splitlines()
+        files=cmd(['git','diff','--name-only',base,head],repo).splitlines()
         assert files==['.github/workflows/transport-contracts.yml','tests/transport-contracts.test.js','tests/transport_excel_test.py'],files
         return 'Solo difieren las pruebas y el workflow. Los archivos de aplicación y datos del usuario son idénticos.'
     if test('Identidad de aplicación y datos',prepare):

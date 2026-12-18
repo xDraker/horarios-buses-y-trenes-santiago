@@ -25,7 +25,7 @@ async function collect(browser,origin,version,width){
   await c.route('**/*',r=>{
     const u=new URL(r.request().url());
     if(u.origin===origin)return r.continue();
-    if(u.hostname==='red-transporte-backend.onrender.com'&&u.pathname==='/api/predictions/PA433')return r.fulfill({json:{date:'18-12-2026',time:'14:10',services:[{service:'QA1',destination:'Destino de prueba',buses:[{eta:'4 min',distance:315}]}]}});
+    if(u.hostname==='red-transporte-backend.onrender.com'&&u.pathname==='/api/predictions/PA433')return r.fulfill({headers:{'access-control-allow-origin':'*'},json:{date:'18-12-2026',time:'14:10',services:[{service:'QA1',destination:'Destino de prueba',buses:[{eta:'4 min',distance:315}]}]}});
     return r.abort();
   });
   const p=await c.newPage();

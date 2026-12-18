@@ -5,7 +5,7 @@ for name in ('index.html','resultados.json','pr60.html','pr60.json','pr60-live.h
     with urlopen('https://horarios-santiago-qa-1216.onrender.com/'+name,timeout=15) as r:
         (out/name).write_bytes(r.read())
 base='af42866ed0d58243ff6053db58db71d092e55f5b'
-head='06b1de2e66c60cb75f5a0351dec7de1d47451eee'
+head='340a352282679fc4d60f54546078cf3c25cd4e65'
 result={'head':head,'base':base,'tests':[]}
 env=dict(os.environ,NODE_PATH=str(pathlib.Path('.qa-node/node_modules').resolve()),PLAYWRIGHT_BROWSERS_PATH=str(pathlib.Path('.qa-browsers').resolve()),TZ='America/Santiago')
 def test(name,fn):

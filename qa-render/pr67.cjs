@@ -20,7 +20,10 @@ const serve=http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 
-const assertWait=async(p,selector,regex)=>p.waitForFunction(({selector,source,flags})=>new RegExp(source,flags).test(document.querySelector(selector)?.textContent||''),{selector,source:regex.source,flags:regex.flags});
+const assertWait=async(p,selector,regex)=>{
+ for(let i=0;i<80;i++){if(regex.test(await p.locator(selector).textContent()))return;await new Promise(r=>setTimeout(r,100));}
+ throw Error(selector+' did not match '+regex+': '+JSON.stringify(await current(p)));
+};
 function installRED(){
  const fetch0=window.fetch.bind(window);
  const pending=[],behavior={ignoreAbort:false};
@@ -64,7 +67,9 @@ async function scenario(browser,origin,version,width,run){
 }
 async function legacy(p){
  await p.evaluate(()=>window.__qaRED.behavior.ignoreAbort=true);
- await submit(p,A);await count(p,1);await reply(p,0,old);
+ await p.evaluate(stop=>document.querySelector('#arrivalQuery').value=stop,A);
+ await get(p,'searchArrivals').click();
+ await count(p,1);await reply(p,0,old);
  await assertWait(p,'#arrivalResults',/QA-VIEJO/);
  await p.clock.fastForward(60000);await count(p,2);
  await fill(p,B);await reply(p,1,old);

@@ -1,14 +1,14 @@
 import pathlib,subprocess as sp,os,json,html,tempfile
 from urllib.request import urlopen
 out=pathlib.Path('qa-report');out.mkdir(exist_ok=True)
-for name in ('index.html','resultados.json','pr60.html','pr60.json','pr60-live.html','pr60-live.json','pr65.html','pr65.json','pr65-live.html','pr65-live.json','metro-navidad.html','metro-navidad.json','metro-navidad-live.html','metro-navidad-live.json','pr72.html','pr72.json','pr67.html','pr67.json','pr67-live.html','pr67-live.json','red-grouping.html','red-grouping.json','red-grouping-live.html','red-grouping-live.json'):
+for name in ('index.html','resultados.json','pr60.html','pr60.json','pr60-live.html','pr60-live.json','pr65.html','pr65.json','pr65-live.html','pr65-live.json','metro-navidad.html','metro-navidad.json','metro-navidad-live.html','metro-navidad-live.json','pr72.html','pr72.json','pr67.html','pr67.json','pr67-live.html','pr67-live.json','red-grouping.html','red-grouping.json','red-grouping-live.html','red-grouping-live.json','pr70.html','pr70.json'):
     with urlopen('https://horarios-santiago-qa-1216.onrender.com/'+name,timeout=15) as r:
         (out/name).write_bytes(r.read())
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from functools import partial
 from threading import Thread
-base='4e66b3614037f2ae820c65b55c3a4d3ee3b123f4'
-head='b493da8e787b164873f3707d3bcbc05156a067e4'
+base='4914843268d6149de0dd83efffa0bee3ae8b2c7f'
+head='b622f00ecd5d24b452f975ce8ae7561036b2843d'
 result={'head':head,'base':base,'tests':[]}
 env=dict(os.environ,NODE_PATH=str(pathlib.Path('.qa-node/node_modules').resolve()),PLAYWRIGHT_BROWSERS_PATH=str(pathlib.Path('.qa-browsers').resolve()),TZ='America/Santiago')
 def test(name,fn):
@@ -31,14 +31,14 @@ with tempfile.TemporaryDirectory() as tmp:
             cmd(['git','archive','-o',str(archive),sha],repo)
             cmd(['tar','-xf',str(archive),'-C',str(dest)])
         files=cmd(['git','diff','--name-only',base,head],repo).splitlines()
-        assert 'app.js' in files and 'styles.css' in files and not any(p.endswith(('.json','.xlsx','.gz','.csv')) for p in files),files
+        assert 'app.js' in files and not any(p.endswith(('.json','.xlsx','.gz','.csv')) for p in files),files
         return ', '.join(files)
     def browser(snap,is_baseline,runner=env):
         server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=snap))
         Thread(target=server.serve_forever,daemon=True).start()
         try:
             runenv=dict(runner,TEST_SITE_URL='http://127.0.0.1:%d/'%server.server_port,TEST_BASELINE='1' if is_baseline else '0')
-            logs=cmd(['node',str(candidate/'tests/arrivals-accessibility-browser.test.js')],environment=runenv)
+            logs=cmd(['node',str(candidate/'tests/arrival-aliases-browser.test.js')],environment=runenv)
             return [json.loads(line) for line in logs.splitlines() if line.startswith('{')]
         finally: server.shutdown();server.server_close()
     if test('Versiones exactas: ningún archivo de datos fue modificado',prepare):
@@ -59,10 +59,19 @@ with tempfile.TemporaryDirectory() as tmp:
                     before=browser(control,True,runner);after=browser(candidate,False,runner)
                     assert len(before)==len(after)==4
                     for a,b in zip(before,after):
-                        assert a['width']==b['width'] and a['red']==b['red'],(a,b)
+                        assert (a['width'],a['stop'],a['service'],a['live'],a['scheduled'],a['destination'])==(b['width'],b['stop'],b['service'],b['live'],b['scheduled'],b['destination']) and a['rows']==2 and b['rows']==1,(a,b)
                     result['browser']={'control':before,'candidate':after}
-                    return '\n'.join(f"{a['width']} px: desborde en vivo {a['liveOnly']['overflow']} → {b['liveOnly']['overflow']} px. Dos columnas sin PO, tres con PO. Destinos y horas 103/117 idénticos." for a,b in zip(before,after))
-                test('Comparación de teclado, lectura móvil, contraste y paradero PC7 en Chromium',comparison)
-(out/'pr70.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+                    return '\n'.join(f"{b['stop']} · {b['service']} · {b['width']} px: {a['rows']} → {b['rows']} fila; se conservan destino PO, predicción y horarios." for a,b in zip(before,after))
+                test('PC495/501 y PC467/504: control vs. candidato',comparison)
+                def layout():
+                    runenv=dict(runner,TEST_BASELINE='0')
+                    server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=candidate))
+                    Thread(target=server.serve_forever,daemon=True).start()
+                    try:
+                        runenv['TEST_SITE_URL']='http://127.0.0.1:%d/'%server.server_port
+                        return cmd(['node',str(candidate/'tests/arrivals-accessibility-browser.test.js')],environment=runenv)
+                    finally: server.shutdown();server.server_close()
+                test('Regresión #70 y paradero PC7/103/117',layout)
+(out/'red-aliases.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
 rows=''.join('<h2>'+html.escape(t['name'])+': '+('aprobada' if t['pass'] is True else 'no disponible' if t['pass'] is None else 'fallida')+'</h2><pre style="white-space:pre-wrap">'+html.escape(t['detail'])+'</pre>' for t in result['tests'])
-(out/'pr70.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA · PR #70</title><h1>Accesibilidad y lectura móvil · PR #70</h1><p>Candidato <code>'+head+'</code> vs <code>'+base+'</code>. Los horarios PO/GTFS son los del repositorio; las predicciones RED están simuladas.</p>'+rows)
+(out/'red-aliases.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA · Destinos RED</title><h1>Abreviaturas en destinos RED</h1><p>Candidato <code>'+head+'</code> vs <code>'+base+'</code>. Los horarios PO/GTFS son los del repositorio; las predicciones RED están simuladas.</p>'+rows)

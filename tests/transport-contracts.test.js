@@ -54,7 +54,7 @@ assert.equal(holiday.metroChristmasRule('2026-12-25').omitFriday,false);
 assert.equal(holiday.metroChristmasRule('2026-12-26'),null);
 delete globalThis.fixtureExceptions;
 delete globalThis.testResultBox;
-const arrivals=functions(['renderUnifiedBusArrivals'],
+const arrivals=functions(['redDestinationKey','redNamedDirection','hasPc7Route103Proof','matchRedArrivalRows','renderUnifiedBusArrivals'],
   "const box=globalThis.testArrivalBox={dataset:{},querySelector:()=>null}; const $=id=>({arrivalMode:{value:'bus'},arrivalQuery:{value:'PA9'},arrivalResults:box,arrivalScheduled:{checked:globalThis.useSchedule}}[id]); const busNorm=x=>String(x).toLowerCase(); const transportBadge=String,esc=String,busFmtTime=String; const liveArrivalData=globalThis.liveFixture; const scheduledArrivalData={code:'pa9',note:'Estimación de fixture',groups:[{route:'X1',destination:'Norte',steps:[{time:400,last:500,uncertain:true}]}]};");
 globalThis.useSchedule=true;
 arrivals.renderUnifiedBusArrivals();

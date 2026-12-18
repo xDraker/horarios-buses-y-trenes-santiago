@@ -1687,6 +1687,13 @@ document.querySelectorAll('.mode-button').forEach(button=>button.addEventListene
 window.setInterval(()=>{for(const kind of ['daily','po'])refreshScheduledGeo(kind);},60000);
 
 let scheduledArrivalSeq=0,liveArrivalData=null,scheduledArrivalData=null;
+function addScheduledArrivalSteps(groups,route,steps){
+  for(const step of steps){
+    const key=JSON.stringify([route,step.direction,step.destination]);
+    if(!groups.has(key))groups.set(key,{route,direction:step.direction,destination:step.destination,steps:[]});
+    groups.get(key).steps.push(step);
+  }
+}
 async function renderArrivalScheduled(){
   const seq=++scheduledArrivalSeq,box=$('arrivalScheduledResults'),code=busNorm($('arrivalQuery').value);
   box.hidden=$('arrivalMode').value!=='bus'||!$('arrivalScheduled').checked||!code;
@@ -1705,7 +1712,7 @@ async function renderArrivalScheduled(){
     const rows=combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]);
     const steps=poStopTable(rows,r.route,day,date,true,{code,sense:'all',cutoff,raw:true});
     if(!Array.isArray(steps))continue;
-    for(const x of steps){const k=JSON.stringify([r.route,x.direction,x.destination]);if(!groups.has(k))groups.set(k,{route:r.route,destination:x.destination,steps:[]});groups.get(k).steps.push(x);}
+    addScheduledArrivalSteps(groups,r.route,steps);
   }
   scheduledArrivalData={code,groups:[...groups.values()],note:'PO + GTFS · '+dateLabel(date)+' · '+poDayLabel(day)+' · Estimaciones independientes de RED. * Variante ambigua.'};
   renderUnifiedBusArrivals();

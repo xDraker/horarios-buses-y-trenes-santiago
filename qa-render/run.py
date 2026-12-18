@@ -8,7 +8,7 @@ from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from functools import partial
 from threading import Thread
 base='4914843268d6149de0dd83efffa0bee3ae8b2c7f'
-head='b622f00ecd5d24b452f975ce8ae7561036b2843d'
+head='aecab4214ea3571bb9ff8505510e19cabdceb4bc'
 result={'head':head,'base':base,'tests':[]}
 env=dict(os.environ,NODE_PATH=str(pathlib.Path('.qa-node/node_modules').resolve()),PLAYWRIGHT_BROWSERS_PATH=str(pathlib.Path('.qa-browsers').resolve()),TZ='America/Santiago')
 def test(name,fn):

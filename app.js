@@ -1045,48 +1045,102 @@ async function renderTrainArrivals(restoredDirection){
 }
 let busArrivalSequence=0;
 let pendingBusArrival=null;
+let lastSubmittedBusStop='';
+const RED_DEADLINE_MS=30000;
+function cancelPendingBusArrival(){
+  if(!pendingBusArrival)return;
+  const previous=pendingBusArrival;
+  pendingBusArrival=null;
+  ++busArrivalSequence;
+  previous.controller.abort();
+  const status=$('arrivalStatus');
+  status.removeAttribute('aria-busy');
+  status.querySelector('.red-wait-spinner')?.remove();
+}
+function resetEditedBusArrival(){
+  const stop=norm($('arrivalQuery').value).toUpperCase();
+  if(stop&&stop===(pendingBusArrival?.stop||lastSubmittedBusStop))return;
+  cancelPendingBusArrival();
+  lastSubmittedBusStop='';
+  liveArrivalData=null;
+  scheduledArrivalData=null;
+  const box=$('arrivalResults'), scheduled=$('arrivalScheduledResults');
+  delete box.dataset.redStop;
+  delete box.dataset.scrollStop;
+  scheduled.hidden=true;
+  const message=stop?'Presiona Consultar llegadas para buscar este paradero.':'Ingresa un código de parada.';
+  $('arrivalStatus').textContent=message;
+  box.textContent=message;
+}
 function showRedWait(message){
   const status=$('arrivalStatus'), spinner=document.createElement('span');
   spinner.className='red-wait-spinner';spinner.setAttribute('aria-hidden','true');
   status.replaceChildren(spinner,document.createTextNode(message));
 }
 async function renderBusArrivals(){
-  const seq=++busArrivalSequence, stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults');
+  const stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults'), status=$('arrivalStatus');
+  if(pendingBusArrival?.stop===stop)return;
+  cancelPendingBusArrival();
+  if(!/^[A-Z0-9]{2,12}$/.test(stop)){
+    resetEditedBusArrival();
+    status.textContent=box.textContent='Ingresa un código de parada válido.';
+    return;
+  }
+  const seq=++busArrivalSequence;
   const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && norm($('arrivalQuery').value).toUpperCase()===stop;
+  const controller=new AbortController();
+  lastSubmittedBusStop=stop;
+  pendingBusArrival={seq,stop,controller};
   resetArrivalDirection();
   if(liveArrivalData?.code!==busNorm(stop))liveArrivalData=null;
   renderArrivalScheduled();
-  if(!/^[A-Z0-9]{2,12}$/.test(stop)){delete box.dataset.redStop;$('arrivalStatus').textContent='Ingresa un código de parada válido.';$('arrivalStatus').removeAttribute('aria-busy');box.textContent='Ingresa un código de parada válido.';return;}
-  pendingBusArrival={seq,stop};
-  $('arrivalStatus').setAttribute('aria-busy','true');
+  status.setAttribute('aria-busy','true');
   showRedWait('Consultando RED…');
-  if(box.dataset.redStop!==stop){delete box.dataset.redStop;box.innerHTML='<div class="empty-state"><strong>Buscando próximas llegadas</strong><span>Consultando las predicciones en tiempo real del paradero '+esc(stop)+'.</span></div>';}
-  const waitingTimer=setTimeout(()=>{if(current())showRedWait('Esperando respuesta de RED…');},10000);
-  const slowTimer=setTimeout(()=>{if(current())showRedWait('La consulta está tardando más de lo habitual. El servidor podría estar iniciándose. Por favor, espera.');},30000);
+  if(box.dataset.redStop!==stop&&!scheduledArrivalData){
+    delete box.dataset.redStop;
+    box.textContent='Buscando próximas llegadas en '+stop+'…';
+  }
+  let timedOut=false;
+  const waitingTimer=setTimeout(()=>{if(current())showRedWait('Esperando a RED; el servidor podría estar iniciándose…');},8000);
+  const deadline=setTimeout(()=>{timedOut=true;controller.abort();},RED_DEADLINE_MS);
+  const aborted=new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(new Error('Consulta cancelada')),{once:true}));
   try{
-    const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:AbortSignal.timeout(90000)});
-    if(!response.ok)throw Error('RED no disponible');
-    const data=await response.json();
-    if(!Array.isArray(data.services))throw Error('Respuesta inválida');
+    if(navigator.onLine===false)throw new TypeError('Sin conexión');
+    const request=(async()=>{
+      const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:controller.signal});
+      if(!response.ok)throw new Error('RED no disponible (HTTP '+response.status+')');
+      const data=await response.json();
+      if(!Array.isArray(data.services))throw new Error('Respuesta inválida');
+      return data;
+    })();
+    const data=await Promise.race([request,aborted]);
     if(!current())return;
     liveArrivalData={code:busNorm(stop),services:data.services,stale:false};
     renderUnifiedBusArrivals();
     box.dataset.redStop=stop;
-    $('arrivalStatus').textContent='Predicción RED: '+(data.date||'')+' '+(data.time||'')+' (hora de Santiago).';
+    const update=[data.date,data.time].filter(Boolean).join(' ')||new Date().toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'});
+    status.textContent=(data.services.length?'Predicción RED: ':'RED no informó servicios para el paradero. Actualización: ')+update+' (hora de Santiago).';
   }catch(error){
     if(!current())return;
-    if(box.dataset.redStop!==stop&&!$('arrivalScheduled').checked)box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
-    if(liveArrivalData?.code===busNorm(stop))liveArrivalData.stale=true;
-    renderUnifiedBusArrivals();
-    $('arrivalStatus').textContent=box.dataset.redStop===stop?'No fue posible actualizar RED. Se conservan las últimas predicciones; se reintentará automáticamente.':'Predicciones de buses temporalmente no disponibles.';
+    const message=timedOut?'RED no respondió en 30 segundos.':navigator.onLine===false?'Sin conexión a internet.':error instanceof TypeError?'No fue posible conectar con RED.':'El proveedor RED no entregó predicciones válidas.';
+    if(liveArrivalData?.code===busNorm(stop)){
+      liveArrivalData.stale=true;
+      renderUnifiedBusArrivals();
+    }else if(!($('arrivalScheduled').checked&&scheduledArrivalData?.code===busNorm(stop))){
+      delete box.dataset.redStop;
+      box.textContent='Predicciones en vivo no disponibles.';
+    }
+    status.textContent=message+(liveArrivalData?' Se muestran las últimas predicciones guardadas.':'')+' Puedes usar «Actualizar ahora» para reintentar.';
   }finally{
-    clearTimeout(waitingTimer);clearTimeout(slowTimer);
+    clearTimeout(deadline);
+    clearTimeout(waitingTimer);
     if(pendingBusArrival?.seq===seq)pendingBusArrival=null;
-    if(seq===busArrivalSequence)$('arrivalStatus').removeAttribute('aria-busy');
+    if(seq===busArrivalSequence)status.removeAttribute('aria-busy');
   }
 }
 async function renderArrivals(restoredDirection){
   if($('arrivalMode').value==='bus')return renderBusArrivals();
+  cancelPendingBusArrival();
   ++busArrivalSequence;
   delete $('arrivalResults').dataset.redStop;
   $('arrivalStatus').removeAttribute('aria-busy');
@@ -1112,6 +1166,11 @@ function setCurrentPlannerTime(){if(!plannerTimeEdited)$('plannerTime').value=fo
 setCurrentPlannerTime();
 $('plannerTime').addEventListener('input',()=>{plannerTimeEdited=true;});
 function setMode(mode){
+  if(mode!=='arrivals'&&pendingBusArrival){
+    cancelPendingBusArrival();
+    $('arrivalStatus').textContent='Consulta en pausa. Usa «Actualizar ahora» al volver.';
+    if(!$('arrivalResults').dataset.redStop)$('arrivalResults').textContent='Consulta en pausa.';
+  }
   if(mode==='planner')setCurrentPlannerTime();
   if(mode==='bus')ensureBusData();
   if(mode==='sheets')ensureMetroWorkbook();
@@ -1268,7 +1327,7 @@ $('dailyLine').addEventListener('change',()=>{$('dailyDirection').value='';rende
 $('dailyDirection').addEventListener('change',renderDaily);
 $('dailyExpress').addEventListener('change',renderDaily);
 
-$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;++busArrivalSequence;delete $('arrivalResults').dataset.redStop;$('arrivalStatus').removeAttribute('aria-busy');$('arrivalStatus').textContent=$('arrivalMode').value==='bus'?'Ingresa un código de parada.':'Ingresa una estación.';$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
+$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;cancelPendingBusArrival();lastSubmittedBusStop='';++busArrivalSequence;delete $('arrivalResults').dataset.redStop;$('arrivalStatus').removeAttribute('aria-busy');$('arrivalStatus').textContent=$('arrivalMode').value==='bus'?'Ingresa un código de parada.':'Ingresa una estación.';$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance,accuracy)=>{
@@ -1287,13 +1346,13 @@ $('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLas
 }));
 
 $('arrivalQuery').addEventListener('input',()=>{
+  if($('arrivalMode').value==='bus'){resetEditedBusArrival();return;}
   if(!gtfs)return;
-  if($('arrivalMode').value==='bus')return;
   const mode=$('arrivalMode').value,station=panelStation($('arrivalQuery').value.trim(),mode);
   if(station&&(mode==='all'?isRailInterchange(station):station.routes.some(route=>arrivalRouteMatches(route,mode))))renderArrivals();
   else resetArrivalDirection();
 });
-$('arrivalQuery').addEventListener('change',()=>{if(gtfs||$('arrivalMode').value==='bus')renderArrivals();});
+$('arrivalQuery').addEventListener('change',()=>{if(gtfs&&$('arrivalMode').value!=='bus')renderArrivals();});
 $('arrivalDirection').addEventListener('change',()=>renderArrivals());
 $('arrivalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')renderArrivals();});
 $('showLastTrains').addEventListener('click',handleLastTrains);
@@ -1373,7 +1432,7 @@ if (reloadButton) {
 // Evitar anuncios repetitivos durante el refresco automático.
 function refreshArrivalsInBackground(){
   if(document.hidden||$('arrivalsPanel').hidden||!$('arrivalQuery').value.trim())return;
-  if($('arrivalMode').value==='bus'&&pendingBusArrival?.seq===busArrivalSequence&&pendingBusArrival.stop===norm($('arrivalQuery').value).toUpperCase())return;
+  if($('arrivalMode').value==='bus'&&(!lastSubmittedBusStop||lastSubmittedBusStop!==norm($('arrivalQuery').value).toUpperCase()||pendingBusArrival))return;
   const regions=[$('arrivalResults'),$('arrivalStatus')];
   const previous=regions.map(el=>el.getAttribute('aria-live'));
   regions.forEach(el=>el.setAttribute('aria-live','off'));
@@ -1382,7 +1441,14 @@ function refreshArrivalsInBackground(){
   });
 }
 window.setInterval(refreshArrivalsInBackground,60000);
-document.addEventListener('visibilitychange',refreshArrivalsInBackground);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&pendingBusArrival){
+    cancelPendingBusArrival();
+    $('arrivalStatus').textContent='Consulta en pausa. Usa «Actualizar ahora» al volver.';
+    if(!$('arrivalResults').dataset.redStop)$('arrivalResults').textContent='Consulta en pausa.';
+  }
+  if(!document.hidden)refreshArrivalsInBackground();
+});
 
 const cleanUrl=new URL(window.location.href);
 if(cleanUrl.searchParams.has('refresh')){

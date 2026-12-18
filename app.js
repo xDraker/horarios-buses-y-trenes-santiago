@@ -1748,19 +1748,38 @@ function redNamedDirection(value){
   if(name==='retorno'||name==='regreso')return 1;
   return null; // No equiparar las numeraciones de las dos fuentes.
 }
-// La etiqueta histórica de RED para el 103 en PC7 no equivale a su terminal PO.
-// Validar el sentido y el destino de todos los patrones publicados que pasan allí.
-function hasPc7Route103Proof(data,stop){
-  if(stop!=='pc7'||!data?.poPatterns||!data?.poStopOffsets)return false;
+// Expandir solo abreviaturas explícitas; nunca eliminar Metro/Estación.
+function redDestinationAliasKey(destination){
+  const label=String(destination||'').trim()
+    .replace(/^\(m\)\s*/i,'Metro ')
+    .replace(/^\(e\)\s*/i,'Estación ');
+  return redDestinationKey(label,true).split(' ').map(word=>word==='pque'?'parque':word==='hosp'?'hospital':word).join(' ');
+}
+function redIndexedStopPatterns(data,stop){
+  if(!data?.poPatterns||!data?.poStopOffsets)return [];
   const ids=new Set();
   for(const entry of data.s){
     if(busNorm(entry[0])!==stop&&busNorm(entry[2])!==stop)continue;
     for(const [id] of data.poStopOffsets[entry[6]]||[])ids.add(id);
   }
-  const patterns=[...ids].map(id=>data.poPatterns[id]).filter(p=>p&&busNorm(data.r[p[0]]?.[0])==='103');
+  return [...ids].map(id=>data.poPatterns[id]).filter(Boolean);
+}
+// La etiqueta histórica del 103 en PC7 no equivale al destino de PO.
+function hasPc7Route103Proof(data,stop){
+  if(stop!=='pc7')return false;
+  const patterns=redIndexedStopPatterns(data,stop).filter(p=>busNorm(data.r[p[0]]?.[0])==='103');
   return patterns.length>0&&patterns.every(p=>p[1]===0&&redDestinationKey(data.d[p[3]])==='san luis de macul');
 }
-function matchRedArrivalRows(services,groups,pc7Route103Proof=false){
+function redStopDestinationAliasProof(data,stop){
+  let patterns;
+  return (route,direction,destination)=>{
+    if(direction!==0&&direction!==1)return false;
+    patterns??=redIndexedStopPatterns(data,stop);
+    const routePatterns=patterns.filter(p=>busNorm(data.r[p[0]]?.[0])===route);
+    return routePatterns.length>0&&routePatterns.every(p=>p[1]===direction&&redDestinationAliasKey(data.d[p[3]])===destination);
+  };
+}
+function matchRedArrivalRows(services,groups,pc7Route103Proof=false,aliasProof=()=>false){
   const rows=services.map(service=>({service:service.service||'',destination:service.destination||'',live:service,po:null}));
   const candidates=groups.map(group=>rows.flatMap((row,index)=>{
     const live=row.live, route=busNorm(row.service);
@@ -1771,13 +1790,15 @@ function matchRedArrivalRows(services,groups,pc7Route103Proof=false){
     if(!liveKey||!poKey)return [];
     const exact=liveKey===poKey;
     const abbr=(group.direction===0||group.direction===1)&&redDestinationKey(row.destination,true)===redDestinationKey(group.destination,true);
+    const aliasKey=!exact&&!abbr?redDestinationAliasKey(group.destination):'';
+    const verifiedAlias=aliasKey&&redDestinationAliasKey(row.destination)===aliasKey&&aliasProof(route,group.direction,aliasKey);
     // No confundir la etiqueta histórica en PC7 con un terminal equivalente.
     const pc7ObservedIda=direction===0||String(live.direction??'').trim()==='1';
     const historical=pc7Route103Proof&&pc7ObservedIda&&route==='103'&&group.direction===0&&
       liveKey==='san joaquin'&&poKey==='san luis de macul'&&
       rows.filter(other=>busNorm(other.service)==='103').length===1&&
       groups.filter(other=>busNorm(other.route)==='103').length===1;
-    return exact||abbr||historical?[index]:[];
+    return exact||abbr||verifiedAlias||historical?[index]:[];
   }));
   const degree=new Map();
   for(const set of candidates)for(const index of set)degree.set(index,(degree.get(index)||0)+1);
@@ -1787,7 +1808,7 @@ function matchRedArrivalRows(services,groups,pc7Route103Proof=false){
     if(set.length===1&&degree.get(set[0])===1){
       const row=rows[set[0]];
       row.po=group;
-      row.distinctDestination=redDestinationKey(row.destination,true)!==redDestinationKey(group.destination,true);
+      row.distinctDestination=redDestinationAliasKey(row.destination)!==redDestinationAliasKey(group.destination);
     }
     else unmatched.push({service:group.route,destination:group.destination,live:null,po:group});
   });
@@ -1811,7 +1832,7 @@ function renderUnifiedBusArrivals(){
   box.dataset.scrollStop=code;
   const live=liveArrivalData?.code===code?liveArrivalData:null,po=show&&scheduledArrivalData?.code===code?scheduledArrivalData:null;
   if(!live&&!po)return;
-  const {rows,separate}=matchRedArrivalRows(live?.services||[],po?.groups||[],live&&po&&hasPc7Route103Proof(poGtfs,code));
+  const {rows,separate}=matchRedArrivalRows(live?.services||[],po?.groups||[],live&&po&&hasPc7Route103Proof(poGtfs,code),redStopDestinationAliasProof(poGtfs,code));
   const signal='<svg class="red-live-signal" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" style="vertical-align:middle;margin-right:6px"><circle cx="12" cy="12" r="2" fill="#166534"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
   const clock='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   const body=rows.map(r=>{

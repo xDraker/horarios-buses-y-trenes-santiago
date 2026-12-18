@@ -98,6 +98,22 @@ function activeServices(dateValue){
   if(typeof efeFeed!=='undefined'&&efeFeed?.date===dateValue)active.add('EFE-DATED');
   return active;
 }
+// Corrección acotada al 25/12/2026. No cambia el calendario de EFE, Tren Nos ni buses.
+function metroChristmasRule(date,serviceDate=date){
+  const christmas='2026-12-25';
+  if(date!==christmas&&serviceDate!==christmas)return null;
+  const exceptions=gtfs.exceptions.filter(row=>row.date==='20261225');
+  const has=(id,type)=>exceptions.some(row=>row.service_id===id&&row.exception_type===type);
+  // Este feed quita L y agrega el servicio festivo, pero olvida quitar V.
+  // No inferir una baja si el proveedor agrega V explícitamente para ese día.
+  const omitFriday=serviceDate===christmas&&has('L','2')&&has('F','1')&&!has('V','1');
+  return {omitFriday,openingFloor:date===christmas&&has('F','1')?7*3600+30*60:0};
+}
+function isMetroRoute(route){return /^L[1-6]A?$/.test(route);}
+function metroChristmasNotice(date){
+  if(date!=='2026-12-25')return '';
+  return '<aside class="other-routes"><strong>Metro en Navidad: verifica el horario oficial</strong><p>Los horarios de Metro que se muestran son referenciales. No se muestran salidas anteriores a las 07:30, la apertura general de festivos publicada por <a href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">Red Movilidad</a>. Esto no confirma la primera salida ni un horario especial de Navidad.</p></aside>';
+}
 // La ruta expresa solo opera en días laborales normales (DLN).
 // F identifica el calendario festivo del GTFS; LJ/V pueden quedar activos por excepción incompleta.
 function expressAvailable(dateValue){
@@ -125,11 +141,15 @@ function buildIndex(dateValue,filterExpress=false){
   const cacheKey=dateValue+'|filterExpress:'+filterExpress+'|express:'+includeExpress;
   if(timetableCache.has(cacheKey))return timetableCache.get(cacheKey);
   const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
+  const christmas=metroChristmasRule(dateValue);
   gtfs.trips.forEach((trip,tripIndex)=>{
     if(trip[1]!=='EFE-DATED'&&(dateValue<gtfs.feedStart||dateValue>gtfs.feedEnd))return;
     if(!active.has(trip[1])||(trip[0]==='MTR'&&trip[1]!=='EFE-DATED'&&active.has('EFE-DATED')))return;
+    const christmasMetro=christmas&&isMetroRoute(trip[0]);
+    if(christmasMetro&&christmas.omitFriday&&trip[1]==='V')return;
     if(filterExpress&&!includeExpress&&trip[7]===1)return;
     trip[4].forEach((stopTime,pos)=>{
+      if(christmasMetro&&christmas.openingFloor&&stopTime[2]<christmas.openingFloor)return;
       const stop=gtfs.stops[stopTime[0]],stationKey=stop[1];
       if(!byStation.has(stationKey))byStation.set(stationKey,[]);
       const occurrence={tripIndex,pos,arrival:stopTime[1],departure:stopTime[2],pickup:stopTime[3]===1,dropoff:stopTime[4]===1,approximate:trip[5]===1,headway:trip[6]||0};
@@ -355,7 +375,7 @@ function renderJourneys(result,origin,destination,dateValue,selectedTime=null){
   if(result.error){box.innerHTML='<div class="empty-state"><strong>'+esc(result.error)+'</strong><span>Revisa la fecha y las estaciones seleccionadas.</span></div>';return;}
   const metroRoute=route=>/^L[1-6]A?$/.test(route);
   const includesMetro=[origin,destination].some(name=>resolveStation(name)?.routes.some(metroRoute))||result.journeys.some(journey=>journey.legs.some(leg=>metroRoute(leg.routeId)));
-  const notice=includesMetro&&(result.latestDeparture||(selectedTime!==null&&selectedTime>=22*3600))?metroLastTrainNotice():'';
+  const notice=includesMetro?(metroChristmasNotice(dateValue)||(result.latestDeparture||(selectedTime!==null&&selectedTime>=22*3600)?metroLastTrainNotice():'')):'';
   if(!result.journeys.length){
     box.innerHTML=notice+'<div class="no-route"><strong>No encontramos una combinación para esos criterios</strong><p>No se encontró una secuencia de servicios que permita llegar desde '+esc(origin)+' hasta '+esc(destination)+' en la fecha y hora seleccionadas.</p><small>Prueba una hora de salida anterior o reduce el margen mínimo de transbordo. La búsqueda considera los horarios publicados en GTFS y EFE, no incidencias ni cambios operacionales en tiempo real.</small></div>';return;
   }
@@ -496,9 +516,10 @@ function renderLastTrains(){
   if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
   if(!date||((date<gtfs.feedStart||date>gtfs.feedEnd)&&efeFeed?.date!==date)){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
   const index=buildIndex(date,true),map=(first?index.firstByStation:index.lastByStation).get(station.key);
-  if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
+  const christmasNotice=station.routes.some(isMetroRoute)?metroChristmasNotice(date):'';
+  if(!map||!map.size){box.innerHTML=christmasNotice+'<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
-  let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+(!first&&rows.some(row=>/^L[1-6]A?$/.test(row.routeId))?metroLastTrainNotice():'')+(!first&&rows.some(row=>row.routeId==='MTN')?nosLastTrainNotice():'')+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
+  let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+(christmasNotice||(!first&&rows.some(row=>isMetroRoute(row.routeId))?metroLastTrainNotice():''))+(!first&&rows.some(row=>row.routeId==='MTN')?nosLastTrainNotice():'')+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId),source=gtfs.trips[row.tripIndex][1]==='EFE-DATED'?'EFE':row.routeId==='MTR'?'GTFS (respaldo)':'GTFS';
     html+='<tr><td>'+transportBadge(meta.name,meta.color)+'<small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(expressDirection(row.direction,row.express))+(row.express?expressBadge(row.direction,true):' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
@@ -807,7 +828,10 @@ function panelRows(station,mode,date,seconds,limit){
 }
 function panelMeta(id){return routeMeta(id);}
 function panelSource(mode,date,station){if(mode==='all'){const regional=station?.routes.some(r=>r==='MTR'||r==='EFE-SF');return regional&&efeFor('rancagua',date)?(date>=gtfs.feedStart&&date<=gtfs.feedEnd?'GTFS / EFE · Horarios programados':'EFE · Horarios programados'):regional?'GTFS · Horarios programados (Rancagua: respaldo)':'GTFS · Horarios programados';}return efeFor(mode,date)?'EFE · Horarios programados':mode==='rancagua'?'GTFS · Horarios de respaldo':'GTFS · Horarios programados';}
-function panelSourceNote(mode,date,station){return (mode==='rancagua'&&!efeFor(mode,date)||mode==='all'&&station?.routes.includes('MTR')&&!efeFor('rancagua',date))?'<p class="other-routes">No incluye servicios a San Fernando.</p>':'';}
+function panelSourceNote(mode,date,station){
+  const metroNote=(mode==='metro'||mode==='all')&&station?.routes.some(isMetroRoute)?metroChristmasNotice(date):'';
+  return metroNote+((mode==='rancagua'&&!efeFor(mode,date)||mode==='all'&&station?.routes.includes('MTR')&&!efeFor('rancagua',date))?'<p class="other-routes">No incluye servicios a San Fernando.</p>':'');
+}
 function panelAvailable(station,mode,date){if(mode==='all')return isRailInterchange(station)&&(date>=gtfs.feedStart&&date<=gtfs.feedEnd||efeFor('rancagua',date)&&station.routes.some(r=>r==='MTR'||r==='EFE-SF'));return efeFor(mode,date)||(!station.key.startsWith('efe:')&&date>=gtfs.feedStart&&date<=gtfs.feedEnd);}
 async function loadEfe(){
   try{
@@ -894,9 +918,11 @@ function arrivalOptions(){
 function upcomingDepartures(stationKey,mode,date,seconds,limit){
   const rows=[];
   [[date,0],[shiftDate(date,-1),86400]].forEach(([serviceDate,offset])=>{
-    const active=activeServices(serviceDate);
+    const active=activeServices(serviceDate),christmas=metroChristmasRule(date,serviceDate);
     gtfs.trips.forEach(trip=>{
       if(trip[1]==='EFE-DATED'||!active.has(trip[1])||!arrivalRouteMatches(trip[0],mode))return;
+      const christmasMetro=christmas&&isMetroRoute(trip[0]);
+      if(christmasMetro&&christmas.omitFriday&&trip[1]==='V')return;
       trip[4].forEach((stopTime,pos)=>{
         const stop=gtfs.stops[stopTime[0]];
         if(!stop||stop[1]!==stationKey||stopTime[3]!==1)return;
@@ -904,7 +930,7 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
         if(!terminal||terminal[1]===stationKey)return;
         if(!trip[4].slice(pos+1).some(row=>row[4]===1&&gtfs.stops[row[0]]?.[1]!==stationKey))return;
         const departure=stopTime[2]-offset;
-        if(departure<seconds||(offset&&stopTime[2]<offset))return;
+        if(departure<seconds||(offset&&stopTime[2]<offset)||(christmasMetro&&departure<christmas.openingFloor))return;
         rows.push({trip,departure,direction:trip[7]===1?trip[2]:terminal[2]||trip[2]});
       });
     });
@@ -1011,7 +1037,7 @@ async function renderTrainArrivals(restoredDirection){
     body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(direction||'Dirección no informada',trip[7]===1))+expressBadge(direction,trip[7]===1)+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
-    (seconds>=22*3600&&(mode==='metro'||mode==='all')&&station.routes.some(route=>/^L[1-6]A?$/.test(route))?metroLastTrainNotice():'')+
+    (date!=='2026-12-25'&&seconds>=22*3600&&(mode==='metro'||mode==='all')&&station.routes.some(route=>/^L[1-6]A?$/.test(route))?metroLastTrainNotice():'')+
     (seconds>=22*3600&&(mode==='tren'||mode==='all')&&station.routes.includes('MTN')?nosLastTrainNotice():'')+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
     '<p class="other-routes">Horarios programados. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';

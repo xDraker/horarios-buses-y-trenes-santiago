@@ -78,6 +78,7 @@ jobs:
             sleep 1
           done
           node tests/browser-smoke.test.js
+          node tests/metro-christmas.test.js
       - name: Validate static assets and backend HTTP contract
         run: |
           python -m unittest discover -s tools -p project_assets_test.py -v

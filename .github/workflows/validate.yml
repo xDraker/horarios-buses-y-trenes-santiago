@@ -81,6 +81,8 @@ jobs:
             if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then break; fi
             sleep 1
           done
+          node tests/frontend-accessibility.test.js
+          node tests/arrivals-accessibility-browser.test.js
           node tests/browser-smoke.test.js
           node tests/metro-christmas.test.js
       - name: Validate static assets and backend HTTP contract

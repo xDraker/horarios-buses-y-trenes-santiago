@@ -1804,7 +1804,10 @@ function renderUnifiedBusArrivals(){
   if($('arrivalMode').value!=='bus')return;
   const code=busNorm($('arrivalQuery').value),box=$('arrivalResults'),show=$('arrivalScheduled').checked;
   if(!code)return;
-  const previousScroll=box.dataset.scrollStop===code?(box.querySelector('.arrival-scroll')?.scrollLeft||0):0;
+  const previousTable=box.querySelector('.arrival-scroll');
+  const sameStop=box.dataset.scrollStop===code;
+  const previousScroll=sameStop?(previousTable?.scrollLeft||0):0;
+  const restoreTableFocus=sameStop&&previousTable&&document.activeElement===previousTable;
   box.dataset.scrollStop=code;
   const live=liveArrivalData?.code===code?liveArrivalData:null,po=show&&scheduledArrivalData?.code===code?scheduledArrivalData:null;
   if(!live&&!po)return;
@@ -1816,12 +1819,29 @@ function renderUnifiedBusArrivals(){
     const labels=redArrivalDestinationLabels(r);
     return '<tr><td>'+transportBadge(r.service)+'<small style="display:block">'+esc(labels.primary)+(labels.redAlias?'<br><span>RED: '+esc(labels.redAlias)+'</span>':'')+'</small></td><td class="arrival-live-value">'+(buses.length?buses.map(b=>'<strong>'+esc(String(b.eta||''))+'</strong>'+(b.distance?' <small>· '+esc(b.distance)+' m</small>':'')).join('<br>'):esc(r.live?.status||'Sin predicción'))+'</td>'+(show?'<td class="arrival-po-value">'+(times.length?times.map(x=>busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')).join('<br>'):'—')+'</td>':'')+'</tr>';
   }).join('');
-  box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc($('arrivalQuery').value.toUpperCase())+'</strong></div>'+(body?'<p class="arrival-scroll-hint" hidden>Desliza horizontalmente para ver todos los horarios.</p><div class="last-table-wrap arrival-scroll" tabindex="0" role="region" aria-label="Próximas llegadas, tabla desplazable"><table class="last-table arrivals-table"><thead><tr><th>Servicio / destino</th><th class="arrival-live-value">'+signal+' En vivo · RED</th>'+(show?'<th class="arrival-po-value">'+clock+' Programado</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table></div>':'<p>Sin servicios informados.</p>')+(show?'<p class="arrival-source-note">'+esc((po?.note||'Horarios programados pendientes.')+(rows.some(row=>row.distinctDestination)?' Los destinos por fuente pueden diferir aunque el sentido coincida en el paradero.':'')+(separate?' Cuando no se puede confirmar un destino y sentido comunes, los datos quedan en filas separadas.':''))+'</p>':'');
+  box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc($('arrivalQuery').value.toUpperCase())+'</strong></div>'+(body?'<p id="redArrivalScrollHint" class="arrival-scroll-hint" hidden>Desliza o usa las flechas para ver todos los horarios.</p><div class="last-table-wrap arrival-scroll '+(show?'arrival-scroll-combined':'arrival-scroll-live')+'" tabindex="-1" role="region" aria-label="Próximas llegadas RED"><table class="last-table arrivals-table"><thead><tr><th scope="col">Servicio / destino</th><th scope="col" class="arrival-live-value">'+signal+' En vivo · RED</th>'+(show?'<th scope="col" class="arrival-po-value">'+clock+' Programado</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table></div>':'<p>Sin servicios informados.</p>')+(show?'<p class="arrival-source-note">'+esc((po?.note||'Horarios programados pendientes.')+(rows.some(row=>row.distinctDestination)?' Los destinos por fuente pueden diferir aunque el sentido coincida en el paradero.':'')+(separate?' Cuando no se puede confirmar un destino y sentido comunes, los datos quedan en filas separadas.':''))+'</p>':'');
   const scroll=box.querySelector('.arrival-scroll'),hint=box.querySelector('.arrival-scroll-hint');
-  if(scroll){scroll.scrollLeft=previousScroll;const updateHint=()=>{if(hint)hint.hidden=scroll.scrollWidth<=scroll.clientWidth+1;};updateHint();if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{if(!scroll.isConnected){observer.disconnect();return;}updateHint();});observer.observe(scroll);if(box.arrivalResizeObserver)box.arrivalResizeObserver.disconnect();box.arrivalResizeObserver=observer;}}
+  box.arrivalResizeObserver?.disconnect();
+  if(scroll){
+    const updateHint=()=>{
+      const overflow=scroll.scrollWidth>scroll.clientWidth+1;
+      if(hint)hint.hidden=!overflow;
+      scroll.tabIndex=overflow?0:-1;
+      if(overflow)scroll.setAttribute('aria-describedby','redArrivalScrollHint');
+      else scroll.removeAttribute('aria-describedby');
+    };
+    scroll.scrollLeft=previousScroll;
+    updateHint();
+    if(restoreTableFocus)scroll.focus({preventScroll:true});
+    if(typeof ResizeObserver!=='undefined'){
+      const observer=new ResizeObserver(()=>{if(!scroll.isConnected){observer.disconnect();return;}updateHint();});
+      observer.observe(scroll);
+      box.arrivalResizeObserver=observer;
+    }
+  }
   if(!live||live.stale)box.querySelector('.red-live-signal')?.classList.add('red-signal-stale');
 }
 const unifiedArrivalStyle=document.createElement('style');unifiedArrivalStyle.textContent='.arrival-live-value{color:#166534!important}.arrival-po-value{color:#1e40af!important}.arrival-source-note{color:#475569;font-size:.85rem;line-height:1.45}.arrival-live-value,.arrival-po-value{white-space:normal!important;overflow-wrap:anywhere;text-overflow:clip!important}';document.head.appendChild(unifiedArrivalStyle);
-const arrivalScrollStyle=document.createElement('style');arrivalScrollStyle.textContent='.arrival-scroll{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}.arrival-scroll .arrivals-table{table-layout:auto!important;border-collapse:separate!important;border-spacing:0;width:max-content!important;min-width:100%}.arrival-scroll .arrivals-table th,.arrival-scroll .arrivals-table td{white-space:nowrap!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:normal!important}.arrival-scroll .arrivals-table th:first-child,.arrival-scroll .arrivals-table td:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:2px 0 4px #0002;min-width:105px;max-width:145px!important;white-space:normal!important;overflow-wrap:anywhere!important}.arrival-scroll .arrivals-table th:first-child{background:#f1f5f9;z-index:3}.arrival-scroll .arrivals-table td:first-child small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important}.arrival-scroll-hint{font-size:.8rem;color:#475569;margin:4px 0 8px}.arrival-scroll-hint[hidden]{display:none!important}.arrival-scroll:focus-visible{outline:2px solid #1e40af;outline-offset:2px}';document.head.appendChild(arrivalScrollStyle);
+
 
 const poFilterStyle=document.createElement('style');poFilterStyle.textContent='.express-filter[hidden]{display:none!important}';document.head.appendChild(poFilterStyle);

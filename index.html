@@ -12,16 +12,17 @@
 <title>Horarios de Buses y Trenes en Santiago</title>
 <link rel="icon" type="image/png" href="favicon.png?v=20261212-sticky-arrivals">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261212-sticky-arrivals">
-<link rel="stylesheet" href="styles.css?v=20261212-sticky-arrivals">
+<link rel="stylesheet" href="styles.css?v=20261218-accessible">
 </head>
 <body>
+<a class="skip-link" href="#inicio">Ir al contenido principal</a>
 <header class="top">
   <a class="brand" href="#inicio" aria-label="Inicio">
     <img class="brand-icon" src="icon-192.png?v=20261212-sticky-arrivals" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · RED EN VIVO</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
-<main id="inicio">
+<main id="inicio" tabindex="-1">
   <div id="feedNotice" class="feed-notice" role="status" aria-live="polite" hidden></div>
   <section class="intro">
     <p class="eyebrow">HORARIOS DE BUSES Y TRENES</p>
@@ -29,14 +30,14 @@
     <p class="sub">Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tablas Excel.</p>
   </section>
   <nav class="mode-switch" aria-label="Modo de consulta">
-    <button type="button" class="mode-button active" data-mode="arrivals" aria-pressed="true"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">◷</span>Próximas Llegadas</button>
-    <button type="button" class="mode-button" data-mode="daily" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚆</span>Salidas Programadas del Día para Metro y Trenes</button>
-    <button type="button" class="mode-button" data-mode="po" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚌</span>Salidas Programadas del Día para Buses RED Movilidad</button>
-    <button type="button" class="mode-button" data-mode="planner" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">↔</span>Planificador Metro y Trenes</button>
-    <button type="button" class="mode-button" data-mode="last" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚆 🕒</span>Primeros y Últimos Trenes</button>
-    <button type="button" class="mode-button" data-mode="bus" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚌 🕒</span>Primeras y Últimas Salidas de Buses RED Movilidad</button>
-    <button type="button" class="mode-button" data-mode="sheets" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">▦</span>Tablas Excel Metro Últimos Trenes y Combinaciones</button>
-    <button type="button" class="mode-button" data-mode="redts" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">▦</span>Tabla Excel RED Primer y Último Hora Servicio</button>
+    <button type="button" class="mode-button active" data-mode="arrivals" aria-controls="arrivalsPanel" aria-pressed="true"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">◷</span>Próximas Llegadas</button>
+    <button type="button" class="mode-button" data-mode="daily" aria-controls="dailyPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚆</span>Salidas Programadas del Día para Metro y Trenes</button>
+    <button type="button" class="mode-button" data-mode="po" aria-controls="poPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚌</span>Salidas Programadas del Día para Buses RED Movilidad</button>
+    <button type="button" class="mode-button" data-mode="planner" aria-controls="plannerPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">↔</span>Planificador Metro y Trenes</button>
+    <button type="button" class="mode-button" data-mode="last" aria-controls="lastPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚆 🕒</span>Primeros y Últimos Trenes</button>
+    <button type="button" class="mode-button" data-mode="bus" aria-controls="busPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚌 🕒</span>Primeras y Últimas Salidas de Buses RED Movilidad</button>
+    <button type="button" class="mode-button" data-mode="sheets" aria-controls="sheetsPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">▦</span>Tablas Excel Metro Últimos Trenes y Combinaciones</button>
+    <button type="button" class="mode-button" data-mode="redts" aria-controls="redtsPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">▦</span>Tabla Excel RED Primer y Último Hora Servicio</button>
   </nav>
   <section id="arrivalsPanel" class="planner-panel">
     <div class="panel-heading">
@@ -165,7 +166,7 @@
       <div><span class="sheet-label">HOJA SELECCIONADA</span><h2 id="sheetTitle">Cargando…</h2></div>
       <span id="resultCount" class="count"></span>
     </section>
-    <div id="tableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando horarios…</div></div>
+    <div id="tableWrap" class="table-wrap" tabindex="0" role="region" aria-label="Tabla de horarios de Metro" aria-live="polite"><div class="loading">Cargando horarios…</div></div>
   </section>
   <section id="redtsPanel" class="sheets-panel" hidden>
     <div class="panel-heading">
@@ -178,7 +179,7 @@
       <div class="select-wrap"><select id="redtsDaySelect" aria-label="Seleccionar tipo de día"><option value="todos" selected>Todos</option><option value="laboral">Laboral (DLN)</option><option value="sabado">Sábado</option><option value="domingo">Domingo</option></select><span aria-hidden="true">⌄</span></div>
     </div>
     <section class="sheet-head"><div><span class="sheet-label">EXCEL RED Movilidad · ACTUALIZADO AL 29-11-2026</span><h2 id="redtsSheetTitle">Horarios RED Movilidad al 29-11-2026</h2></div><span id="redtsResultCount" class="count"></span></section>
-    <div id="redtsTableWrap" class="table-wrap" aria-live="polite"><div class="loading">Cargando tabla RED…</div></div>
+    <div id="redtsTableWrap" class="table-wrap" tabindex="0" role="region" aria-label="Tabla de horarios RED" aria-live="polite"><div class="loading">Cargando tabla RED…</div></div>
     <p class="footnote">Tabla incorporada desde “Horarios RED Movilidad actualizado al 29-11-2026.xlsx”. Se conserva la hoja visible con sus 1.984 filas, 7 columnas, estilos y valores.</p>
   </section>
   <p class="footnote">GTFS DTPM, versión V171.20261114, con vigencia declarada del 14 de noviembre al 31 de diciembre de 2026. Se conservan las 15 hojas de Metro y la tabla RED actualizada al 29-11-2026.</p>
@@ -192,7 +193,7 @@
     <div class="creator-copyright">© 2026 · Proyecto independiente · <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/main/LICENSE" style="color:inherit">Licencia MIT</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></div>
   </div>
 </footer>
-<script src="app.js?v=20261218-red-destinations-v3"></script>
+<script src="app.js?v=20261218-accessible"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

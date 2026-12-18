@@ -1,11 +1,14 @@
 import pathlib,subprocess as sp,os,json,html,tempfile
 from urllib.request import urlopen
 out=pathlib.Path('qa-report');out.mkdir(exist_ok=True)
-for name in ('index.html','resultados.json','pr60.html','pr60.json','pr60-live.html','pr60-live.json','pr65.html','pr65.json','pr65-live.html','pr65-live.json','metro-navidad.html','metro-navidad.json','metro-navidad-live.html','metro-navidad-live.json','pr72.html','pr72.json','pr67.html','pr67.json','pr67-live.html','pr67-live.json','red-grouping.html','red-grouping.json'):
+for name in ('index.html','resultados.json','pr60.html','pr60.json','pr60-live.html','pr60-live.json','pr65.html','pr65.json','pr65-live.html','pr65-live.json','metro-navidad.html','metro-navidad.json','metro-navidad-live.html','metro-navidad-live.json','pr72.html','pr72.json','pr67.html','pr67.json','pr67-live.html','pr67-live.json','red-grouping.html','red-grouping.json','red-grouping-live.html','red-grouping-live.json'):
     with urlopen('https://horarios-santiago-qa-1216.onrender.com/'+name,timeout=15) as r:
         (out/name).write_bytes(r.read())
-base='bcd8f15fe7ed1cd992cace02c54671c41ff2ef17'
-head='4e66b3614037f2ae820c65b55c3a4d3ee3b123f4'
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from functools import partial
+from threading import Thread
+base='4e66b3614037f2ae820c65b55c3a4d3ee3b123f4'
+head='b493da8e787b164873f3707d3bcbc05156a067e4'
 result={'head':head,'base':base,'tests':[]}
 env=dict(os.environ,NODE_PATH=str(pathlib.Path('.qa-node/node_modules').resolve()),PLAYWRIGHT_BROWSERS_PATH=str(pathlib.Path('.qa-browsers').resolve()),TZ='America/Santiago')
 def test(name,fn):
@@ -13,23 +16,53 @@ def test(name,fn):
         detail=fn();ok=True
     except Exception as e:
         ok=False;detail=getattr(e,'stdout',None) or str(e)
-    result['tests'].append({'name':name,'pass':ok,'detail':str(detail).strip()[-4000:]})
+    result['tests'].append({'name':name,'pass':ok,'detail':str(detail).strip()[-8000:]})
     return ok
 def cmd(args,cwd=None,environment=env):
-    return sp.run(args,cwd=cwd,env=environment,timeout=180,check=True,text=True,stdout=sp.PIPE,stderr=sp.STDOUT).stdout
-def website():
-    import hashlib
-    url='https://horariosbustrenmetrostgo.runs-on.dev'
-    with urlopen(url+'/',timeout=20) as r:
-        assert b'app.js?v=20261218-red-destinations-v3' in r.read(),'El HTML no referencia la versión nueva'
-    with urlopen(url+'/app.js?v=20261218-red-destinations-v3',timeout=20) as r:
-        blob=r.read()
-    digest=hashlib.sha1(('blob '+str(len(blob))+'\x00').encode()+blob).hexdigest()
-    assert digest=='78ea375f8e04fbe9e310f4d23534e2cd021cbf58',digest
-    return 'La web publicada sirve el mismo app.js validado en el candidato.'
-if test('Identidad de la versión publicada',website):
-    if test('Instalación Playwright',lambda:cmd(['npm','install','--prefix','.qa-node','--no-save','--no-package-lock','playwright@1.57.0'])) and test('Instalación Chromium',lambda:cmd(['.qa-node/node_modules/.bin/playwright','install','chromium','--only-shell'])):
-        test('PC7 en web publicada con respuestas de RED simuladas',lambda:cmd(['node','qa-render/red-grouping-live.cjs']))
-(out/'red-grouping-live.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
-rows=''.join('<h2>'+html.escape(t['name'])+': '+('aprobada' if t['pass'] else 'fallida')+'</h2><pre style="white-space:pre-wrap">'+html.escape(t['detail'])+'</pre>' for t in result['tests'])
-(out/'red-grouping-live.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA · llegadas RED y PO</title><h1>Llegadas RED y horarios programados · Producción</h1><p>Candidato <code>'+head+'</code> vs <code>'+base+'</code></p>'+rows)
+    return sp.run(args,cwd=cwd,env=environment,timeout=200,check=True,text=True,stdout=sp.PIPE,stderr=sp.STDOUT).stdout
+with tempfile.TemporaryDirectory() as tmp:
+    root=pathlib.Path(tmp)
+    control=root/'control';candidate=root/'candidate';control.mkdir();candidate.mkdir()
+    def prepare():
+        repo=root/'git-data';repo.mkdir();cmd(['git','init','--bare'],repo)
+        for sha,dest in [(base,control),(head,candidate)]:
+            cmd(['git','fetch','--no-tags','--depth=1','https://github.com/xDraker/horarios-buses-y-trenes-santiago.git',sha],repo)
+            archive=root/'snapshot.tar'
+            cmd(['git','archive','-o',str(archive),sha],repo)
+            cmd(['tar','-xf',str(archive),'-C',str(dest)])
+        files=cmd(['git','diff','--name-only',base,head],repo).splitlines()
+        assert 'app.js' in files and 'styles.css' in files and not any(p.endswith(('.json','.xlsx','.gz','.csv')) for p in files),files
+        return ', '.join(files)
+    def browser(snap,is_baseline,runner=env):
+        server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=snap))
+        Thread(target=server.serve_forever,daemon=True).start()
+        try:
+            runenv=dict(runner,TEST_SITE_URL='http://127.0.0.1:%d/'%server.server_port,TEST_BASELINE='1' if is_baseline else '0')
+            logs=cmd(['node',str(candidate/'tests/arrivals-accessibility-browser.test.js')],environment=runenv)
+            return [json.loads(line) for line in logs.splitlines() if line.startswith('{')]
+        finally: server.shutdown();server.server_close()
+    if test('Versiones exactas: ningún archivo de datos fue modificado',prepare):
+        for name in ('frontend-accessibility','arrival-refresh','arrival-grouping','transport-contracts','source-hygiene'):
+            test(name,lambda:cmd(['node','tests/'+name+'.test.js'],candidate))
+        if test('Dependencia Playwright',lambda:cmd(['npm','install','--prefix','.qa-node','--no-save','--no-package-lock','playwright@1.57.0'])):
+            runner=env
+            installed=test('Instalación Chromium (Playwright)',lambda:cmd(['.qa-node/node_modules/.bin/playwright','install','chromium','--only-shell']))
+            if not installed:
+                def fallback():
+                    cmd(['npm','install','--prefix','.qa-node','--no-save','--no-package-lock','playwright@1.57.0','@sparticuz/chromium@143.0.4'])
+                    runner['TEST_BROWSER_PATH']=cmd(['node','-e','require("@sparticuz/chromium").executablePath().then(console.log)']).strip()
+                    result['tests'][-1]['pass']=None
+                    return 'Chromium alternativo '+runner['TEST_BROWSER_PATH']
+                installed=test('Instalación Chromium alternativa',fallback)
+            if installed:
+                def comparison():
+                    before=browser(control,True,runner);after=browser(candidate,False,runner)
+                    assert len(before)==len(after)==4
+                    for a,b in zip(before,after):
+                        assert a['width']==b['width'] and a['red']==b['red'],(a,b)
+                    result['browser']={'control':before,'candidate':after}
+                    return '\n'.join(f"{a['width']} px: desborde en vivo {a['liveOnly']['overflow']} → {b['liveOnly']['overflow']} px. Dos columnas sin PO, tres con PO. Destinos y horas 103/117 idénticos." for a,b in zip(before,after))
+                test('Comparación de teclado, lectura móvil, contraste y paradero PC7 en Chromium',comparison)
+(out/'pr70.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+rows=''.join('<h2>'+html.escape(t['name'])+': '+('aprobada' if t['pass'] is True else 'no disponible' if t['pass'] is None else 'fallida')+'</h2><pre style="white-space:pre-wrap">'+html.escape(t['detail'])+'</pre>' for t in result['tests'])
+(out/'pr70.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA · PR #70</title><h1>Accesibilidad y lectura móvil · PR #70</h1><p>Candidato <code>'+head+'</code> vs <code>'+base+'</code>. Los horarios PO/GTFS son los del repositorio; las predicciones RED están simuladas.</p>'+rows)

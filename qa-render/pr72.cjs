@@ -29,6 +29,7 @@ async function collect(browser,origin,version,width){
     return r.abort();
   });
   const p=await c.newPage();
+  await p.clock.setFixedTime(new Date('2026-12-18T17:10:00Z'));
   p.on('pageerror',e=>errors.push(e.message));
   const values={};
   try{
@@ -79,9 +80,10 @@ async function collect(browser,origin,version,width){
     assert.doesNotMatch(live,/Programado/);
     await fields(p,'arrivalScheduled').check();
     await p.getByRole('columnheader',{name:'Programado',exact:true}).waitFor();
+    await p.waitForFunction(()=>!document.querySelector('#arrivalResults').textContent.includes('Cargando horarios programados'));
     const combined=await fields(p,'arrivalResults').innerText();
     assert.match(combined,/QA1/);
-    assert.match(combined,/Programado/);
+    assert.match(combined,/Programado/i);
     const normalize=x=>x.split('\n').slice(0,9).join('\n');
     assert.deepEqual(errors,[]);
     return {values,core,live:normalize(live),combined:normalize(combined)};

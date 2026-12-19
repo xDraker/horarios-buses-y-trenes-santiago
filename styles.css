@@ -199,3 +199,13 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 .po-stop-context{color:#334155;font-size:13px;line-height:1.45;margin:8px 0 12px;overflow-wrap:anywhere;}
 .po-estimate-details>summary{cursor:pointer;font-weight:600;}
 .po-estimate-details>p{margin:.5em 0 0;}
+
+/* Contraste del texto secundario sin cambiar la paleta ni la distribución. */
+.top > .brand small{color:#f3f6fa}
+.intro > .eyebrow,
+#arrivalSourceNote,
+#arrivalResults .empty-state > span,
+#arrivalsPanel > .method-note > p,
+main > .footnote,
+body > footer,
+footer .creator-copyright{color:#5c6b7e}

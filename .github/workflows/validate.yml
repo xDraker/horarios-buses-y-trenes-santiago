@@ -70,6 +70,7 @@ jobs:
       - name: Check source hygiene (escaped newlines)
         run: node tests/source-hygiene.test.js
           node tests/po-nearby.test.js
+          node tests/scheduled-window.test.js
           node --test tests/visitor-counter.test.js
       - name: Install Playwright and Chromium
         run: |

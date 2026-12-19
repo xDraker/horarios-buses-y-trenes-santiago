@@ -65,7 +65,7 @@
       <button id="dailySearch" class="primary-button" type="button" disabled>Consultar salidas</button>
     </div>
     <div class="daily-filters"><div class="field"><label for="dailyDate">Fecha de consulta</label><input type="date" id="dailyDate"></div><div class="field" id="dailyLineField" hidden><label for="dailyLine">Línea</label><select id="dailyLine"><option value="">Todas las líneas</option></select></div><div class="field"><label for="dailyDirection">Sentido</label><select id="dailyDirection"><option value="">Todos los sentidos</option></select></div><label id="dailyExpressFilter" class="express-filter" hidden><input id="dailyExpress" type="checkbox" checked> Incluir ruta verde/roja</label></div>
-    <label class="express-filter"><input id="dailyFromNow" type="checkbox"> Mostrar solo salidas desde la hora actual</label>
+    <label class="express-filter"><input id="dailyFromNow" type="checkbox"> Mostrar solo salidas de la próxima hora</label>
     <div id="dailyResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Selecciona una estación</strong><span>Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.</span></div></div>
     <aside class="method-note"><strong>Horarios programados GTFS / EFE</strong><p>Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consultada, con respaldo GTFS para Rancagua. No confirman el paso real de los trenes. Las salidas de Tren Nos son estimaciones por frecuencia. Se incluyen las salidas entre las 00:00 y las 23:59 del día civil.</p></aside>
   </section>
@@ -79,7 +79,7 @@
       <div class="field"><label for="poPeriod">Servicio</label><select id="poPeriod"><option>Ambos</option><option>Diurno</option><option>Nocturno</option></select></div>
     </div>
     <button id="poSearch" class="primary-button" type="button">Consultar salidas</button>
-    <label class="express-filter" hidden><input id="poFromNow" type="checkbox"> Mostrar solo salidas desde la hora actual</label>
+    <label class="express-filter" hidden><input id="poFromNow" type="checkbox"> Mostrar solo salidas de la próxima hora</label>
     <div id="poResults" class="planner-results" aria-live="polite">Ingresa un recorrido o código de parada.</div>
   </section>
   <section id="plannerPanel" class="planner-panel" hidden>
@@ -201,7 +201,7 @@
   </section>
 </footer>
 <script defer src="visitor-counter.js?v=20261219-counter"></script>
-<script src="app.js?v=20261218-po-nearby"></script>
+<script src="app.js?v=20261219-salidas-60min"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

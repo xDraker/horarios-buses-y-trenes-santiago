@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const {test} = require('node:test');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../visitor-counter.js'), 'utf8');
 const production = 'https://horariosbustrenmetrostgo.runs-on.dev';
-function fixture({site = 'fixture', origin = production, pathname = '/', deny = false, dnt = false, framed = false, prerender = false, fail = false} = {}) {
+function fixture({site = 'fixture', origin = production, pathname = '/', deny = false, dnt = false, framed = false, prerender = false, fail = false, todayMissing = false} = {}) {
   const reads = [];
   const panel = {hidden: true, dataset: {goatcounterSite: site}};
   const nodes = {visitorStats: panel, visitorTotal: {}, visitorToday: {}};
@@ -14,11 +14,13 @@ function fixture({site = 'fixture', origin = production, pathname = '/', deny = 
   const context = vm.createContext({
     document, location, navigator: {globalPrivacyControl: deny, doNotTrack:dnt?'1':'0'},
     window, URLSearchParams,
-    Date: class extends Date { constructor() {super('2026-12-17T01:00:00Z');} },
+    Date: class extends Date { constructor() {super('2026-12-19T01:00:00Z');} },
     fetch: async (url, options) => {
       reads.push({url, options});
       if (fail) throw Error('unavailable');
-      return {ok:true, json:async () => ({count:url.includes('?start')?'15':'1,230', count_unique:'999'})};
+      const start = new URL(url).searchParams.get('start');
+      if (todayMissing && start === '2026-12-19') return {ok:false, status:404, json:async () => ({count:'0'})};
+      return {ok:true, json:async () => ({count:start === '2026-12-19'?'15':'1,230', count_unique:'999'})};
     },
   });
   return {run: () => vm.runInContext(source, context), location, panel, nodes, reads};
@@ -31,7 +33,7 @@ test('inactivo, preview, otras páginas, iframe y privacidad no contactan GoatCo
     assert.equal(f.panel.hidden,true);
   }
 });
-test('un registro por documento, solo ruta exclusiva, fechas de Santiago',async()=>{
+test('un registro por documento, solo ruta exclusiva, rango total explícito y hoy UTC',async()=>{
   for(const pathname of ['/','/index.html']){
     const f=fixture({pathname});f.run();f.location.hash='#otro';f.run();
     assert.equal(f.reads.length,3);
@@ -39,8 +41,9 @@ test('un registro por documento, solo ruta exclusiva, fechas de Santiago',async(
     assert.equal(new URL(pixel.url).pathname,'/count');
     assert.deepEqual([...new URL(pixel.url).searchParams],[['p','/horarios-santiago/inicio']]);
     assert.equal(pixel.options.mode,'no-cors');
-    assert.equal(total.url,'https://fixture.goatcounter.com/counter/%2Fhorarios-santiago%2Finicio.json');
-    assert.equal(today.url,total.url+'?start=2026-12-16&end=2026-12-16');
+    const endpoint = 'https://fixture.goatcounter.com/counter/%2Fhorarios-santiago%2Finicio.json';
+    assert.equal(total.url,endpoint+'?start=2026-12-18');
+    assert.equal(today.url,endpoint+'?start=2026-12-19');
     assert.ok(f.reads.every(x=>x.options.credentials==='omit'&&x.options.referrerPolicy==='no-referrer'));
     await settle();
     assert.equal(f.panel.hidden,false);
@@ -50,4 +53,12 @@ test('un registro por documento, solo ruta exclusiva, fechas de Santiago',async(
 });
 test('la caída del proveedor no muestra conteos ni rompe la página',async()=>{
   const f=fixture({fail:true});f.run();await settle();assert.equal(f.panel.hidden,true);
+});
+
+test('un 404 de hoy no oculta el total ni se muestra como cero',async()=>{
+  const f=fixture({todayMissing:true});
+  f.run(); await settle();
+  assert.equal(f.panel.hidden,false);
+  assert.equal(f.nodes.visitorTotal.textContent,'1,230');
+  assert.equal(f.nodes.visitorToday.textContent,undefined);
 });

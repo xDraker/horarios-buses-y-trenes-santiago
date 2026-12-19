@@ -1,0 +1,13 @@
+# Carga inicial de GTFS
+
+La vista inicial de llegadas RED usa el marcador ligero `gtfs-source.json` para la vigencia. El horario ferroviario completo se empieza a descargar al abrir el planificador, itinerarios, primeros/últimos trenes, buscador de buses por fecha o cambiar Llegadas a tren. Una sesión restaurada, la aplicación en modo independiente y una carga sin conexión mantienen la petición inmediata. En una primera visita normal, después del evento load se espera 5 s y se inicia el calentamiento en idle con un tope de 1,5 s, salvo que el usuario haya pedido datos antes. No se duplican las solicitudes simultáneas. Una falla permite reintentar entrando a una pestaña que necesita horarios, sin reintentos automáticos en bucle.
+
+El marcador puede pertenecer a una publicación distinta durante un traspaso de versión. Solo se usa como aviso inicial; no habilita consultas ni modifica las fechas seleccionables. Cuando llega el horario, sus rangos y el EFE validado vuelven a ser la fuente para consultas. No se agregaron, eliminaron ni cambiaron horarios.
+
+La PWA debe haber guardado la página y el horario para funcionar sin conexión; salir antes de que termine el primer calentamiento puede dejar el horario sin caché. La primera consulta ferroviaria en frío puede esperar la descarga que antes se hacía al abrir la portada.
+
+## Laboratorio y reproducción
+
+Base `64c8b915a27b4c5df96e4483c2cdd4d34fe3c4de`; Chromium 131, Playwright 1.57.0, viewport 412 × 823, CPU 4×, tres pares en orden alternado con contexto limpio, mismo fixture y red externa bloqueada. Ventana inicial de 2,5 s. En la base se pidieron GTFS y EFE (6.008.957 bytes en origen sin compresión, dos archivos) y en el candidato solo el marcador (414 bytes, un archivo), en las tres rondas. Son tamaños de los archivos solicitados, no bytes efectivos sobre Internet; la carga pesada se difiere, no se elimina. Las medianas de LCP fueron 185 → 151 ms y las de bloqueo sobre tareas largas 4 → 3 ms en loopback, con dispersión entre corridas; no prueban una mejora de LCP/TBT en producción ni miden INP.
+
+Para reproducir desde la raíz del candidato: crea un directorio temporal con `baseline`, `test` y un enlace `repo` a este checkout; guarda desde el SHA base `app.js` e `index.html` en `baseline`. Instala `playwright@1.57.0` solo en `test`, e instala su Chromium o fija `CHROMIUM_PATH` a un binario local. Arranca `python tools/replay_gtfs_startup.py <directorio temporal>` y usa el puerto que imprime: `NODE_PATH=<directorio temporal>/test/node_modules node tools/benchmark-gtfs-startup.cjs http://127.0.0.1:<puerto>/`. El navegador usa un proxy cerrado para no consultar RED ni analytics; la respuesta RED se simula.

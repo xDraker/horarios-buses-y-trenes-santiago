@@ -892,6 +892,8 @@ function arrivalOptions(){
   const relevant=new Set();
   if(arrivalLastMode==='bus'){
     $('searchArrivals').disabled=false;
+    $('refreshArrivals').disabled=false;
+    $('locateArrival').disabled=false;
     $('arrivalQueryLabel').textContent='Código de parada';
     $('arrivalQuery').placeholder='Ej.: PA1';
     $('arrivalSourceNote').textContent='Predicciones en tiempo real: RED.';
@@ -900,13 +902,18 @@ function arrivalOptions(){
     return;
   }
   $('locateArrival').hidden=false;
-  if(!gtfs)return;
-  gtfs.trips.filter(t=>arrivalRouteMatches(t[0],arrivalLastMode)).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
-  gtfs.stations.filter(st=>arrivalLastMode==='all'?isRailInterchange(st):relevant.has(st.key)).forEach(st=>{addStationOption(list,st.name);});
-  if(arrivalLastMode==='rancagua'){list.replaceChildren();efeStations.forEach(name=>{addStationOption(list,name);});}
+  $('searchArrivals').disabled=!gtfs;
   $('arrivalQueryLabel').textContent='Estación';
   $('arrivalQuery').placeholder=arrivalLastMode==='all'?'Ej.: Estación Central, Lo Valledor o San Bernardo':arrivalLastMode==='rancagua'?'Ej.: Rancagua o Estación Central':arrivalLastMode==='tren'?'Ej.: Nos o Estación Central':'Ej.: Los Héroes';
   $('arrivalSourceNote').textContent='Metro y Tren Nos: GTFS. Rancagua y San Fernando: EFE cuando disponible; GTFS como respaldo de Rancagua. No es seguimiento en vivo.';
+  $('refreshArrivals').disabled=!gtfs;
+  $('locateArrival').disabled=!gtfs;
+  if(!gtfs){$('arrivalStatus').textContent='Cargando horarios ferroviarios…';return;}
+  if($('arrivalStatus').textContent==='Cargando horarios ferroviarios…')$('arrivalStatus').textContent='Ingresa una estación.';
+  gtfs.trips.filter(t=>arrivalRouteMatches(t[0],arrivalLastMode)).forEach(t=>t[4].forEach(st=>{const stop=gtfs.stops[st[0]];if(stop)relevant.add(stop[1]);}));
+  gtfs.stations.filter(st=>arrivalLastMode==='all'?isRailInterchange(st):relevant.has(st.key)).forEach(st=>{addStationOption(list,st.name);});
+  if(arrivalLastMode==='rancagua'){list.replaceChildren();efeStations.forEach(name=>{addStationOption(list,name);});}
+
 }
 // Salidas programadas desde una estación a partir de `seconds` (hora de Santiago).
 // Incluye los viajes del servicio de ayer cuyo horario GTFS supera las 24:00.
@@ -1171,6 +1178,7 @@ function setMode(mode){
     if(!$('arrivalResults').dataset.redStop)$('arrivalResults').textContent='Consulta en pausa.';
   }
   if(mode==='planner')setCurrentPlannerTime();
+  if(['planner','daily','last','bus'].includes(mode)||(mode==='arrivals'&&$('arrivalMode').value!=='bus'))ensureRailGtfs();
   if(mode==='bus')ensureBusData();
   if(mode==='sheets')ensureMetroWorkbook();
   if(mode==='redts')ensureRedWorkbook();
@@ -1181,16 +1189,55 @@ function setDateLimits(){
   ['plannerDate','lastDate','busDate','dailyDate'].forEach(id=>{const el=$(id);el.min=id!=='busDate'&&efeFeed?.date<gtfs.feedStart?efeFeed.date:gtfs.feedStart;el.max=id!=='busDate'&&efeFeed?.date>gtfs.feedEnd?efeFeed.date:gtfs.feedEnd;el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
   restoreAutoRefreshDates();
 }
-// Cargar GTFS y Excel de forma independiente: un fallo o demora del Excel
-// no debe bloquear el planificador, las llegadas ni los primeros/últimos trenes.
-fetch('gtfs-data.json')
+// La fecha de vigencia se puede mostrar sin descargar todo el horario.
+function showGtfsCoverage(feed){
+  const notice=$('feedNotice'),today=dateISO(),expired=today>feed.feedEnd,notStarted=today<feed.feedStart;
+  if(notice){
+    notice.hidden=!(expired||notStarted);
+    notice.classList.toggle('feed-notice--expired',expired);
+    notice.textContent=expired
+      ? 'Aviso: el GTFS disponible venció el '+feed.feedEnd+'. Se conservan los últimos horarios descargados, pero podrían no estar vigentes hasta que DTPM publique un nuevo feed.'
+      : notStarted?'Aviso: el GTFS disponible comienza su vigencia el '+feed.feedStart+'. Los horarios podrían no corresponder a la fecha actual.':'';
+  }
+  $('gtfsSource').textContent='GTFS '+feed.version+' · '+feed.feedStart+' a '+feed.feedEnd;
+}
+
+let railGtfsRequest=null,railGtfsStarted=false;
+function initRailStartup(){
+  if(pendingAutoRefreshState||$('arrivalMode').value!=='bus'||navigator.onLine===false||window.matchMedia('(display-mode: standalone)').matches){
+    ensureRailGtfs();
+    return;
+  }
+  // Un arranque normal de RED no necesita horarios ferroviarios en la ruta
+  // crítica. Después de la carga inicial, calentar la caché de la PWA.
+  const warm=()=>{
+    setTimeout(()=>{
+      if(railGtfsStarted)return;
+      if(typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!railGtfsStarted)ensureRailGtfs();},{timeout:1500});
+      else ensureRailGtfs();
+    },5000);
+  };
+  if(document.readyState==='complete')warm();
+  else window.addEventListener('load',warm,{once:true});
+  fetch('gtfs-source.json').then(response=>{
+    if(!response.ok)throw Error('No se pudo cargar la vigencia del GTFS');
+    return response.json();
+  }).then(feed=>{
+    if(!railGtfsStarted&&feed&&typeof feed.version==='string'&&[feed.feedStart,feed.feedEnd].every(date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date))&&feed.feedStart<=feed.feedEnd)showGtfsCoverage(feed);
+  }).catch(()=>{}); // El horario completo controla la vigencia si el marcador no está disponible.
+}
+
+function ensureRailGtfs(){
+  if(railGtfsRequest)return railGtfsRequest;
+  railGtfsStarted=true;
+  railGtfsRequest=fetch('gtfs-data.json')
   .then(response => {
     if (!response.ok) throw new Error('No se pudo cargar gtfs-data.json (HTTP ' + response.status + ')');
     return response.json();
   })
   .then(async feed => {
     await loadEfe();
-    if (!feed || !Array.isArray(feed.trips) || !Array.isArray(feed.stations)) {
+    if (!feed || !Array.isArray(feed.trips) || !Array.isArray(feed.stations) || !Array.isArray(feed.stops) || !Array.isArray(feed.routes)) {
       throw new Error('El archivo GTFS no contiene una estructura válida de viajes y estaciones.');
     }
     gtfs = feed;
@@ -1208,18 +1255,7 @@ fetch('gtfs-data.json')
       });
     });
     setDateLimits();
-    const feedNotice=$('feedNotice');
-    if(feedNotice){
-      const today=dateISO(),expired=today>gtfs.feedEnd,notStarted=today<gtfs.feedStart;
-      if(expired||notStarted){
-        feedNotice.hidden=false;
-        feedNotice.classList.toggle('feed-notice--expired',expired);
-        feedNotice.textContent=expired
-          ? 'Aviso: el GTFS disponible venció el '+gtfs.feedEnd+'. Se conservan los últimos horarios descargados, pero podrían no estar vigentes hasta que DTPM publique un nuevo feed.'
-          : 'Aviso: el GTFS disponible comienza su vigencia el '+gtfs.feedStart+'. Los horarios podrían no corresponder a la fecha actual.';
-      }
-    }
-    $('gtfsSource').textContent = 'GTFS ' + gtfs.version + ' · ' + gtfs.feedStart + ' a ' + gtfs.feedEnd;
+    showGtfsCoverage(gtfs);
     $('searchRoute').disabled = false;
     $('showLastTrains').disabled = false;
     $('searchArrivals').disabled = false;
@@ -1233,8 +1269,10 @@ fetch('gtfs-data.json')
     updateLastExpressVisibility();
     $('dailySearch').disabled=false;
     resumeAutoRefreshQuery();
+    if(!pendingAutoRefreshState&&!$('busPanel').hidden&&busData)renderBus();
   })
   .catch(error => {
+    railGtfsRequest=null; // Una nueva visita explícita a una pestaña dependiente puede reintentar.
     console.error('No se pudo inicializar el GTFS:', error);
     const message = esc(error.message || 'Error desconocido al cargar los horarios.');
     $('gtfsSource').textContent = 'GTFS no disponible';
@@ -1243,8 +1281,11 @@ fetch('gtfs-data.json')
     $('plannerResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p><small>Comprueba la conexión y pulsa Recargar para volver a intentarlo.</small></div>';
     $('lastTrainResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p></div>';
     $('dailyResults').textContent='No fue posible cargar los horarios GTFS.';
-    $('arrivalResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p></div>';
+    if($('arrivalMode').value!=='bus')$('arrivalStatus').textContent='Horarios ferroviarios no disponibles.';
+    if($('arrivalMode').value!=='bus')$('arrivalResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p></div>';
   });
+  return railGtfsRequest;
+}
 
 // La tabla Excel se carga por separado y conserva su disponibilidad aunque falle GTFS.
 let metroWorkbookRequest;
@@ -1326,7 +1367,7 @@ $('dailyLine').addEventListener('change',()=>{$('dailyDirection').value='';rende
 $('dailyDirection').addEventListener('change',renderDaily);
 $('dailyExpress').addEventListener('change',renderDaily);
 
-$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;cancelPendingBusArrival();lastSubmittedBusStop='';++busArrivalSequence;delete $('arrivalResults').dataset.redStop;$('arrivalStatus').removeAttribute('aria-busy');$('arrivalStatus').textContent=$('arrivalMode').value==='bus'?'Ingresa un código de parada.':'Ingresa una estación.';$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
+$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;cancelPendingBusArrival();lastSubmittedBusStop='';++busArrivalSequence;delete $('arrivalResults').dataset.redStop;$('arrivalStatus').removeAttribute('aria-busy');$('arrivalStatus').textContent=$('arrivalMode').value==='bus'?'Ingresa un código de parada.':'Ingresa una estación.';$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;if(arrivalLastMode!=='bus')ensureRailGtfs();arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance,accuracy)=>{
@@ -1362,6 +1403,7 @@ $('lastDate').addEventListener('change',()=>{updateLastExpressVisibility();if($(
 $('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';const stop=$('busStopFilterInput');if(stop)stop.value='';renderBus();});$('busStopFilterInput').addEventListener('input',renderBus);$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busStopFilterInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=document.getElementById('busDepartureMode').value==='first';document.getElementById('busQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' bus?';document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
 restoreAutoRefreshState();
 arrivalOptions();
+initRailStartup();
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));

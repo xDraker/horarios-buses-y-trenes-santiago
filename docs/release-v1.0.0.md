@@ -1,8 +1,24 @@
 # Candidato v1.0.0: auditoría y control de salida
 
-**Estado: no publicar.** Primer corte integral del 19 de diciembre de 2026, hora de Santiago. El commit auditado no es el candidato definitivo. Este PR es de documentación: no autoriza merge, cambios en Render, etiqueta, GitHub Release ni anuncio.
+**Estado: no publicar.** Auditoría del 19 de diciembre de 2026, hora de Santiago. El commit auditado no es el candidato definitivo. Este PR es de documentación: no autoriza merge, cambios en Render, etiqueta, GitHub Release ni anuncio.
 
-## Identidad exacta de este corte
+## Segundo corte: pruebas finales, 19 de diciembre de 2026 (Santiago)
+
+**No publicar.** Frontend verificado en la web principal con `app.js?v=20261219-po-ts-short`, correspondiente a `2e03870`. Los resultados de este corte sustituyen los estados de backend, Firefox y Lighthouse del primer corte, sin certificar los puntos pendientes.
+
+| Prueba | Resultado |
+| --- | --- |
+| Backend Render y RED real | [PR #96](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/96) fusionado en la rama de Render; despliegue automático activo en `947e38b3004b3b957977bb8158db0210bc2a18dd`. `/health` respondió `ok`; el [CI del backend](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/50529995275) pasó 13 pruebas con RED simulado y auditoría de dependencias sin vulnerabilidades conocidas. Una consulta manual en producción a PC495 mostró predicciones en vivo de 501 y 518 junto a sus horarios programados. 504 conservó los programados sin buses en vivo. Se limpió la consulta para detener el refresco; no acredita todos los paraderos ni disponibilidad continua. |
+| Firefox ESR 140.0 | Web principal: panel inicial, `T469` y `G09` devuelven la misma tabla, y el aviso legal abre correctamente. Anchos reales de ventana headless: 450 y 1280 px; sin desbordamiento horizontal global en estos casos. Firefox no aceptó un ancho de ventana de 390 px en este entorno. |
+| Actualización y modo sin conexión | Chromium 131, perfil persistente, servidor local: HTML y JS exactos del frontend anterior `2c3252e` → `2e03870`, con service worker idéntico entre ambos. Se verificó la carga del script nuevo con conexión, su copia exacta en caché y que Inicio actualizado y Aviso legal seguían siendo páginas distintas sin red. No equivale a comprobar icono de pantalla de inicio ni actualización de una PWA instalada en iOS. |
+| Lighthouse móvil sobre producción | Lighthouse 12.6.0 / Chromium 131, tres navegaciones con caché fría, con GoatCounter excluido para no sumar visitas al contador. Performance **89/88/86** (mediana **88**, meta **90**); LCP **2,32/2,19/2,19 s** (mediana **2,19 s**, meta **≤2,5 s**); CLS 0 en las tres; TBT mediano 374 ms. Accesibilidad 96, buenas prácticas 96 y SEO 100 en las tres. Se repitieron los avisos de contraste y nombre accesible del enlace de marca. No se midió INP de usuarios reales; TBT no lo sustituye. |
+| Enero y validación física | El marcador de `main` conserva GTFS `V171.20261114` hasta 2026-12-31 y el índice de DTPM consultado sigue mostrando el del 14/11. Sin GTFS sucesor ni PO de enero verificados. Safari en un iPhone y actualización de la PWA desde el icono instalado siguen pendientes. |
+
+Recomendación: resolver el rendimiento inicial y los avisos de accesibilidad en un cambio acotado, repetir la misma batería y validar la transición a enero. En iPhone, abrir la web en Safari y también desde una instalación de la pantalla de inicio, comprobar que `T469` muestra G09 tras cerrar y reabrir, y verificar el aviso legal previamente visitado sin conexión. Todavía no se designa candidato ni se crea etiqueta o GitHub Release.
+
+## Primer corte: línea base histórica
+
+### Identidad exacta de este corte
 
 - **Frontend:** `2e03870da055d25e3896a2a7ce95c3a0fe04b784`. [Validación de main](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/50528135359) y [Pages](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/50528134038) aprobados. La [web principal](https://horariosbustrenmetrostgo.runs-on.dev/) respondió HTTPS 200; HTML y JS versionado coinciden byte a byte con este commit.
 - **Backend:** Render ejecuta `backend/red-predictor` en `e0f846ef4fbae1c56d0e268d4f7e48ac01762b81`. El código, las dependencias y las pruebas no son los mismos que en main. No cambiar la rama de Render a main como atajo: se perderían controles propios de la rama desplegada.

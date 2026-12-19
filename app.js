@@ -1223,8 +1223,11 @@ fetch('gtfs-data.json')
     $('searchRoute').disabled = false;
     $('showLastTrains').disabled = false;
     $('searchArrivals').disabled = false;
-    const exactCount = gtfs.trips.filter(trip => trip[5] === 0&&trip[1]!=='EFE-DATED').length;
-    const estimatedCount = gtfs.trips.filter(trip => trip[5] === 1).length;
+    let exactCount = 0, estimatedCount = 0;
+    for (const trip of gtfs.trips) {
+      if (trip[5] === 0 && trip[1] !== 'EFE-DATED') exactCount++;
+      else if (trip[5] === 1) estimatedCount++;
+    }
     $('plannerStatus').textContent = exactCount.toLocaleString('es-CL') + ' viajes con horario programado de Metro y Tren Rancagua · ' + estimatedCount.toLocaleString('es-CL') + ' salidas estimadas por frecuencia de Tren Nos.'+(efeFeed?' EFE: '+efeFeed.tripCount+' trenes para '+efeFeed.date+'.':'');
     $('lastStatus').textContent = 'Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.';
     $('busDate').value = $('plannerDate').value;

@@ -165,9 +165,30 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 .mode-button:focus-visible,.table-wrap:focus-visible{outline-offset:-3px;}
 #arrivalScheduledField[hidden]{display:none!important;}
 @media(max-width:600px){
-  .mode-button,#arrivalPanel button,#arrivalsPanel button{min-height:44px;}
-  #arrivalResults table.arrivals-table td:nth-child(2){white-space:normal;overflow-wrap:anywhere;text-overflow:clip;}
+  .mode-button,#arrivalsPanel button{min-height:44px;}
 }
+
+
+/* Tablas RED: dos columnas fluidas; con PO, tres columnas y primera fija. */
+#arrivalStatus{color:#475569;}
+#arrivalResults .arrival-scroll{box-sizing:border-box;max-width:100%;overflow-x:auto;}
+#arrivalResults .arrival-scroll table.arrivals-table{font-size:13px;line-height:1.35;}
+#arrivalResults .arrival-scroll .arrivals-table :is(th,td){width:auto;max-width:none;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;}
+#arrivalResults .arrival-scroll .arrivals-table th{font-size:12px;}
+#arrivalResults .arrival-scroll .arrivals-table td:first-child{font-size:inherit;}
+#arrivalResults .arrival-scroll-live table.arrivals-table{width:100%;min-width:0;table-layout:fixed;}
+#arrivalResults .arrival-scroll-combined table.arrivals-table{width:100%;min-width:390px;max-width:none;table-layout:auto;border-collapse:separate;border-spacing:0;}
+#arrivalResults .arrival-scroll-combined .arrivals-table :is(th,td):first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:2px 0 4px #0002;min-width:105px;max-width:145px;}
+#arrivalResults .arrival-scroll-combined .arrivals-table th:first-child{background:#f1f5f9;z-index:3;}
+#arrivalResults .arrival-scroll .arrivals-table td:first-child small{white-space:normal;overflow-wrap:anywhere;}
+.arrival-scroll-hint{font-size:.8rem;color:#475569;margin:4px 0 8px;}
+.arrival-scroll-hint[hidden]{display:none;}
+
+
+/* Los nombres largos de paraderos deben caber sin recortarse. */
+#locatePoStatus:not(:empty){margin:8px 0 4px;color:#475569;font-size:13px;line-height:1.4;overflow-wrap:anywhere;}
+#locatePoNearby:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;}
+#locatePoNearby .geo-button{width:100%;min-width:0;min-height:44px;padding:8px 11px;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.4;}
 
 .visitor-stats { margin: 1rem auto; padding-inline: .75rem; text-align: center; }
 .visitor-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.5rem; }

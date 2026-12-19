@@ -12,7 +12,7 @@
 <title>Horarios de Buses y Trenes en Santiago</title>
 <link rel="icon" type="image/png" href="favicon.png?v=20261212-sticky-arrivals">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261212-sticky-arrivals">
-<link rel="stylesheet" href="styles.css?v=20261216-accessible">
+<link rel="stylesheet" href="styles.css?v=20261219-counter">
 </head>
 <body>
 <a class="skip-link" href="#inicio">Ir al contenido principal</a>
@@ -73,7 +73,7 @@
     <div class="panel-heading"><div><p class="eyebrow">ITINERARIOS PO</p><h2>Salidas Programadas del Día para Buses RED Movilidad</h2><p class="sub">Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.</p></div><span class="source-chip">Anexo PO N.º 8</span></div>
     <div class="daily-filters">
       <div class="field"><label for="poRoute">Recorrido (opcional)</label><input id="poRoute" list="poOptions" autocomplete="off" placeholder="Ej.: 104"><datalist id="poOptions"></datalist></div>
-      <div class="field"><label for="poStop">Código de parada (opcional)</label><div class="location-input-row"><input id="poStop" autocomplete="off" placeholder="Ej.: PA1"><button id="locatePo" class="geo-button" type="button">Buscar paradas cercanas</button></div><div id="locatePoStatus" role="status"></div><div id="locatePoNearby" hidden></div></div>
+      <div class="field"><label for="poStop">Código de parada (opcional)</label><div class="location-input-row"><input id="poStop" autocomplete="off" placeholder="Ej.: PA1"><button id="locatePo" class="geo-button" type="button">Buscar paradas cercanas</button></div><div id="locatePoStatus" role="status"></div><div id="locatePoNearby" role="group" aria-label="Paraderos cercanos" hidden></div></div>
       <div class="field"><label for="poSense">Sentido</label><select id="poSense"><option value="all">Todos los sentidos</option><option value="0">Ida</option><option value="1">Retorno</option></select></div>
       <div class="field"><label for="poDay">Tipo de día</label><select id="poDay"><option value="auto">Automático (Hoy)</option><option value="Laboral">DLN</option><option>Sábado</option><option>Domingo y Festivos</option></select></div>
       <div class="field"><label for="poPeriod">Servicio</label><select id="poPeriod"><option>Ambos</option><option>Diurno</option><option>Nocturno</option></select></div>
@@ -192,7 +192,7 @@
     <div style="display:flex;justify-content:center;align-items:center;margin:8px 0"><a href="https://ai-label.org/index_es.html" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none"><span style="display:inline-flex;align-items:center;gap:6px;color:inherit"><img src="ai-label-symbol-assisted.svg" alt="" width="24" height="24" style="display:block;background:#fff;border-radius:3px;padding:2px">Con asistencia de IA</span></a></div>
     <div class="creator-copyright">© 2026 · Proyecto independiente · <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/main/LICENSE" style="color:inherit">Licencia MIT</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></div>
   </div>
-  <section id="visitorStats" class="visitor-stats" data-goatcounter-site="" hidden aria-label="Visitas registradas">
+  <section id="visitorStats" class="visitor-stats" data-goatcounter-site="draker" hidden aria-label="Visitas registradas">
     <div class="visitor-counts">
       <div><strong id="visitorTotal">—</strong><div>Visitas totales</div></div>
       <div><strong id="visitorToday">—</strong><div>Visitas hoy</div></div>
@@ -200,8 +200,8 @@
     <small>GoatCounter · cifras agregadas, no personas únicas · actualización diferida</small>
   </section>
 </footer>
-<script defer src="visitor-counter.js?v=1"></script>
-<script src="app.js?v=20261216-arrival-refresh"></script>
+<script defer src="visitor-counter.js?v=20261219-counter"></script>
+<script src="app.js?v=20261218-po-nearby"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

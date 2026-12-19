@@ -98,6 +98,22 @@ function activeServices(dateValue){
   if(typeof efeFeed!=='undefined'&&efeFeed?.date===dateValue)active.add('EFE-DATED');
   return active;
 }
+// Corrección acotada al 25/12/2026. No cambia el calendario de EFE, Tren Nos ni buses.
+function metroChristmasRule(date,serviceDate=date){
+  const christmas='2026-12-25';
+  if(date!==christmas&&serviceDate!==christmas)return null;
+  const exceptions=gtfs.exceptions.filter(row=>row.date==='20261225');
+  const has=(id,type)=>exceptions.some(row=>row.service_id===id&&row.exception_type===type);
+  // Este feed quita L y agrega el servicio festivo, pero olvida quitar V.
+  // No inferir una baja si el proveedor agrega V explícitamente para ese día.
+  const omitFriday=serviceDate===christmas&&has('L','2')&&has('F','1')&&!has('V','1');
+  return {omitFriday,openingFloor:date===christmas&&has('F','1')?7*3600+30*60:0};
+}
+function isMetroRoute(route){return /^L[1-6]A?$/.test(route);}
+function metroChristmasNotice(date){
+  if(date!=='2026-12-25')return '';
+  return '<aside class="other-routes"><strong>Metro en Navidad: verifica el horario oficial</strong><p>Los horarios de Metro que se muestran son referenciales. No se muestran salidas anteriores a las 07:30, la apertura general de festivos publicada por <a href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">Red Movilidad</a>. Esto no confirma la primera salida ni un horario especial de Navidad.</p></aside>';
+}
 // La ruta expresa solo opera en días laborales normales (DLN).
 // F identifica el calendario festivo del GTFS; LJ/V pueden quedar activos por excepción incompleta.
 function expressAvailable(dateValue){
@@ -125,11 +141,15 @@ function buildIndex(dateValue,filterExpress=false){
   const cacheKey=dateValue+'|filterExpress:'+filterExpress+'|express:'+includeExpress;
   if(timetableCache.has(cacheKey))return timetableCache.get(cacheKey);
   const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
+  const christmas=metroChristmasRule(dateValue);
   gtfs.trips.forEach((trip,tripIndex)=>{
     if(trip[1]!=='EFE-DATED'&&(dateValue<gtfs.feedStart||dateValue>gtfs.feedEnd))return;
     if(!active.has(trip[1])||(trip[0]==='MTR'&&trip[1]!=='EFE-DATED'&&active.has('EFE-DATED')))return;
+    const christmasMetro=christmas&&isMetroRoute(trip[0]);
+    if(christmasMetro&&christmas.omitFriday&&trip[1]==='V')return;
     if(filterExpress&&!includeExpress&&trip[7]===1)return;
     trip[4].forEach((stopTime,pos)=>{
+      if(christmasMetro&&christmas.openingFloor&&stopTime[2]<christmas.openingFloor)return;
       const stop=gtfs.stops[stopTime[0]],stationKey=stop[1];
       if(!byStation.has(stationKey))byStation.set(stationKey,[]);
       const occurrence={tripIndex,pos,arrival:stopTime[1],departure:stopTime[2],pickup:stopTime[3]===1,dropoff:stopTime[4]===1,approximate:trip[5]===1,headway:trip[6]||0};
@@ -355,7 +375,7 @@ function renderJourneys(result,origin,destination,dateValue,selectedTime=null){
   if(result.error){box.innerHTML='<div class="empty-state"><strong>'+esc(result.error)+'</strong><span>Revisa la fecha y las estaciones seleccionadas.</span></div>';return;}
   const metroRoute=route=>/^L[1-6]A?$/.test(route);
   const includesMetro=[origin,destination].some(name=>resolveStation(name)?.routes.some(metroRoute))||result.journeys.some(journey=>journey.legs.some(leg=>metroRoute(leg.routeId)));
-  const notice=includesMetro&&(result.latestDeparture||(selectedTime!==null&&selectedTime>=22*3600))?metroLastTrainNotice():'';
+  const notice=includesMetro?(metroChristmasNotice(dateValue)||(result.latestDeparture||(selectedTime!==null&&selectedTime>=22*3600)?metroLastTrainNotice():'')):'';
   if(!result.journeys.length){
     box.innerHTML=notice+'<div class="no-route"><strong>No encontramos una combinación para esos criterios</strong><p>No se encontró una secuencia de servicios que permita llegar desde '+esc(origin)+' hasta '+esc(destination)+' en la fecha y hora seleccionadas.</p><small>Prueba una hora de salida anterior o reduce el margen mínimo de transbordo. La búsqueda considera los horarios publicados en GTFS y EFE, no incidencias ni cambios operacionales en tiempo real.</small></div>';return;
   }
@@ -496,9 +516,10 @@ function renderLastTrains(){
   if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
   if(!date||((date<gtfs.feedStart||date>gtfs.feedEnd)&&efeFeed?.date!==date)){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
   const index=buildIndex(date,true),map=(first?index.firstByStation:index.lastByStation).get(station.key);
-  if(!map||!map.size){box.innerHTML='<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
+  const christmasNotice=station.routes.some(isMetroRoute)?metroChristmasNotice(date):'';
+  if(!map||!map.size){box.innerHTML=christmasNotice+'<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
-  let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+(!first&&rows.some(row=>/^L[1-6]A?$/.test(row.routeId))?metroLastTrainNotice():'')+(!first&&rows.some(row=>row.routeId==='MTN')?nosLastTrainNotice():'')+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
+  let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+(christmasNotice||(!first&&rows.some(row=>isMetroRoute(row.routeId))?metroLastTrainNotice():''))+(!first&&rows.some(row=>row.routeId==='MTN')?nosLastTrainNotice():'')+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId),source=gtfs.trips[row.tripIndex][1]==='EFE-DATED'?'EFE':row.routeId==='MTR'?'GTFS (respaldo)':'GTFS';
     html+='<tr><td>'+transportBadge(meta.name,meta.color)+'<small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(expressDirection(row.direction,row.express))+(row.express?expressBadge(row.direction,true):' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
@@ -807,7 +828,10 @@ function panelRows(station,mode,date,seconds,limit){
 }
 function panelMeta(id){return routeMeta(id);}
 function panelSource(mode,date,station){if(mode==='all'){const regional=station?.routes.some(r=>r==='MTR'||r==='EFE-SF');return regional&&efeFor('rancagua',date)?(date>=gtfs.feedStart&&date<=gtfs.feedEnd?'GTFS / EFE · Horarios programados':'EFE · Horarios programados'):regional?'GTFS · Horarios programados (Rancagua: respaldo)':'GTFS · Horarios programados';}return efeFor(mode,date)?'EFE · Horarios programados':mode==='rancagua'?'GTFS · Horarios de respaldo':'GTFS · Horarios programados';}
-function panelSourceNote(mode,date,station){return (mode==='rancagua'&&!efeFor(mode,date)||mode==='all'&&station?.routes.includes('MTR')&&!efeFor('rancagua',date))?'<p class="other-routes">No incluye servicios a San Fernando.</p>':'';}
+function panelSourceNote(mode,date,station){
+  const metroNote=(mode==='metro'||mode==='all')&&station?.routes.some(isMetroRoute)?metroChristmasNotice(date):'';
+  return metroNote+((mode==='rancagua'&&!efeFor(mode,date)||mode==='all'&&station?.routes.includes('MTR')&&!efeFor('rancagua',date))?'<p class="other-routes">No incluye servicios a San Fernando.</p>':'');
+}
 function panelAvailable(station,mode,date){if(mode==='all')return isRailInterchange(station)&&(date>=gtfs.feedStart&&date<=gtfs.feedEnd||efeFor('rancagua',date)&&station.routes.some(r=>r==='MTR'||r==='EFE-SF'));return efeFor(mode,date)||(!station.key.startsWith('efe:')&&date>=gtfs.feedStart&&date<=gtfs.feedEnd);}
 async function loadEfe(){
   try{
@@ -894,9 +918,11 @@ function arrivalOptions(){
 function upcomingDepartures(stationKey,mode,date,seconds,limit){
   const rows=[];
   [[date,0],[shiftDate(date,-1),86400]].forEach(([serviceDate,offset])=>{
-    const active=activeServices(serviceDate);
+    const active=activeServices(serviceDate),christmas=metroChristmasRule(date,serviceDate);
     gtfs.trips.forEach(trip=>{
       if(trip[1]==='EFE-DATED'||!active.has(trip[1])||!arrivalRouteMatches(trip[0],mode))return;
+      const christmasMetro=christmas&&isMetroRoute(trip[0]);
+      if(christmasMetro&&christmas.omitFriday&&trip[1]==='V')return;
       trip[4].forEach((stopTime,pos)=>{
         const stop=gtfs.stops[stopTime[0]];
         if(!stop||stop[1]!==stationKey||stopTime[3]!==1)return;
@@ -904,7 +930,7 @@ function upcomingDepartures(stationKey,mode,date,seconds,limit){
         if(!terminal||terminal[1]===stationKey)return;
         if(!trip[4].slice(pos+1).some(row=>row[4]===1&&gtfs.stops[row[0]]?.[1]!==stationKey))return;
         const departure=stopTime[2]-offset;
-        if(departure<seconds||(offset&&stopTime[2]<offset))return;
+        if(departure<seconds||(offset&&stopTime[2]<offset)||(christmasMetro&&departure<christmas.openingFloor))return;
         rows.push({trip,departure,direction:trip[7]===1?trip[2]:terminal[2]||trip[2]});
       });
     });
@@ -1011,7 +1037,7 @@ async function renderTrainArrivals(restoredDirection){
     body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(direction||'Dirección no informada',trip[7]===1))+expressBadge(direction,trip[7]===1)+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
-    (seconds>=22*3600&&(mode==='metro'||mode==='all')&&station.routes.some(route=>/^L[1-6]A?$/.test(route))?metroLastTrainNotice():'')+
+    (date!=='2026-12-25'&&seconds>=22*3600&&(mode==='metro'||mode==='all')&&station.routes.some(route=>/^L[1-6]A?$/.test(route))?metroLastTrainNotice():'')+
     (seconds>=22*3600&&(mode==='tren'||mode==='all')&&station.routes.includes('MTN')?nosLastTrainNotice():'')+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
     '<p class="other-routes">Horarios programados. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
@@ -1019,13 +1045,32 @@ async function renderTrainArrivals(restoredDirection){
 }
 let busArrivalSequence=0;
 let pendingBusArrival=null;
+let lastSubmittedBusStop='';
+const RED_DEADLINE_MS=30000;
 function cancelPendingBusArrival(){
   if(!pendingBusArrival)return;
-  ++busArrivalSequence;
-  pendingBusArrival.controller.abort();
+  const previous=pendingBusArrival;
   pendingBusArrival=null;
-  $('arrivalStatus').removeAttribute('aria-busy');
-  $('arrivalStatus').querySelector('.red-wait-spinner')?.remove();
+  ++busArrivalSequence;
+  previous.controller.abort();
+  const status=$('arrivalStatus');
+  status.removeAttribute('aria-busy');
+  status.querySelector('.red-wait-spinner')?.remove();
+}
+function resetEditedBusArrival(){
+  const stop=norm($('arrivalQuery').value).toUpperCase();
+  if(stop&&stop===(pendingBusArrival?.stop||lastSubmittedBusStop))return;
+  cancelPendingBusArrival();
+  lastSubmittedBusStop='';
+  liveArrivalData=null;
+  scheduledArrivalData=null;
+  const box=$('arrivalResults'), scheduled=$('arrivalScheduledResults');
+  delete box.dataset.redStop;
+  delete box.dataset.scrollStop;
+  scheduled.hidden=true;
+  const message=stop?'Presiona Consultar llegadas para buscar este paradero.':'Ingresa un código de parada.';
+  $('arrivalStatus').textContent=message;
+  box.textContent=message;
 }
 function showRedWait(message){
   const status=$('arrivalStatus'), spinner=document.createElement('span');
@@ -1033,44 +1078,64 @@ function showRedWait(message){
   status.replaceChildren(spinner,document.createTextNode(message));
 }
 async function renderBusArrivals(){
-  const stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults');
+  const stop=norm($('arrivalQuery').value).toUpperCase(), box=$('arrivalResults'), status=$('arrivalStatus');
   if(pendingBusArrival?.stop===stop)return;
   cancelPendingBusArrival();
+  if(!/^[A-Z0-9]{2,12}$/.test(stop)){
+    resetEditedBusArrival();
+    status.textContent=box.textContent='Ingresa un código de parada válido.';
+    return;
+  }
   const seq=++busArrivalSequence;
   const current=() => seq===busArrivalSequence && $('arrivalMode').value==='bus' && norm($('arrivalQuery').value).toUpperCase()===stop;
+  const controller=new AbortController();
+  lastSubmittedBusStop=stop;
+  pendingBusArrival={seq,stop,controller};
   resetArrivalDirection();
   if(liveArrivalData?.code!==busNorm(stop))liveArrivalData=null;
   renderArrivalScheduled();
-  if(!/^[A-Z0-9]{2,12}$/.test(stop)){delete box.dataset.redStop;$('arrivalStatus').textContent='Ingresa un código de parada válido.';$('arrivalStatus').removeAttribute('aria-busy');box.textContent='Ingresa un código de parada válido.';return;}
-  const controller=new AbortController();
-  pendingBusArrival={seq,stop,controller};
-  const deadline=setTimeout(()=>controller.abort(),90000);
-  $('arrivalStatus').setAttribute('aria-busy','true');
+  status.setAttribute('aria-busy','true');
   showRedWait('Consultando RED…');
-  if(box.dataset.redStop!==stop){delete box.dataset.redStop;box.innerHTML='<div class="empty-state"><strong>Buscando próximas llegadas</strong><span>Consultando las predicciones en tiempo real del paradero '+esc(stop)+'.</span></div>';}
-  const waitingTimer=setTimeout(()=>{if(current())showRedWait('Esperando respuesta de RED…');},10000);
-  const slowTimer=setTimeout(()=>{if(current())showRedWait('La consulta está tardando más de lo habitual. El servidor podría estar iniciándose. Por favor, espera.');},30000);
+  if(box.dataset.redStop!==stop&&!scheduledArrivalData){
+    delete box.dataset.redStop;
+    box.textContent='Buscando próximas llegadas en '+stop+'…';
+  }
+  let timedOut=false;
+  const waitingTimer=setTimeout(()=>{if(current())showRedWait('Esperando a RED; el servidor podría estar iniciándose…');},8000);
+  const deadline=setTimeout(()=>{timedOut=true;controller.abort();},RED_DEADLINE_MS);
+  const aborted=new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(new Error('Consulta cancelada')),{once:true}));
   try{
-    const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:controller.signal});
-    if(!response.ok)throw Error('RED no disponible (HTTP '+response.status+')');
-    const data=await response.json();
-    if(!Array.isArray(data.services))throw Error('Respuesta inválida');
+    if(navigator.onLine===false)throw new TypeError('Sin conexión');
+    const request=(async()=>{
+      const response=await fetch('https://red-transporte-backend.onrender.com/api/predictions/'+encodeURIComponent(stop),{signal:controller.signal});
+      if(!response.ok)throw new Error('RED no disponible (HTTP '+response.status+')');
+      const data=await response.json();
+      if(!Array.isArray(data.services))throw new Error('Respuesta inválida');
+      return data;
+    })();
+    const data=await Promise.race([request,aborted]);
     if(!current())return;
     liveArrivalData={code:busNorm(stop),services:data.services,stale:false};
     renderUnifiedBusArrivals();
     box.dataset.redStop=stop;
-    $('arrivalStatus').textContent=(data.services.length?'Predicción RED: ':'RED no informó servicios para el paradero. Actualización: ')+(data.date||'')+' '+(data.time||'')+' (hora de Santiago).';
+    const update=[data.date,data.time].filter(Boolean).join(' ')||new Date().toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'});
+    status.textContent=(data.services.length?'Predicción RED: ':'RED no informó servicios para el paradero. Actualización: ')+update+' (hora de Santiago).';
   }catch(error){
     if(!current())return;
-    const explanation=error.name==='AbortError'?'RED no respondió a tiempo.':error instanceof TypeError?'No fue posible conectar con RED.':'El proveedor RED no entregó predicciones válidas.';
-    if(box.dataset.redStop!==stop&&!$('arrivalScheduled').checked)box.textContent='No fue posible consultar RED. Se reintentará automáticamente.';
-    if(liveArrivalData?.code===busNorm(stop))liveArrivalData.stale=true;
-    renderUnifiedBusArrivals();
-    $('arrivalStatus').textContent=explanation+(box.dataset.redStop===stop?' Se conservan las últimas predicciones.':'')+' Se reintentará automáticamente.';
+    const message=timedOut?'RED no respondió en 30 segundos.':navigator.onLine===false?'Sin conexión a internet.':error instanceof TypeError?'No fue posible conectar con RED.':'El proveedor RED no entregó predicciones válidas.';
+    if(liveArrivalData?.code===busNorm(stop)){
+      liveArrivalData.stale=true;
+      renderUnifiedBusArrivals();
+    }else if(!($('arrivalScheduled').checked&&scheduledArrivalData?.code===busNorm(stop))){
+      delete box.dataset.redStop;
+      box.textContent='Predicciones en vivo no disponibles.';
+    }
+    status.textContent=message+(liveArrivalData?' Se muestran las últimas predicciones guardadas.':'')+' Puedes usar «Actualizar ahora» para reintentar.';
   }finally{
-    clearTimeout(deadline);clearTimeout(waitingTimer);clearTimeout(slowTimer);
+    clearTimeout(deadline);
+    clearTimeout(waitingTimer);
     if(pendingBusArrival?.seq===seq)pendingBusArrival=null;
-    if(seq===busArrivalSequence)$('arrivalStatus').removeAttribute('aria-busy');
+    if(seq===busArrivalSequence)status.removeAttribute('aria-busy');
   }
 }
 async function renderArrivals(restoredDirection){
@@ -1101,7 +1166,11 @@ function setCurrentPlannerTime(){if(!plannerTimeEdited)$('plannerTime').value=fo
 setCurrentPlannerTime();
 $('plannerTime').addEventListener('input',()=>{plannerTimeEdited=true;});
 function setMode(mode){
-  if(mode!=='arrivals')cancelPendingBusArrival();
+  if(mode!=='arrivals'&&pendingBusArrival){
+    cancelPendingBusArrival();
+    $('arrivalStatus').textContent='Consulta en pausa. Usa «Actualizar ahora» al volver.';
+    if(!$('arrivalResults').dataset.redStop)$('arrivalResults').textContent='Consulta en pausa.';
+  }
   if(mode==='planner')setCurrentPlannerTime();
   if(mode==='bus')ensureBusData();
   if(mode==='sheets')ensureMetroWorkbook();
@@ -1216,12 +1285,27 @@ function ensureMetroWorkbook(){
 let redWorkbookRequest;
 function ensureRedWorkbook(){
   if(redWorkbookRequest)return redWorkbookRequest;
+  const wrap=$('redtsTableWrap');
+  const loading=document.createElement('div');
+  loading.className='loading';
+  loading.textContent='Cargando tabla RED…';
+  wrap.replaceChildren(loading);
   redWorkbookRequest=loadRedts().then(sheet => {
-  redts = sheet;
-  renderRedts();
-  if(pendingAutoRefreshState?.mode==='redts')applyRedtsSearch();
-}).catch(error => {
+    redts = sheet;
+    renderRedts();
+    if(pendingAutoRefreshState?.mode==='redts')applyRedtsSearch();
+  }).catch(error => {
     redWorkbookRequest=null;
+    const notice=document.createElement('div');
+    notice.className='empty-state';
+    const heading=document.createElement('strong');
+    heading.textContent='No se pudo cargar la tabla RED';
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.textContent='Reintentar';
+    retry.addEventListener('click',()=>{ensureRedWorkbook();},{once:true});
+    notice.append(heading,retry);
+    wrap.replaceChildren(notice);
     console.warn('No se pudo cargar la tabla RED:', error);
   });
   return redWorkbookRequest;
@@ -1243,7 +1327,7 @@ $('dailyLine').addEventListener('change',()=>{$('dailyDirection').value='';rende
 $('dailyDirection').addEventListener('change',renderDaily);
 $('dailyExpress').addEventListener('change',renderDaily);
 
-$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;cancelPendingBusArrival();++busArrivalSequence;delete $('arrivalResults').dataset.redStop;$('arrivalStatus').removeAttribute('aria-busy');$('arrivalStatus').textContent=$('arrivalMode').value==='bus'?'Ingresa un código de parada.':'Ingresa una estación.';$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
+$('arrivalMode').addEventListener('change',()=>{++busLocationSequence;cancelPendingBusArrival();lastSubmittedBusStop='';++busArrivalSequence;delete $('arrivalResults').dataset.redStop;$('arrivalStatus').removeAttribute('aria-busy');$('arrivalStatus').textContent=$('arrivalMode').value==='bus'?'Ingresa un código de parada.':'Ingresa una estación.';$('arrivalNearby').hidden=true;arrivalLastMode=$('arrivalMode').value;arrivalOptions();$('arrivalQuery').value='';resetArrivalDirection();$('arrivalResults').innerHTML='<div class="empty-state"><strong>Ingresa una consulta</strong><span>Selecciona el código de parada o estación.</span></div>';});
 $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance,accuracy)=>{
@@ -1262,14 +1346,13 @@ $('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLas
 }));
 
 $('arrivalQuery').addEventListener('input',()=>{
-  if(pendingBusArrival&&pendingBusArrival.stop!==norm($('arrivalQuery').value).toUpperCase())cancelPendingBusArrival();
+  if($('arrivalMode').value==='bus'){resetEditedBusArrival();return;}
   if(!gtfs)return;
-  if($('arrivalMode').value==='bus')return;
   const mode=$('arrivalMode').value,station=panelStation($('arrivalQuery').value.trim(),mode);
   if(station&&(mode==='all'?isRailInterchange(station):station.routes.some(route=>arrivalRouteMatches(route,mode))))renderArrivals();
   else resetArrivalDirection();
 });
-$('arrivalQuery').addEventListener('change',()=>{if(gtfs||$('arrivalMode').value==='bus')renderArrivals();});
+$('arrivalQuery').addEventListener('change',()=>{if(gtfs&&$('arrivalMode').value!=='bus')renderArrivals();});
 $('arrivalDirection').addEventListener('change',()=>renderArrivals());
 $('arrivalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')renderArrivals();});
 $('showLastTrains').addEventListener('click',handleLastTrains);
@@ -1349,7 +1432,7 @@ if (reloadButton) {
 // Evitar anuncios repetitivos durante el refresco automático.
 function refreshArrivalsInBackground(){
   if(document.hidden||$('arrivalsPanel').hidden||!$('arrivalQuery').value.trim())return;
-  if($('arrivalMode').value==='bus'&&pendingBusArrival?.seq===busArrivalSequence&&pendingBusArrival.stop===norm($('arrivalQuery').value).toUpperCase())return;
+  if($('arrivalMode').value==='bus'&&(!lastSubmittedBusStop||lastSubmittedBusStop!==norm($('arrivalQuery').value).toUpperCase()||pendingBusArrival))return;
   const regions=[$('arrivalResults'),$('arrivalStatus')];
   const previous=regions.map(el=>el.getAttribute('aria-live'));
   regions.forEach(el=>el.setAttribute('aria-live','off'));
@@ -1359,8 +1442,12 @@ function refreshArrivalsInBackground(){
 }
 window.setInterval(refreshArrivalsInBackground,60000);
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){cancelPendingBusArrival();return;}
-  refreshArrivalsInBackground();
+  if(document.hidden&&pendingBusArrival){
+    cancelPendingBusArrival();
+    $('arrivalStatus').textContent='Consulta en pausa. Usa «Actualizar ahora» al volver.';
+    if(!$('arrivalResults').dataset.redStop)$('arrivalResults').textContent='Consulta en pausa.';
+  }
+  if(!document.hidden)refreshArrivalsInBackground();
 });
 
 const cleanUrl=new URL(window.location.href);
@@ -1540,7 +1627,15 @@ $('poSearch').addEventListener('click',ensurePoData);
 ['poRoute','poDay','poPeriod','poStop','poSense'].forEach(id=>$(id).addEventListener(['poRoute','poStop'].includes(id)?'input':'change',renderPo));
 document.querySelector('[data-mode="po"]').addEventListener('click',ensurePoData);
 
- // Ubicación de salidas programadas: solo tras una acción explícita.
+ // El nombre del GTFS puede venir con el código del paradero como prefijo.
+function poNearbyStopLabel(code,name){
+  const label=String(name??'').trim();
+  const prefixed=label.match(/^([a-z0-9]+)(?:\s*[-–—·:]\s*|\s+)(.*)$/i);
+  const key=code.toUpperCase();
+  const plain=prefixed?.[1].toUpperCase()===key?prefixed[2].trim():label;
+  return code+' · '+(plain&&plain.toUpperCase()!==key?plain:'Paradero');
+}
+// Ubicación de salidas programadas: solo tras una acción explícita.
 const scheduledGeo={daily:{active:false,busy:false,seq:0},po:{active:false,busy:false,seq:0}};
 function scheduledGeoButton(kind){return kind==='daily'?'locateDaily':'locatePo';}
 function stopScheduledGeo(kind){
@@ -1564,7 +1659,7 @@ async function refreshScheduledGeo(kind){
     if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!data)throw Error('Datos no disponibles');
     let results,initial,expanded;
     if(kind==='po'){
-      results=nearestBusStops(data.s,latitude,longitude).map(x=>({...x,value:x.code,label:x.code+' · '+(x.name||'Paradero')}));
+      results=nearestBusStops(data.s,latitude,longitude).map(x=>({...x,value:x.code,label:poNearbyStopLabel(x.code,x.name)}));
       initial=500;expanded=1000;
     }else{
       results=data.stations.filter(st=>Number.isFinite(st.lat)&&Number.isFinite(st.lon)&&(mode==='all'?isRailInterchange(st):mode==='rancagua'?st.routes.some(r=>r==='MTR'||r==='EFE-SF'):st.routes.some(r=>arrivalRouteMatches(r,mode))))
@@ -1600,6 +1695,13 @@ document.querySelectorAll('.mode-button').forEach(button=>button.addEventListene
 window.setInterval(()=>{for(const kind of ['daily','po'])refreshScheduledGeo(kind);},60000);
 
 let scheduledArrivalSeq=0,liveArrivalData=null,scheduledArrivalData=null;
+function addScheduledArrivalSteps(groups,route,steps){
+  for(const step of steps){
+    const key=JSON.stringify([route,step.direction,step.destination]);
+    if(!groups.has(key))groups.set(key,{route,direction:step.direction,destination:step.destination,steps:[]});
+    groups.get(key).steps.push(step);
+  }
+}
 async function renderArrivalScheduled(){
   const seq=++scheduledArrivalSeq,box=$('arrivalScheduledResults'),code=busNorm($('arrivalQuery').value);
   box.hidden=$('arrivalMode').value!=='bus'||!$('arrivalScheduled').checked||!code;
@@ -1618,7 +1720,7 @@ async function renderArrivalScheduled(){
     const rows=combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]);
     const steps=poStopTable(rows,r.route,day,date,true,{code,sense:'all',cutoff,raw:true});
     if(!Array.isArray(steps))continue;
-    for(const x of steps){const k=JSON.stringify([r.route,x.direction,x.destination]);if(!groups.has(k))groups.set(k,{route:r.route,destination:x.destination,steps:[]});groups.get(k).steps.push(x);}
+    addScheduledArrivalSteps(groups,r.route,steps);
   }
   scheduledArrivalData={code,groups:[...groups.values()],note:'PO + GTFS · '+dateLabel(date)+' · '+poDayLabel(day)+' · Estimaciones independientes de RED. * Variante ambigua.'};
   renderUnifiedBusArrivals();
@@ -1638,33 +1740,137 @@ document.head.appendChild(redSignalStyle);
 $('poResults').addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('details[data-po-table]')&&el.isConnected)poTableOpen.set(el.dataset.poTable,el.open);},true);
 const poDisclosureStyle=document.createElement('style');poDisclosureStyle.textContent='.po-stop-disclosure{margin:8px 0 16px}.po-stop-disclosure .po-disclosure-action::after{content:" · Ver horarios"}.po-stop-disclosure[open] .po-disclosure-action::after{content:" · Ocultar horarios"}';document.head.appendChild(poDisclosureStyle);
 
+// Conservar ambos orígenes cuando el sentido o destino no se pueden asociar.
+function redDestinationKey(destination, expandOrient=false){
+  const label=String(destination||'').trim();
+  if(!label||label.includes('/'))return ''; // PO puede describir varias variantes en una sola fila.
+  const words=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z0-9]+/g)||[];
+  // Abreviatura observada en RED: solo como última palabra independiente,
+  // no se altera una palabra como Lote, ni se sustituyen destinos completos.
+  if(expandOrient&&words.length>1&&words.at(-1)==='ote')words[words.length-1]='oriente';
+  return words.join(' ');
+}
+function redNamedDirection(value){
+  const name=String(value??'').trim().toLowerCase();
+  if(name==='ida')return 0;
+  if(name==='retorno'||name==='regreso')return 1;
+  return null; // No equiparar las numeraciones de las dos fuentes.
+}
+// Expandir solo abreviaturas explícitas; nunca eliminar Metro/Estación.
+function redDestinationAliasKey(destination){
+  const label=String(destination||'').trim()
+    .replace(/^\(m\)\s*/i,'Metro ')
+    .replace(/^\(e\)\s*/i,'Estación ');
+  return redDestinationKey(label,true).split(' ').map(word=>word==='pque'?'parque':word==='hosp'?'hospital':word).join(' ');
+}
+function redIndexedStopPatterns(data,stop){
+  if(!data?.poPatterns||!data?.poStopOffsets)return [];
+  const ids=new Set();
+  for(const entry of data.s){
+    if(busNorm(entry[0])!==stop&&busNorm(entry[2])!==stop)continue;
+    for(const [id] of data.poStopOffsets[entry[6]]||[])ids.add(id);
+  }
+  return [...ids].map(id=>data.poPatterns[id]).filter(Boolean);
+}
+// La etiqueta histórica del 103 en PC7 no equivale al destino de PO.
+function hasPc7Route103Proof(data,stop){
+  if(stop!=='pc7')return false;
+  const patterns=redIndexedStopPatterns(data,stop).filter(p=>busNorm(data.r[p[0]]?.[0])==='103');
+  return patterns.length>0&&patterns.every(p=>p[1]===0&&redDestinationKey(data.d[p[3]])==='san luis de macul');
+}
+function redStopDestinationAliasProof(data,stop){
+  let patterns;
+  return (route,direction,destination)=>{
+    if(direction!==0&&direction!==1)return false;
+    patterns??=redIndexedStopPatterns(data,stop);
+    const routePatterns=patterns.filter(p=>busNorm(data.r[p[0]]?.[0])===route);
+    return routePatterns.length>0&&routePatterns.every(p=>p[1]===direction&&redDestinationAliasKey(data.d[p[3]])===destination);
+  };
+}
+function matchRedArrivalRows(services,groups,pc7Route103Proof=false,aliasProof=()=>false){
+  const rows=services.map(service=>({service:service.service||'',destination:service.destination||'',live:service,po:null}));
+  const candidates=groups.map(group=>rows.flatMap((row,index)=>{
+    const live=row.live, route=busNorm(row.service);
+    if(!route||route!==busNorm(group.route))return [];
+    const direction=redNamedDirection(live.direction);
+    if(direction!==null&&direction!==group.direction)return [];
+    const liveKey=redDestinationKey(row.destination),poKey=redDestinationKey(group.destination);
+    if(!liveKey||!poKey)return [];
+    const exact=liveKey===poKey;
+    const abbr=(group.direction===0||group.direction===1)&&redDestinationKey(row.destination,true)===redDestinationKey(group.destination,true);
+    const aliasKey=!exact&&!abbr?redDestinationAliasKey(group.destination):'';
+    const verifiedAlias=aliasKey&&redDestinationAliasKey(row.destination)===aliasKey&&aliasProof(route,group.direction,aliasKey);
+    // No confundir la etiqueta histórica en PC7 con un terminal equivalente.
+    const pc7ObservedIda=direction===0||String(live.direction??'').trim()==='1';
+    const historical=pc7Route103Proof&&pc7ObservedIda&&route==='103'&&group.direction===0&&
+      liveKey==='san joaquin'&&poKey==='san luis de macul'&&
+      rows.filter(other=>busNorm(other.service)==='103').length===1&&
+      groups.filter(other=>busNorm(other.route)==='103').length===1;
+    return exact||abbr||verifiedAlias||historical?[index]:[];
+  }));
+  const degree=new Map();
+  for(const set of candidates)for(const index of set)degree.set(index,(degree.get(index)||0)+1);
+  const unmatched=[];
+  groups.forEach((group,i)=>{
+    const set=candidates[i];
+    if(set.length===1&&degree.get(set[0])===1){
+      const row=rows[set[0]];
+      row.po=group;
+      row.distinctDestination=redDestinationAliasKey(row.destination)!==redDestinationAliasKey(group.destination);
+    }
+    else unmatched.push({service:group.route,destination:group.destination,live:null,po:group});
+  });
+  const unmatchedLive=new Set(rows.filter(row=>!row.po).map(row=>busNorm(row.service)));
+  return {rows:rows.concat(unmatched),separate:unmatched.some(row=>unmatchedLive.has(busNorm(row.service)))};
+}
+function redArrivalDestinationLabels(row){
+  return {
+    primary:row.po?.destination||row.destination,
+    redAlias:row.distinctDestination?row.destination:''
+  };
+}
 function renderUnifiedBusArrivals(){
   if($('arrivalMode').value!=='bus')return;
   const code=busNorm($('arrivalQuery').value),box=$('arrivalResults'),show=$('arrivalScheduled').checked;
   if(!code)return;
-  const previousScroll=box.dataset.scrollStop===code?(box.querySelector('.arrival-scroll')?.scrollLeft||0):0;
+  const previousTable=box.querySelector('.arrival-scroll');
+  const sameStop=box.dataset.scrollStop===code;
+  const previousScroll=sameStop?(previousTable?.scrollLeft||0):0;
+  const restoreTableFocus=sameStop&&previousTable&&document.activeElement===previousTable;
   box.dataset.scrollStop=code;
   const live=liveArrivalData?.code===code?liveArrivalData:null,po=show&&scheduledArrivalData?.code===code?scheduledArrivalData:null;
   if(!live&&!po)return;
-  const rows=(live?.services||[]).map(s=>({service:s.service||'',destination:s.destination||'',live:s,po:null}));
-  for(const g of po?.groups||[]){
-    const candidates=rows.filter(r=>r.live&&busNorm(r.service)===busNorm(g.route)&&busNorm(r.destination)&&busNorm(r.destination)===busNorm(g.destination));
-    const unique=(po.groups||[]).filter(x=>busNorm(x.route)===busNorm(g.route)&&busNorm(x.destination)===busNorm(g.destination)).length===1;
-    if(candidates.length===1&&unique&&!candidates[0].po)candidates[0].po=g;
-    else rows.push({service:g.route,destination:g.destination,live:null,po:g});
-  }
+  const {rows,separate}=matchRedArrivalRows(live?.services||[],po?.groups||[],live&&po&&hasPc7Route103Proof(poGtfs,code),redStopDestinationAliasProof(poGtfs,code));
   const signal='<svg class="red-live-signal" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" style="vertical-align:middle;margin-right:6px"><circle cx="12" cy="12" r="2" fill="#166534"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
   const clock='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   const body=rows.map(r=>{
     const buses=r.live?.buses||[],times=r.po?[...new Map(r.po.steps.slice().sort((a,b)=>a.time-b.time).map(x=>[x.time+'|'+x.last,x])).values()].slice(0,3):[];
-    return '<tr><td>'+transportBadge(r.service)+'<small style="display:block">'+esc(r.destination)+'</small></td><td class="arrival-live-value">'+(buses.length?buses.map(b=>'<strong>'+esc(String(b.eta||''))+'</strong>'+(b.distance?' <small>· '+esc(b.distance)+' m</small>':'')).join('<br>'):esc(r.live?.status||'Sin predicción'))+'</td>'+(show?'<td class="arrival-po-value">'+(times.length?times.map(x=>busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')).join('<br>'):'—')+'</td>':'')+'</tr>';
+    const labels=redArrivalDestinationLabels(r);
+    return '<tr><td>'+transportBadge(r.service)+'<small style="display:block">'+esc(labels.primary)+(labels.redAlias?'<br><span>RED: '+esc(labels.redAlias)+'</span>':'')+'</small></td><td class="arrival-live-value">'+(buses.length?buses.map(b=>'<strong>'+esc(String(b.eta||''))+'</strong>'+(b.distance?' <small>· '+esc(b.distance)+' m</small>':'')).join('<br>'):esc(r.live?.status||'Sin predicción'))+'</td>'+(show?'<td class="arrival-po-value">'+(times.length?times.map(x=>busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')).join('<br>'):'—')+'</td>':'')+'</tr>';
   }).join('');
-  box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc($('arrivalQuery').value.toUpperCase())+'</strong></div>'+(body?'<p class="arrival-scroll-hint" hidden>Desliza horizontalmente para ver todos los horarios.</p><div class="last-table-wrap arrival-scroll" tabindex="0" role="region" aria-label="Próximas llegadas, tabla desplazable"><table class="last-table arrivals-table"><thead><tr><th>Servicio / destino</th><th class="arrival-live-value">'+signal+' En vivo · RED</th>'+(show?'<th class="arrival-po-value">'+clock+' Programado</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table></div>':'<p>Sin servicios informados.</p>')+(show?'<p class="arrival-source-note">'+esc(po?.note||'Horarios programados pendientes.')+'</p>':'');
+  box.innerHTML='<div class="results-heading"><strong>Próximos buses en '+esc($('arrivalQuery').value.toUpperCase())+'</strong></div>'+(body?'<p id="redArrivalScrollHint" class="arrival-scroll-hint" hidden>Desliza o usa las flechas para ver todos los horarios.</p><div class="last-table-wrap arrival-scroll '+(show?'arrival-scroll-combined':'arrival-scroll-live')+'" tabindex="-1" role="region" aria-label="Próximas llegadas RED"><table class="last-table arrivals-table"><thead><tr><th scope="col">Servicio / destino</th><th scope="col" class="arrival-live-value">'+signal+' En vivo · RED</th>'+(show?'<th scope="col" class="arrival-po-value">'+clock+' Programado</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table></div>':'<p>Sin servicios informados.</p>')+(show?'<p class="arrival-source-note">'+esc((po?.note||'Horarios programados pendientes.')+(rows.some(row=>row.distinctDestination)?' Los destinos por fuente pueden diferir aunque el sentido coincida en el paradero.':'')+(separate?' Cuando no se puede confirmar un destino y sentido comunes, los datos quedan en filas separadas.':''))+'</p>':'');
   const scroll=box.querySelector('.arrival-scroll'),hint=box.querySelector('.arrival-scroll-hint');
-  if(scroll){scroll.scrollLeft=previousScroll;const updateHint=()=>{if(hint)hint.hidden=scroll.scrollWidth<=scroll.clientWidth+1;};updateHint();if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{if(!scroll.isConnected){observer.disconnect();return;}updateHint();});observer.observe(scroll);if(box.arrivalResizeObserver)box.arrivalResizeObserver.disconnect();box.arrivalResizeObserver=observer;}}
+  box.arrivalResizeObserver?.disconnect();
+  if(scroll){
+    const updateHint=()=>{
+      const overflow=scroll.scrollWidth>scroll.clientWidth+1;
+      if(hint)hint.hidden=!overflow;
+      scroll.tabIndex=overflow?0:-1;
+      if(overflow)scroll.setAttribute('aria-describedby','redArrivalScrollHint');
+      else scroll.removeAttribute('aria-describedby');
+    };
+    scroll.scrollLeft=previousScroll;
+    updateHint();
+    if(restoreTableFocus)scroll.focus({preventScroll:true});
+    if(typeof ResizeObserver!=='undefined'){
+      const observer=new ResizeObserver(()=>{if(!scroll.isConnected){observer.disconnect();return;}updateHint();});
+      observer.observe(scroll);
+      box.arrivalResizeObserver=observer;
+    }
+  }
   if(!live||live.stale)box.querySelector('.red-live-signal')?.classList.add('red-signal-stale');
 }
 const unifiedArrivalStyle=document.createElement('style');unifiedArrivalStyle.textContent='.arrival-live-value{color:#166534!important}.arrival-po-value{color:#1e40af!important}.arrival-source-note{color:#475569;font-size:.85rem;line-height:1.45}.arrival-live-value,.arrival-po-value{white-space:normal!important;overflow-wrap:anywhere;text-overflow:clip!important}';document.head.appendChild(unifiedArrivalStyle);
-const arrivalScrollStyle=document.createElement('style');arrivalScrollStyle.textContent='.arrival-scroll{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}.arrival-scroll .arrivals-table{table-layout:auto!important;border-collapse:separate!important;border-spacing:0;width:max-content!important;min-width:100%}.arrival-scroll .arrivals-table th,.arrival-scroll .arrivals-table td{white-space:nowrap!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:normal!important}.arrival-scroll .arrivals-table th:first-child,.arrival-scroll .arrivals-table td:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:2px 0 4px #0002;min-width:105px;max-width:145px!important;white-space:normal!important;overflow-wrap:anywhere!important}.arrival-scroll .arrivals-table th:first-child{background:#f1f5f9;z-index:3}.arrival-scroll .arrivals-table td:first-child small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important}.arrival-scroll-hint{font-size:.8rem;color:#475569;margin:4px 0 8px}.arrival-scroll-hint[hidden]{display:none!important}.arrival-scroll:focus-visible{outline:2px solid #1e40af;outline-offset:2px}';document.head.appendChild(arrivalScrollStyle);
+
 
 const poFilterStyle=document.createElement('style');poFilterStyle.textContent='.express-filter[hidden]{display:none!important}';document.head.appendChild(poFilterStyle);

@@ -35,3 +35,14 @@ Para Lighthouse móvil registrar URL, SHA, navegador, perfil, fecha y mediana de
 - **Restricciones:** fuentes, horarios estimados y disponibilidad de predicciones.
 - **Despliegue:** identificar commits de cada servicio y artefactos activos.
 - **Reversión:** seguir el manual, solicitar autorización y verificar el estado tras revertir.
+
+## Primer corte de evidencia · 19 de diciembre de 2026
+
+Base auditada: `9ce2aac55111b898805bd5b2fa4e548147b66926`. No es el SHA definitivo de lanzamiento.
+
+- **Frontend:** [CI de main](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/50451269217) y [despliegue Pages](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/50451268219) aprobados. El PR #89 se verificó en el sitio publicado con PC467 a 320, 390 y 1280 px: 3 recorridos y las mismas 242 salidas. Es una regresión puntual, no una auditoría de todos los recorridos.
+- **GTFS:** el [índice oficial de DTPM](https://www.dtpm.cl/index.php/gtfs-vigente) enlaza `GTFS_20261114_v2.zip`, la misma versión registrada en `gtfs-source.json`. Vence el **31 de diciembre de 2026**. No se verificó un sucesor. La alerta separada RED «vigencia distinta» se reprodujo en la base y desapareció con el diff del PR #80 (5 pruebas); el aviso de vencimiento real permanece.
+- **Contador:** el PR #74 está en producción. Falta verificar el conteo público real y su visibilidad en la web; una prueba con datos simulados no cierra esta casilla.
+- **CI:** en esta base, el bloque «Check source hygiene» interpreta cuatro líneas de Node como un solo comando. Se ejecutaron por separado y pasaron `po-nearby`, `scheduled-window` y `visitor-counter`; esas ejecuciones locales no reemplazan reparar la cobertura del workflow.
+
+Pendiente: revisión completa de datos, navegador y rendimiento, backend desplegado y recuperación. Este corte no autoriza merge ni publicación.

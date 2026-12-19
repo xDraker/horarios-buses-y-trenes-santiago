@@ -92,6 +92,7 @@ jobs:
           node tests/visitor-counter-browser.test.js
           node tests/browser-smoke.test.js
           node tests/metro-christmas.test.js
+          node tests/bus-christmas.test.js
       - name: Validate static assets and backend HTTP contract
         run: |
           python -m unittest discover -s tools -p project_assets_test.py -v

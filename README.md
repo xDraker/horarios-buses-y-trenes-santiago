@@ -20,12 +20,11 @@
 
 <p align="center">
   <a href="https://horariosbustrenmetrostgo.runs-on.dev/"><img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-web-222222?logo=githubpages&amp;style=flat-square"></a>
-  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ES6-F7DF1E?logo=javascript&amp;logoColor=black&amp;style=flat-square"></a>
+  <a href="docs/mantenimiento.md"><img alt="Backend RED alojado en Render" src="https://img.shields.io/badge/Backend%20RED-Render-46E3B7?style=flat-square"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-nativo-F7DF1E?logo=javascript&amp;logoColor=black&amp;style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/tree/main/tools"><img alt="Python" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white&amp;style=flat-square"></a>
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/Licencia-MIT-green?style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="PWA" src="https://img.shields.io/badge/PWA-compatible-5A0FC8?logo=pwa&amp;style=flat-square"></a>
-  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="GTFS" src="https://img.shields.io/badge/Datos-GTFS-0078D4?style=flat-square"></a>
-  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="EFE" src="https://img.shields.io/badge/Datos-EFE-0066B3?style=flat-square"></a>
   <a href="docs/contador-visitas.md"><img alt="Estadísticas de la web con GoatCounter" src="https://img.shields.io/badge/Visitas-GoatCounter-475569?style=flat-square"></a>
 </p>
 

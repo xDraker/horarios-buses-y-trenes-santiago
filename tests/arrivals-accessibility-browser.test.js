@@ -15,10 +15,11 @@ const services=[
   try{
     for(const width of [320,390,768,1280]){
       const context=await browser.newContext({viewport:{width,height:820},timezoneId:'America/Santiago',serviceWorkers:'block'});
+      let redRequests=0;
       await context.route('**/*',route=>{
         const request=new URL(route.request().url());
         if(request.hostname==='red-transporte-backend.onrender.com'&&request.pathname==='/api/predictions/PC7')
-          return route.fulfill({json:{date:'18-12-2026',time:'14:35',services}});
+          return route.fulfill({json:{date:'18-12-2026',time:++redRequests===1?'14:35':'14:36',services}});
         return request.origin===new URL(url).origin?route.continue():route.abort();
       });
       const page=await context.newPage(),errors=[];
@@ -86,7 +87,17 @@ const services=[
         const after=await sticky.boundingBox();
         assert.ok(Math.abs(before.x-after.x)<=2,{before,after});
         await page.clock.runFor(60000);
-        assert.equal(await region.evaluate(n=>document.activeElement===n),true,'No se debe perder el foco cuando RED refresca');
+        // Avanzar el reloj dispara el temporizador, pero no espera la respuesta HTTP
+        // ni que el DOM se reemplace. Esperar la marca de la segunda respuesta.
+        await page.waitForFunction(()=>{
+          const status=document.querySelector('#arrivalStatus');
+          return status?.textContent.includes('14:36')&&!status.hasAttribute('aria-busy');
+        });
+        assert.equal(redRequests,2,'Debe haber una sola consulta en el primer refresco automático');
+        assert.equal(await page.evaluate(()=>{
+          const current=document.querySelector('#arrivalResults .arrival-scroll');
+          return Boolean(current&&document.activeElement===current);
+        }),true,'No se debe perder el foco al completar el refresco RED');
       }
       if(!baseline){
         const colors=await page.locator('#arrivalStatus').evaluate(el=>{

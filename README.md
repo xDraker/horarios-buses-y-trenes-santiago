@@ -5,49 +5,59 @@
 <h1 align="center">Horarios de Buses y Trenes en Santiago</h1>
 
 <p align="center">
-  Consulta horarios de buses RED, Metro, Tren Nos, Tren Rancagua y San Fernando.
+  Consulta llegadas en vivo de buses RED y horarios programados de Metro, Tren Nos, Rancagua y San Fernando.
 </p>
+
+<p align="center"><a href="https://horariosbustrenmetrostgo.runs-on.dev/"><strong>Abrir la web de horarios</strong></a></p>
 
 <p align="center">
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/validate.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/validate.yml?branch=main&amp;style=flat-square&amp;label=CI"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/build-gtfs.yml"><img alt="Actualización GTFS" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/build-gtfs.yml?branch=main&amp;style=flat-square&amp;label=Actualizaci%C3%B3n%20GTFS"></a>
+  <a href="gtfs-source.json"><img alt="Fin de vigencia del GTFS integrado" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FxDraker%2Fhorarios-buses-y-trenes-santiago%2Fmain%2Fgtfs-source.json&amp;query=%24.feedEnd&amp;label=GTFS%20hasta&amp;style=flat-square&amp;color=blue"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/efe-daily.yml"><img alt="EFE Daily" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/efe-daily.yml?branch=main&amp;style=flat-square&amp;label=EFE%20Daily"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/main/efe-trips.json"><img alt="Fecha de horarios EFE" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FxDraker%2Fhorarios-buses-y-trenes-santiago%2Fmain%2Fefe-trips.json&amp;query=%24.date&amp;label=EFE%20fecha&amp;style=flat-square&amp;color=blue"></a>
 </p>
 
 <p align="center">
   <a href="https://horariosbustrenmetrostgo.runs-on.dev/"><img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-web-222222?logo=githubpages&amp;style=flat-square"></a>
-  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ES6-F7DF1E?logo=javascript&amp;logoColor=black&amp;style=flat-square"></a>
+  <a href="docs/mantenimiento.md"><img alt="Backend RED alojado en Render" src="https://img.shields.io/badge/Backend%20RED-Render-46E3B7?style=flat-square"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-nativo-F7DF1E?logo=javascript&amp;logoColor=black&amp;style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/tree/main/tools"><img alt="Python" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white&amp;style=flat-square"></a>
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/Licencia-MIT-green?style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="PWA" src="https://img.shields.io/badge/PWA-compatible-5A0FC8?logo=pwa&amp;style=flat-square"></a>
-  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="GTFS" src="https://img.shields.io/badge/Datos-GTFS-0078D4?style=flat-square"></a>
-  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="EFE" src="https://img.shields.io/badge/Datos-EFE-0066B3?style=flat-square"></a>
+  <a href="docs/contador-visitas.md"><img alt="Estadísticas de la web con GoatCounter" src="https://img.shields.io/badge/Visitas-GoatCounter-475569?style=flat-square"></a>
 </p>
 
 ---
 
 ## Qué hace el proyecto
 
-Aplicación estática para GitHub Pages que reúne el planificador ferroviario, últimas salidas de Metro/Tren Nos y buses RED Movilidad, además de los libros Excel de referencia.
+Web independiente, instalable como PWA, para consultar transporte público de Santiago. El frontend se publica en GitHub Pages y el predictor de buses RED se consulta mediante un backend alojado en Render.
 
 ## Secciones
-- **Planificador:** itinerarios de Metro y Tren Nos por fecha y hora, con reglas de abordaje/bajada y margen de transbordo configurable.
-- **Últimos trenes:** última salida por estación, línea y sentido.
-- **Últimas salidas buses:** búsqueda por código GTFS de parada o por servicio, con calendario por fecha.
-- **Tablas Excel Metro:** mantiene las 15 hojas del libro original.
-- **Tablas Excel RED-TS:** hoja visible con 1.984 filas y 7 columnas, actualizada al 29-11-2026.
+
+- **Próximas llegadas:** consulta buses RED por paradero, con predicciones en vivo y la opción de ver también los horarios programados (PO + GTFS). Ambas fuentes comparten fila cuando se confirma que corresponden al mismo recorrido, destino y sentido. Metro y trenes muestran salidas programadas, no posiciones en tiempo real.
+- **Salidas programadas del día:** consulta Metro y trenes por estación, y buses RED por recorrido o paradero. La búsqueda por ubicación muestra paraderos cercanos si se concede permiso.
+- **Planificador:** itinerarios de Metro y trenes por fecha y hora, con margen de transbordo configurable.
+- **Primeras y últimas salidas:** trenes por estación, línea y sentido; buses por parada o recorrido.
+- **Tablas Excel:** 15 hojas del libro de Metro y tabla RED-TS de referencia.
+
+## Contador de visitas
+
+El pie de la [web de horarios](https://horariosbustrenmetrostgo.runs-on.dev/) muestra **Visitas totales** y **Visitas hoy** cuando GoatCounter devuelve cifras para la portada. Son visitas agregadas, no personas únicas. El día se calcula en hora de Santiago. GitHub y los previews no registran visitas. Consulta la [guía del contador](docs/contador-visitas.md) y el [aviso legal de la web](https://horariosbustrenmetrostgo.runs-on.dev/aviso-legal.html).
 
 ## Datos
 - `data.json`: libro Excel Metro.
 - `gtfs-data.json`: datos completos compactos para planificador y últimas salidas ferroviarias.
 - `redts-data.json.gz.b64`: tabla RED-TS comprimida.
-- `bus-data.json.gz`: resumen de paradas, servicios y últimas salidas de buses generado desde el GTFS.
+- `bus-data.json.gz`: índice GTFS de paraderos, recorridos, primeras/últimas salidas y patrones para estimar horarios por paradero.
+- `po-data.json`: salidas programadas del Programa de Operación (Anexo N.º 8).
+- `efe-trips.json`: itinerarios de EFE publicados para la fecha indicada en la insignia EFE.
 - `tools/build_gtfs.py` y `tools/build_bus_data.py`: conversores de datos.
 - `.github/workflows/build-gtfs.yml`: reconstruye ambos datasets desde el ZIP GTFS de DTPM y actualiza los archivos generados.
 
 ## Vigencia y criterios
-Consulta la versión y fechas del feed integrado en [`gtfs-source.json`](gtfs-source.json). Metro usa horarios por viaje; Tren Nos y los buses se publican mediante frecuencias con `exact_times=0`, por lo que esas salidas se presentan como estimaciones derivadas de los intervalos, no como horas exactas de paso. La web ofrece predicciones en vivo para buses RED; Metro y Trenes EFE no muestran posición, retraso ni operación en tiempo real. La disponibilidad y el origen de cada resultado se indican en la consulta.
+Consulta la versión y fechas del feed integrado en [`gtfs-source.json`](gtfs-source.json). La insignia «GTFS hasta» indica la fecha final declarada: un workflow verde no certifica por sí solo la vigencia de los datos. Metro usa horarios por viaje; Tren Nos y los buses se publican mediante frecuencias con `exact_times=0`, por lo que esas salidas se presentan como estimaciones derivadas de los intervalos, no como horas exactas de paso. La web ofrece predicciones en vivo para buses RED; Metro y Trenes EFE no muestran posición, retraso ni operación en tiempo real. La disponibilidad y el origen de cada resultado se indican en la consulta.
 
 La consulta de buses considera los calendarios y excepciones del GTFS. La búsqueda acepta el identificador de parada `stop_id` (por ejemplo PA1) o el código/nombre de servicio (por ejemplo 506).
 

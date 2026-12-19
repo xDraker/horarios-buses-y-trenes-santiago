@@ -56,6 +56,7 @@ jobs:
         run: |
           node --check app.js
           node --check service-worker.js
+          node --check visitor-counter.js
       - name: Detect undefined identifiers (ESLint)
         run: |
           npm install --no-save eslint@9 globals@15
@@ -64,8 +65,13 @@ jobs:
         run: node tests/app-logic.test.js
       - name: Verify RED arrival request lifecycle
         run: node tests/arrival-refresh.test.js
+      - name: Verify RED live and programmed grouping
+        run: node tests/arrival-grouping.test.js
       - name: Check source hygiene (escaped newlines)
         run: node tests/source-hygiene.test.js
+          node tests/po-nearby.test.js
+          node tests/scheduled-window.test.js
+          node --test tests/visitor-counter.test.js
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save eslint@9 globals@15 playwright@1.57.0
@@ -79,6 +85,9 @@ jobs:
             if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then break; fi
             sleep 1
           done
+          node tests/frontend-accessibility.test.js
+          node tests/arrivals-accessibility-browser.test.js
+          node tests/visitor-counter-browser.test.js
           node tests/browser-smoke.test.js
           node tests/metro-christmas.test.js
       - name: Validate static assets and backend HTTP contract

@@ -12,12 +12,15 @@
 <title>Horarios de Buses y Trenes en Santiago</title>
 <link rel="icon" type="image/png" href="favicon.png?v=20261212-sticky-arrivals">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261212-sticky-arrivals">
-<link rel="stylesheet" href="styles.css?v=20261219-po-aviso">
+<link rel="stylesheet" href="styles.css?v=20261219-launch-polish">
+<script defer src="visitor-counter.js?v=20261219-counter-range"></script>
+<script defer src="transit-clock.js?v=20261219-transit-clock-r2"></script>
+<script defer src="app.js?v=20261219-launch-polish"></script>
 </head>
 <body>
 <a class="skip-link" href="#inicio">Ir al contenido principal</a>
 <header class="top">
-  <a class="brand" href="#inicio" aria-label="Inicio">
+  <a class="brand" href="#inicio">
     <img class="brand-icon" src="icon-192.png?v=20261212-sticky-arrivals" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · RED EN VIVO</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
@@ -189,7 +192,7 @@
   <div class="creator-signature">
     <div>Horarios de Buses y Trenes en Santiago</div>
     <div>Desarrollado por <strong>xDraker</strong></div>
-    <div style="display:flex;justify-content:center;align-items:center;margin:8px 0"><a href="https://ai-label.org/index_es.html" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none"><span style="display:inline-flex;align-items:center;gap:6px;color:inherit"><img src="ai-label-symbol-assisted.svg" alt="" width="24" height="24" style="display:block;background:#fff;border-radius:3px;padding:2px">Con asistencia de IA</span></a></div>
+    <div style="display:flex;justify-content:center;align-items:center;margin:8px 0"><a href="https://ai-label.org/index_es.html" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none"><span style="display:inline-flex;align-items:center;gap:6px;color:inherit"><img src="ai-label-symbol-assisted.svg" alt="" width="24" height="24" loading="lazy" decoding="async" style="display:block;background:#fff;border-radius:3px;padding:2px">Con asistencia de IA</span></a></div>
     <div class="creator-copyright">© 2026 · Proyecto independiente · <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/main/LICENSE" style="color:inherit">Licencia MIT</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></div>
   </div>
   <section id="visitorStats" class="visitor-stats" data-goatcounter-site="draker" hidden aria-label="Visitas registradas">
@@ -200,9 +203,6 @@
     <small>GoatCounter · cifras agregadas, no personas únicas · actualización diferida</small>
   </section>
 </footer>
-<script defer src="visitor-counter.js?v=20261219-counter-range"></script>
-<script src="transit-clock.js?v=20261219-transit-clock-r2"></script>
-<script src="app.js?v=20261219-po-ts-short"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

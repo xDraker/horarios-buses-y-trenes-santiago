@@ -35,7 +35,9 @@ const serve = http.createServer((req, res) => {
     res.end(fixture);
     return;
   }
-  const file = asset === 'app.js' && version === 'baseline' ? baseline : path.resolve(root, asset);
+  const railFixture = asset === 'gtfs-data.json' && process.env.BUS_CHRISTMAS_REAL_FEED !== '1';
+  const file = asset === 'app.js' && version === 'baseline' ? baseline
+    : path.resolve(root, railFixture ? 'tests/fixtures/metro-navidad-v171.json' : asset);
   if (!file || (file !== baseline && !file.startsWith(root + path.sep)) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
     res.writeHead(404).end();
     return;
@@ -53,6 +55,7 @@ async function readPage(browser, origin, version, width) {
     page.on('pageerror', error => errors.push(error.message));
     const field = id => page.locator('#' + id);
     await page.goto(origin + '/' + version + '/', {waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => document.querySelector('#busDate')?.max === '2026-12-31');
     await page.locator('[data-mode="bus"]').click();
     await page.waitForFunction(() => typeof busData !== 'undefined' && Boolean(busData));
     await field('busSearchMode').selectOption('service');

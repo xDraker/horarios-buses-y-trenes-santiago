@@ -1481,7 +1481,8 @@ function findPoRoutes(routes,query){
     const byRoute=routes.filter(r=>busNorm(r.route)===routeKey);
     if(byRoute.length)return byRoute; // Un recorrido existente tiene prioridad sobre un TS sin prefijo.
   }
-  const ts=(explicit?.[1]??input).toUpperCase();
+  const short=input.match(/^T([0-9][0-9a-z]*)$/i);
+  const ts=(explicit?.[1]??short?.[1]??input).toUpperCase();
   return /^[0-9][0-9A-Z]*$/.test(ts)?routes.filter(r=>String(r.ts??'').trim().toUpperCase()===ts):[];
 }
 function ensurePoData(){
@@ -1493,6 +1494,7 @@ function ensurePoData(){
     if(!Array.isArray(data.routes))throw Error('PO inválido');
     poRoutes=data.routes;
     const codes=[...new Set(poRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+    const routeKeys=new Set(codes.map(busNorm));
     const tsRoutes=new Map();
     for(const {ts,route} of poRoutes){
       const key=String(ts??'').trim().toUpperCase();
@@ -1501,7 +1503,7 @@ function ensurePoData(){
       tsRoutes.get(key).add(route);
     }
     const tsOptions=[...tsRoutes].sort(([a],[b])=>a.localeCompare(b,'es',{numeric:true}))
-      .map(([ts,routes])=>new Option('Código TS '+ts+' · '+[...routes].join(' / '),'TS '+ts));
+      .map(([ts,routes])=>new Option('Código TS '+ts+' · '+[...routes].join(' / '),routeKeys.has(busNorm('T'+ts))?'TS '+ts:'T'+ts));
     $('poOptions').replaceChildren(...codes.map(c=>new Option(c,c)),...tsOptions);
     renderPo();
   }).catch(()=>{$('poResults').textContent='Itinerarios PO aún no disponibles. Vuelve a abrir esta pestaña para reintentar.';}).finally(()=>{poLoading=null;$('poResults').removeAttribute('aria-busy');});

@@ -22,6 +22,38 @@ const assert = require('node:assert/strict');
       return source && source.textContent.startsWith('GTFS ');
     }, undefined, { timeout: 90000 });
 
+    // El nombre accesible debe coincidir con el nombre de marca visible.
+    const brand = page.getByRole('link', {name: /Horarios de Buses y Trenes en Santiago RED Movilidad/});
+    assert.equal(await brand.getAttribute('href'), '#inicio');
+    const contrasts = await page.evaluate(() => {
+      const selectors = [
+        '.top > .brand small', '.intro > .eyebrow', '#arrivalSourceNote',
+        '#arrivalResults .empty-state > span', '#arrivalsPanel > .method-note > p',
+        'main > .footnote', 'body > footer > div:first-child',
+        'footer .creator-copyright', 'footer .creator-copyright a'
+      ];
+      const luminance = color => color.match(/\d+(?:\.\d+)?/g).slice(0, 3)
+        .map(value => Number(value) / 255)
+        .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+      return selectors.flatMap(selector => {
+        const elements = [...document.querySelectorAll(selector)];
+        if (!elements.length) return [{selector, ratio: 0}];
+        return elements.map(element => {
+          let background = element;
+          while (background && getComputedStyle(background).backgroundColor === 'rgba(0, 0, 0, 0)') {
+            background = background.parentElement;
+          }
+          const values = [luminance(getComputedStyle(element).color),
+            luminance(background ? getComputedStyle(background).backgroundColor : 'rgb(255, 255, 255)')];
+          return {selector, ratio: (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05)};
+        });
+      });
+    });
+    for (const {selector, ratio} of contrasts) {
+      assert.ok(ratio >= 4.5, `${selector}: contraste ${ratio.toFixed(2)} < 4,5:1`);
+    }
+
     // La página debe abrir directamente en Próximas Llegadas.
     assert.equal(await page.locator('#arrivalsPanel').isVisible(), true,
       'Próximas Llegadas debe ser la pestaña inicial');

@@ -55,12 +55,13 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check transit-clock.js
           node --check service-worker.js
           node --check visitor-counter.js
       - name: Detect undefined identifiers (ESLint)
         run: |
           npm install --no-save eslint@9 globals@15
-          npx eslint app.js service-worker.js
+          npx eslint app.js transit-clock.js service-worker.js
       - name: Run application logic regression tests
         run: node tests/app-logic.test.js
       - name: Verify RED arrival request lifecycle
@@ -91,7 +92,9 @@ jobs:
           node tests/arrivals-accessibility-browser.test.js
           node tests/visitor-counter-browser.test.js
           node tests/browser-smoke.test.js
+          node tests/transit-clock-browser.test.js
           node tests/metro-christmas.test.js
+          node tests/bus-christmas.test.js
       - name: Validate static assets and backend HTTP contract
         run: |
           python -m unittest discover -s tools -p project_assets_test.py -v

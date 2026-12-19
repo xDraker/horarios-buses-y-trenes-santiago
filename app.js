@@ -959,6 +959,9 @@ function dailyDepartures(key,mode,date){
 }
 function dailyStationLines(station,mode){return [...new Set(station.routes.filter(r=>arrivalRouteMatches(r,mode)))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));}
 function dailyDirectionKey(row){return JSON.stringify([row.trip[0],row.direction]);}
+function scheduledTimeInWindow(seconds,start){
+  return start==null||(seconds>=start&&seconds<=start+3600);
+}
 function renderDaily(){
   const express=updateDailyExpressVisibility();
   if(!gtfs)return;
@@ -980,14 +983,15 @@ function renderDaily(){
   rows.forEach(r=>directions.set(dailyDirectionKey(r),panelMeta(r.trip[0]).name+' · '+r.direction));
   [...directions].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([key,label])=>filter.add(new Option(label,key)));
   if(directions.has(previous))filter.value=previous;
-  $('dailyFromNow').disabled=date!==dateISO();
-  const cutoff=$('dailyFromNow').checked&&!$('dailyFromNow').disabled?santiagoNow().seconds:0;
-  const visible=rows.filter(r=>(!filter.value||dailyDirectionKey(r)===filter.value)&&r.departure>=cutoff);
+  const now=santiagoNow(), control=$('dailyFromNow');
+  control.disabled=date!==now.date;
+  const windowStart=control.checked&&!control.disabled?now.seconds:null;
+  const visible=rows.filter(r=>(!filter.value||dailyDirectionKey(r)===filter.value)&&scheduledTimeInWindow(r.departure,windowStart));
   const body=visible.map(r=>{
     const meta=panelMeta(r.trip[0]);
     return '<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(r.direction,r.trip[7]===1))+expressBadge(r.direction,r.trip[7]===1)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
   }).join('');
-  box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div><p class="other-routes">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">No hay salidas programadas para esta consulta.</div>');
+  box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div><p class="other-routes">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">'+(windowStart==null?'No hay salidas programadas para esta consulta.':'No hay salidas programadas en la próxima hora.')+'</div>');
 }
 // Cada sentido se identifica por línea y destino, incluso en estaciones de combinación.
 function arrivalDirectionKey(row){return JSON.stringify([row.trip[0],row.direction]);}
@@ -1552,19 +1556,25 @@ function poStopTable(rows,route,day,date,onlyMatches=false,options={}){
     const parts=String(row[direction]).split(':').map(Number),origin=parts[0]*3600+parts[1]*60+(parts[2]||0);
     if(!Number.isFinite(origin))continue;
     const candidates=patterns.filter(({p})=>p[1]===direction&&p[4].some(([a,b])=>origin>=a&&origin<b));
-    const times=new Set(),destinations=new Set();let missing=false;
+    const times=new Set(),visibleTimes=new Set(),destinations=new Set();let missing=false;
     for(const {p,id} of candidates){
       const values=offsets.get(id);
       if(!values?.size){missing=true;continue;}
-      for(const offset of values)times.add(origin+offset);
-      destinations.add(data.d[p[3]]);
+      for(const offset of values){
+        const time=origin+offset;
+        times.add(time);
+        if(scheduledTimeInWindow(time,options.windowStart)){
+          visibleTimes.add(time);
+          destinations.add(data.d[p[3]]);
+        }
+      }
     }
-    if(!times.size)continue;
-    const sorted=[...times].sort((a,b)=>a-b);
-    results.push({origin,direction,destination:[...destinations].join(' / '),time:sorted[0],last:sorted.at(-1),uncertain:missing||sorted.length>1});
+    if(!visibleTimes.size)continue;
+    const sorted=[...visibleTimes].sort((a,b)=>a-b);
+    results.push({origin,direction,destination:[...destinations].join(' / '),time:sorted[0],last:sorted.at(-1),uncertain:missing||times.size>1});
   }
   results.sort((a,b)=>a.time-b.time);
-  const cutoff=options.cutoff??(!$('poRoute').value.trim()&&day===poDayInfo(date).day&&$('poFromNow').checked?santiagoNow().seconds:0);
+  const cutoff=options.cutoff??0;
   const filtered=results.filter(x=>x.last>=cutoff);
   if(options.raw)return filtered;
   results.splice(0,results.length,...filtered);
@@ -1586,10 +1596,10 @@ function renderPo(){
   if(!onlyStop)$('poFromNow').checked=false;
   if(!poRoutes)return;
   const code=$('poRoute').value.trim().toUpperCase(),selected=$('poDay').value,period=$('poPeriod').value;
-  const date=dateISO(),today=poDayInfo(date),day=selected==='auto'?today.day:selected;
+  const now=santiagoNow(),date=now.date,today=poDayInfo(date),day=selected==='auto'?today.day:selected;
   $('poFromNow').disabled=!onlyStop||day!==today.day;
-  const cutoff=$('poFromNow').checked&&!$('poFromNow').disabled?santiagoNow().seconds:0;
-  const future=value=>value!=null&&value!==''&&String(value).split(':').map(Number).reduce((a,b,i,arr)=>a+b*60**(2-i),0)>=cutoff;
+  const windowStart=$('poFromNow').checked&&!$('poFromNow').disabled?now.seconds:null;
+  const future=value=>value!=null&&value!==''&&String(value).split(':').map(Number).reduce((a,b,i,arr)=>a+b*60**(2-i),0)>=0;
   const stopCode=busNorm($('poStop').value),stopOnly=!code&&!!stopCode;
   let matches=poRoutes.filter(r=>busNorm(r.route)===busNorm(code));
   if(stopOnly){
@@ -1610,10 +1620,10 @@ function renderPo(){
   if(stopOnly){
     const sections=matches.map(r=>{
       const rows=period==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+period]||[];
-      const table=poStopTable(rows,r.route,day,date,true,{group:r.ts+'|'+r.unit});
+      const table=poStopTable(rows,r.route,day,date,true,{group:r.ts+'|'+r.unit,windowStart});
       return table?'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+table:'';
     }).filter(Boolean);
-    $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+'</div>'+(sections.join('')||'<p>No hay horarios estimables para este paradero y filtros.</p>');return;
+    $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+'</div>'+(sections.join('')||(windowStart==null?'<p>No hay horarios estimables para este paradero y filtros.</p>':'<p>No hay pasos estimados en la próxima hora para este paradero y filtros.</p>'));return;
   }
   $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
     const rows=p==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+p]||[];

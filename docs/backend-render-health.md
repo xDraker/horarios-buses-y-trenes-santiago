@@ -16,3 +16,9 @@
 4. `render.yaml` sigue siendo una opción, no una configuración aplicada: adoptarlo solo tras conciliar la administración del servicio existente y confirmar que no crea servicios duplicados/costos. Mantener el plan gratuito y los previews existentes mientras sean viables.
 
 PR 04 no ejecuta el cambio de rama, el health check, la transición a Blueprint ni el rollback.
+
+## Actualización de dependencias: verificación previa
+
+- La actualización va contra `backend/red-predictor`; no cambia la rama, la configuración ni el plan de Render. Las versiones de API y servidor se fijan explícitamente en `backend/requirements.txt`, incluidas las del framework importado de forma transitiva.
+- El CI de la rama instala esas dependencias con Python 3.12, comprueba consistencia, ejecuta contratos ASGI y el parser con datos simulados, y audita dependencias de producción. Ninguna de estas pruebas necesita una solicitud al proveedor.
+- **Atención:** Render tiene despliegue automático para commits en esta rama. Dejar este PR sin fusionar hasta contar con autorización explícita de merge y despliegue. Si se autoriza, verificar el deploy exacto y sus versiones, confirmar `/health` y CORS de forma acotada y revisar errores; una consulta real de predicciones requiere autorización y no forma parte del CI. Ante problemas, seguir el procedimiento de reversión aprobado.

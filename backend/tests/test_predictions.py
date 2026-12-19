@@ -49,6 +49,24 @@ class PredictionTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await asyncio.to_thread(self.started.wait, 2))
         return task
 
+    async def test_health_and_cors_contract_without_upstream(self):
+        allowed = (
+            "https://horariosbustrenmetrostgo.runs-on.dev",
+            "https://xdraker.github.io",
+            "https://horarios-transporte-preview.onrender.com",
+            "https://horarios-transporte-preview-pr-96.onrender.com",
+        )
+        for origin in allowed:
+            with self.subTest(origin=origin):
+                response = await self.client.get("/health", headers={"Origin": origin})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json(), {"status": "ok"})
+                self.assertEqual(response.headers.get("access-control-allow-origin"), origin)
+        other = await self.client.get("/health", headers={"Origin": "https://example.org"})
+        self.assertEqual(other.status_code, 200)
+        self.assertNotIn("access-control-allow-origin", other.headers)
+        self.request.assert_not_called()
+
     async def test_slow_stop_does_not_block_another_or_health_and_duplicates_share(self):
         slow = await self.start_slow()
         duplicate = asyncio.create_task(self.lookup("slow", "B12"))

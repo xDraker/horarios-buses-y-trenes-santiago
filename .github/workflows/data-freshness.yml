@@ -1,0 +1,51 @@
+name: Audit published transport data
+on:
+  pull_request:
+    paths:
+      - 'tools/check_data_freshness.py'
+      - 'tools/test_check_data_freshness.py'
+      - '.github/workflows/data-freshness.yml'
+  schedule:
+    - cron: '15 16 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: data-freshness-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    outputs:
+      alert: ${{ steps.monitor.outputs.alert }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tools -p test_check_data_freshness.py -v
+      - id: monitor
+        run: python tools/check_data_freshness.py --output "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+  alert:
+    needs: audit
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && needs.audit.outputs.alert == 'true'
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Create one open alert if needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title='[Datos] Vigencia de fuentes de transporte'
+          python3 tools/check_data_freshness.py --report "$RUNNER_TEMP/freshness.md"
+          existing=$(gh issue list --state open --limit 1000 --json title --jq '.[].title')
+          if ! grep -Fxq -- "$title" <<< "$existing"; then
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/freshness.md"
+          fi

@@ -142,12 +142,24 @@ function buildIndex(dateValue,filterExpress=false){
   if(timetableCache.has(cacheKey))return timetableCache.get(cacheKey);
   const active=activeServices(dateValue),byStation=new Map(),firstByStation=new Map(),lastByStation=new Map();
   const christmas=metroChristmasRule(dateValue);
+  const stationLabels=new Map();
+  const labelFor=key=>{
+    if(!stationLabels.has(key)){
+      const name=stationName(key);
+      stationLabels.set(key,{name,normalized:norm(name)});
+    }
+    return stationLabels.get(key);
+  };
   gtfs.trips.forEach((trip,tripIndex)=>{
     if(trip[1]!=='EFE-DATED'&&(dateValue<gtfs.feedStart||dateValue>gtfs.feedEnd))return;
     if(!active.has(trip[1])||(trip[0]==='MTR'&&trip[1]!=='EFE-DATED'&&active.has('EFE-DATED')))return;
     const christmasMetro=christmas&&isMetroRoute(trip[0]);
     if(christmasMetro&&christmas.omitFriday&&trip[1]==='V')return;
     if(filterExpress&&!includeExpress&&trip[7]===1)return;
+    const routeId=trip[0],express=trip[7]===1,terminalRow=trip[4][trip[4].length-1],terminalStop=terminalRow?gtfs.stops[terminalRow[0]]:null;
+    const terminal=terminalStop?labelFor(terminalStop[1]):null;
+    const direction=trip[1]==='EFE-DATED'?trip[2]:express?(trip[2]|| (terminal?terminal.name:'')):(terminal?terminal.name:trip[2]);
+    const key=routeId+'|'+norm(direction)+'|'+(express?'express':'regular');
     trip[4].forEach((stopTime,pos)=>{
       if(christmasMetro&&christmas.openingFloor&&stopTime[2]<christmas.openingFloor)return;
       const stop=gtfs.stops[stopTime[0]],stationKey=stop[1];
@@ -155,12 +167,10 @@ function buildIndex(dateValue,filterExpress=false){
       const occurrence={tripIndex,pos,arrival:stopTime[1],departure:stopTime[2],pickup:stopTime[3]===1,dropoff:stopTime[4]===1,approximate:trip[5]===1,headway:trip[6]||0};
       if(occurrence.pickup)byStation.get(stationKey).push(occurrence);
       if(occurrence.pickup){
-        const routeId=trip[0],terminalRow=trip[4][trip[4].length-1],terminalStop=terminalRow?gtfs.stops[terminalRow[0]]:null;
         // No mostrar un tren como salida en dirección a la misma estación donde termina.
         // El terminal del itinerario define el destino real, no el trip_headsign.
-        if(terminalStop&&norm(stationName(terminalStop[1]))===norm(stationName(stationKey)))return;
+        if(terminal&&terminal.normalized===labelFor(stationKey).normalized)return;
         // Mantener separados los servicios expresos (Ruta Verde/Roja): comparten terminal con el servicio regular, pero no el patrón de paradas ni el horario.
-        const express=trip[7]===1,direction=trip[1]==='EFE-DATED'?trip[2]:express?(trip[2]|| (terminalStop?stationName(terminalStop[1]):'')):(terminalStop?stationName(terminalStop[1]):trip[2]),key=routeId+'|'+norm(direction)+'|'+(express?'express':'regular');
         if(!firstByStation.has(stationKey))firstByStation.set(stationKey,new Map());
         if(!lastByStation.has(stationKey))lastByStation.set(stationKey,new Map());
         const firstMap=firstByStation.get(stationKey),firstPrev=firstMap.get(key);

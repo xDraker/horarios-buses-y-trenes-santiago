@@ -2,8 +2,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-
-require('../transit-clock.js');
 require('./transit-clock.test.js');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');

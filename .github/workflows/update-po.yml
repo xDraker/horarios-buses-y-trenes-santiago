@@ -25,13 +25,14 @@ jobs:
           python-version: '3.12'
       - run: pip install openpyxl==3.1.5
       - run: python tools/update_po.py
-      - run: |
+      - shell: bash
+        run: |
           git add po-data.json
           if ! git diff --cached --quiet; then
             python tools/bump_version.py
             git add index.html manifest.json README.md service-worker.js
           fi
-          git add -u -- ':(glob,icase)*po*.xlsx'
+          git ls-files --deleted -z -- ':(glob,icase)*po*.xlsx' | xargs -0 -r git --literal-pathspecs add -u --
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

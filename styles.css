@@ -189,3 +189,8 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 #locatePoStatus:not(:empty){margin:8px 0 4px;color:#475569;font-size:13px;line-height:1.4;overflow-wrap:anywhere;}
 #locatePoNearby:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;}
 #locatePoNearby .geo-button{width:100%;min-width:0;min-height:44px;padding:8px 11px;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.4;}
+
+.visitor-stats { margin: 1rem auto; padding-inline: .75rem; text-align: center; }
+.visitor-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.5rem; }
+.visitor-counts strong { font-size: 1.25rem; }
+.visitor-stats small { display: block; margin-top: .35rem; }

@@ -56,6 +56,7 @@ jobs:
         run: |
           node --check app.js
           node --check service-worker.js
+          node --check visitor-counter.js
       - name: Detect undefined identifiers (ESLint)
         run: |
           npm install --no-save eslint@9 globals@15
@@ -69,6 +70,7 @@ jobs:
       - name: Check source hygiene (escaped newlines)
         run: node tests/source-hygiene.test.js
           node tests/po-nearby.test.js
+          node --test tests/visitor-counter.test.js
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save eslint@9 globals@15 playwright@1.57.0
@@ -84,6 +86,7 @@ jobs:
           done
           node tests/frontend-accessibility.test.js
           node tests/arrivals-accessibility-browser.test.js
+          node tests/visitor-counter-browser.test.js
           node tests/browser-smoke.test.js
           node tests/metro-christmas.test.js
       - name: Validate static assets and backend HTTP contract

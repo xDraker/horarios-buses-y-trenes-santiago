@@ -1476,6 +1476,19 @@ function poDestinationHeader(route,sense,label){
   const names=poDestinations?.[code]?.[sense];
   return esc(label)+(Array.isArray(names)&&names.length?'<span class="po-destination">Hacia '+esc(names.join(' / '))+'</span>':'');
 }
+function findPoRoutes(routes,query){
+  const input=String(query??'').trim();
+  if(!input)return [];
+  const explicit=input.match(/^TS\s*[:-]?\s*([0-9][0-9a-z]*)$/i);
+  if(!explicit){
+    const routeKey=busNorm(input);
+    if(!routeKey)return [];
+    const byRoute=routes.filter(r=>busNorm(r.route)===routeKey);
+    if(byRoute.length)return byRoute; // Un recorrido existente tiene prioridad sobre un TS sin prefijo.
+  }
+  const ts=(explicit?.[1]??input).toUpperCase();
+  return /^[0-9][0-9A-Z]*$/.test(ts)?routes.filter(r=>String(r.ts??'').trim().toUpperCase()===ts):[];
+}
 function ensurePoData(){
   ensurePoDestinations();
   if(poRoutes){renderPo();return;}
@@ -1485,7 +1498,16 @@ function ensurePoData(){
     if(!Array.isArray(data.routes))throw Error('PO inválido');
     poRoutes=data.routes;
     const codes=[...new Set(poRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
-    $('poOptions').replaceChildren(...codes.map(c=>new Option(c,c)));
+    const tsRoutes=new Map();
+    for(const {ts,route} of poRoutes){
+      const key=String(ts??'').trim().toUpperCase();
+      if(!/^[0-9][0-9A-Z]*$/.test(key))continue;
+      if(!tsRoutes.has(key))tsRoutes.set(key,new Set());
+      tsRoutes.get(key).add(route);
+    }
+    const tsOptions=[...tsRoutes].sort(([a],[b])=>a.localeCompare(b,'es',{numeric:true}))
+      .map(([ts,routes])=>new Option('Código TS '+ts+' · '+[...routes].join(' / '),'TS '+ts));
+    $('poOptions').replaceChildren(...codes.map(c=>new Option(c,c)),...tsOptions);
     renderPo();
   }).catch(()=>{$('poResults').textContent='Itinerarios PO aún no disponibles. Vuelve a abrir esta pestaña para reintentar.';}).finally(()=>{poLoading=null;$('poResults').removeAttribute('aria-busy');});
   return poLoading;
@@ -1605,7 +1627,7 @@ function renderPo(){
   const future=value=>value!=null&&value!==''&&String(value).split(':').map(Number).reduce((a,b,i,arr)=>a+b*60**(2-i),0)>=0;
   const stopCode=busNorm($('poStop').value),stopOnly=!code&&!!stopCode;
   let selectedStop;
-  let matches=poRoutes.filter(r=>busNorm(r.route)===busNorm(code));
+  let matches=findPoRoutes(poRoutes,code);
   if(stopOnly){
     if(!poGtfs?.poPatterns||!poGtfs?.poStopOffsets){$('poResults').textContent='Índice PO + GTFS no disponible o cargando…';return;}
     const stops=poGtfs.s.filter(s=>busNorm(s[2])===stopCode||busNorm(s[0])===stopCode);
@@ -1620,8 +1642,8 @@ function renderPo(){
   for(const option of selector.options){const allowed=option.value==='all'?available.length!==1:available.includes(Number(option.value));option.hidden=!allowed;option.disabled=!allowed;}
   if(selector.selectedOptions[0]?.disabled)selector.value=available.length===1?String(available[0]):'all';
   const sense=selector.value;
-  for(const option of $('poSense').options){if(option.value==='all')continue;const names=poDestinations?.[busNorm(code)]?.[option.value];option.textContent=(option.value==='0'?'Ida':'Retorno')+(names?.length?' · '+names.join(' / '):'');}
-  if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':stopOnly?'No hay recorridos PO asociados a este paradero.':'Ingresa un recorrido o código de parada.';return;}
+  for(const option of $('poSense').options){if(option.value==='all')continue;const names=code?[...new Set(matches.flatMap(r=>poDestinations?.[busNorm(r.route)]?.[option.value]||[]))]:[];option.textContent=(option.value==='0'?'Ida':'Retorno')+(names?.length?' · '+names.join(' / '):'');}
+  if(!matches.length){$('poResults').textContent=code?'Recorrido o Código TS no encontrado.':stopOnly?'No hay recorridos PO asociados a este paradero.':'Ingresa un recorrido, Código TS o código de parada.';return;}
   if(stopOnly){
     const box=$('poResults'),previous=$('poEstimateDetails'),sharedNote={};
     const keepOpen=previous?.open&&previous.dataset.stop===stopCode;

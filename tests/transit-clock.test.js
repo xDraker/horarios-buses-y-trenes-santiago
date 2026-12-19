@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+require('../transit-clock.js');
+const {formatTime,parseTime,santiagoNow,shiftDate} = globalThis.TransitClock;
+assert.equal(parseTime('25:15:30'),90930);
+assert.equal(formatTime(90930),'01:15 (+1 día)');
+assert.equal(parseTime('sin horario'),null);
+assert.equal(formatTime(null),'—');
+assert.deepEqual(santiagoNow(new Date('2027-01-01T02:30:00Z')),{date:'2026-12-31',seconds:84600});
+assert.deepEqual(santiagoNow(new Date('2026-07-02T03:30:00Z')),{date:'2026-07-01',seconds:84600});
+assert.equal(shiftDate('2026-12-31',1),'2027-01-01');
+console.log('transit-clock: OK');

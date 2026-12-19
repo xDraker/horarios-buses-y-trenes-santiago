@@ -4,14 +4,14 @@ Propuesta posterior al lanzamiento. Este analizador no se ejecuta en Render ni e
 
 ## Contrato de entrada
 
-JSON Lines puro con un registro final por respuesta. El adaptador de origen debe entregar solo el evento `red_prediction_response`, `status` entero, `duration_ms` numérico (milisegundos) y, opcionalmente, `cache_status` (`hit`, `miss`, `shared` o `unknown`). El analizador ignora otros eventos y no publica campos adicionales. PR 04 emite el evento y sus campos obligatorios; su formato exacto en Render se verifica por separado; si el export incluye prefijos, normalizarlo antes, no alimentar texto crudo.
+JSON Lines con un registro final por respuesta. También se admite el prefijo simple `INFO:` de Uvicorn. El adaptador de origen debe entregar solo el evento `red_prediction_response`, `status` entero, `duration_ms` numérico (milisegundos) y, opcionalmente, `cache_status` (`hit`, `miss`, `shared` o `unknown`). El analizador ignora otros eventos y no publica campos adicionales. PR 04 emite el evento y sus campos obligatorios; su formato exacto en Render se verifica por separado; si el export incluye prefijos adicionales, normalizarlo antes, no alimentar texto crudo.
 
 ```sh
 python tools/summarize_prediction_logs.py /ruta/autorizada/registros.jsonl
 python -m unittest tools.test_summarize_prediction_logs -v
 ```
 
-Salida: volumen de solicitudes, códigos HTTP, fracción 5xx, señales opcionales de uso de caché (PR 04 aún no las emite) y p50/p95/p99. Los percentiles usan el límite superior de intervalos fijos, no son estimaciones puntuales. `overflow: true` indica más de 10 s; un intervalo sin datos no prueba disponibilidad. Revisar también lineas inválidas y eventos ignorados. No incluye paraderos, servicios, IP, tokens ni trazas.
+Salida: volumen de solicitudes, códigos HTTP, fracción 5xx, señales opcionales de uso de caché (PR 04 aún no las emite) y p50/p95/p99. Los percentiles usan el límite superior de intervalos fijos, no son estimaciones puntuales. `overflow: true` indica más de 10 s; un intervalo sin datos no prueba disponibilidad. Revisar también líneas inválidas y eventos ignorados. No incluye paraderos, servicios, IP, tokens ni trazas.
 
 ## Diagnóstico y seguimiento
 

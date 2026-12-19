@@ -4,11 +4,13 @@ from bisect import bisect_left
 from collections import Counter
 import json
 import math
+import re
 from pathlib import Path
 import sys
 
 BUCKETS = (25, 50, 100, 250, 500, 1000, 2000, 5000, 10000)
 MAX_LINE = 65536
+UVICORN_INFO = re.compile(r"^INFO:[ \t]+(?=\{)")
 
 
 def summarize(stream):
@@ -25,7 +27,7 @@ def summarize(stream):
         if not line.strip():
             continue
         try:
-            row = json.loads(line)
+            row = json.loads(UVICORN_INFO.sub("", line, count=1))
             if not isinstance(row, dict):
                 raise ValueError()
             if row.get("event") != "red_prediction_response":

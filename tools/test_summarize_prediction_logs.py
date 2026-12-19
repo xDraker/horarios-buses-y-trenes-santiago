@@ -20,6 +20,11 @@ class PredictionLogSummaryTests(unittest.TestCase):
         self.assertTrue(report["latency"]["p95"]["overflow"])
         self.assertNotIn("PRIVATE", json.dumps(report))
 
+    def test_accepts_uvicorn_info_prefix_without_searching_raw_text(self):
+        report = summarize(StringIO("INFO:     " + sample() + "\nanything " + sample()))
+        self.assertEqual(report["requests"], 1)
+        self.assertEqual(report["invalid_lines"], 1)
+
     def test_invalid_records_dont_count(self):
         text = "\n".join([sample(True), sample(duration=-1), sample(duration=float("nan")), "[]", "{", '{"event":"other"}', ""])
         report = summarize(StringIO(text))

@@ -1,14 +1,14 @@
 import pathlib,subprocess as sp,os,json,html,tempfile
 from urllib.request import urlopen
 out=pathlib.Path('qa-report');out.mkdir(exist_ok=True)
-for name in ('index.html','resultados.json','pr60.html','pr60.json','pr60-live.html','pr60-live.json','pr65.html','pr65.json','pr65-live.html','pr65-live.json','metro-navidad.html','metro-navidad.json','metro-navidad-live.html','metro-navidad-live.json','pr72.html','pr72.json','pr67.html','pr67.json','pr67-live.html','pr67-live.json','red-grouping.html','red-grouping.json','red-grouping-live.html','red-grouping-live.json','pr70.html','pr70.json','red-aliases.html','red-aliases.json','po-nearby.html','po-nearby.json','pr74.html','pr74.json'):
+for name in ('index.html','resultados.json','pr60.html','pr60.json','pr60-live.html','pr60-live.json','pr65.html','pr65.json','pr65-live.html','pr65-live.json','metro-navidad.html','metro-navidad.json','metro-navidad-live.html','metro-navidad-live.json','pr72.html','pr72.json','pr67.html','pr67.json','pr67-live.html','pr67-live.json','red-grouping.html','red-grouping.json','red-grouping-live.html','red-grouping-live.json','pr70.html','pr70.json','red-aliases.html','red-aliases.json','po-nearby.html','po-nearby.json','pr74.html','pr74.json','salidas-proxima-hora.html','salidas-proxima-hora.json'):
     with urlopen('https://horarios-santiago-qa-1216.onrender.com/'+name,timeout=15) as r:
         (out/name).write_bytes(r.read())
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from functools import partial
 from threading import Thread
-base='7fb8f1a94c12641073918910dd369f7d2edf0813'
-head='f9ed6bda780ce56ae42bd25c2cff93935bc42447'
+base='56b951d53d51e8e4e925784335f8983b637a7c89'
+head='e87e4933f32ce70bb2d3c517b8bf7ec841384fd0'
 result={'head':head,'base':base,'tests':[]}
 env=dict(os.environ,NODE_PATH=str(pathlib.Path('.qa-node/node_modules').resolve()),PLAYWRIGHT_BROWSERS_PATH=str(pathlib.Path('.qa-browsers').resolve()),TZ='America/Santiago')
 def test(name,fn):
@@ -53,20 +53,18 @@ with tempfile.TemporaryDirectory() as tmp:
                     Thread(target=server.serve_forever,daemon=True).start()
                     try:
                         runenv=dict(runner,TEST_SITE_URL='http://127.0.0.1:%d/'%server.server_port,TEST_BASELINE='1' if is_baseline else '0')
-                        logs=cmd(['node',str(candidate/'tests/scheduled-window-browser.test.js')],environment=runenv)
+                        logs=cmd(['node',str(candidate/'tests/po-estimate-note-browser.test.js')],environment=runenv)
                         return [json.loads(line) for line in logs.splitlines() if line.startswith('{')]
                     finally: server.shutdown();server.server_close()
-                def compare_window():
+                def compare_notes():
                     before=browser(control,True);after=browser(candidate,False)
-                    assert len(before)==len(after)==2
+                    assert len(before)==len(after)==3
                     for a,b in zip(before,after):
-                        assert a['width']==b['width']
-                        for prefix in ('rail','tren','po'):
-                            assert a[prefix+'All']==b[prefix+'All']
-                            assert a[prefix+'Last']>56100 and b[prefix+'Last']<=56100
+                        for key in ('width','rows','groups','digest'): assert a[key]==b[key],(a,b)
+                        assert a['explanations']>1 and b['explanations']==1,(a,b)
                     result['browser']={'control':before,'candidate':after}
-                    return '\n'.join(f"{b['width']} px · a las 14:35, Metro {a['railFiltered']} → {b['railFiltered']}, Tren Nos {a['trenFiltered']} → {b['trenFiltered']}, bus PC7 {a['poFiltered']} → {b['poFiltered']} tiempos. Ninguno después de las 15:35; sin marcar, el listado no cambia." for a,b in zip(before,after))
-                test('Salidas programadas de Metro, Tren Nos y buses, control vs. candidata',compare_window)
+                    return '\n'.join(f"{b['width']} px · PC467: {a['explanations']} → {b['explanations']} avisos. Se mantienen {b['groups']} recorridos y {b['rows']} filas, sin cambios de contenido." for a,b in zip(before,after))
+                test('Aviso por paradero PC467: control vs candidata',compare_notes)
                 def layout():
                     runenv=dict(runner,TEST_BASELINE='0')
                     server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=candidate))
@@ -76,6 +74,6 @@ with tempfile.TemporaryDirectory() as tmp:
                         return cmd(['node',str(candidate/'tests/arrivals-accessibility-browser.test.js')],environment=runenv)
                     finally: server.shutdown();server.server_close()
                 test('Regresión #70 y paradero PC7/103/117',layout)
-(out/'salidas-proxima-hora.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+(out/'aviso-po.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
 rows=''.join('<h2>'+html.escape(t['name'])+': '+('aprobada' if t['pass'] is True else 'no disponible' if t['pass'] is None else 'fallida')+'</h2><pre style="white-space:pre-wrap">'+html.escape(t['detail'])+'</pre>' for t in result['tests'])
-(out/'salidas-proxima-hora.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA · Próxima hora</title><h1>Salidas programadas de la próxima hora</h1><p>Candidato <code>'+head+'</code> vs <code>'+base+'</code>. Usamos los datos del repositorio y fijamos la consulta a las 14:35 de Santiago, sin contactar a RED ni GoatCounter.</p>'+rows)
+(out/'aviso-po.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA · Aviso PO</title><h1>Aviso de pasos estimados por paradero</h1><p>Candidato <code>'+head+'</code> vs <code>'+base+'</code>. Datos del repositorio para PC467, con hora de consulta controlada; sin tráfico de RED ni GoatCounter.</p>'+rows)

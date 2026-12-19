@@ -85,6 +85,21 @@ const assert = require('node:assert/strict');
     const displayedDestinations=await page.locator('#poResults th .po-destination').allTextContents();
     assert.deepEqual(displayedDestinations,
       [poMapping.route106['0'],poMapping.route106['1']].map(destinations=>'Hacia '+destinations.join(' / ')));
+    // PO: un TS explícito recupera los mismos destinos y salidas que el recorrido.
+    const result = page.locator('#poResults');
+    const poTs = await page.evaluate(() => poRoutes.find(r => r.route === '106')?.ts);
+    assert.ok(poTs, 'El recorrido 106 debe tener Código TS en el PO de prueba');
+    assert.equal(await page.locator('#poOptions option[value="T'+poTs+'"]').count(), 1);
+    const byRoute = await result.innerHTML();
+    const routeSenses = await page.locator('#poSense option').allTextContents();
+    await page.locator('#poRoute').fill('TS '+poTs);
+    assert.equal(await result.innerHTML(),byRoute);
+    assert.deepEqual(await page.locator('#poSense option').allTextContents(),routeSenses);
+    await page.locator('#poRoute').fill('T'+poTs);
+    assert.equal(await result.innerHTML(),byRoute);
+    assert.deepEqual(await page.locator('#poSense option').allTextContents(),routeSenses);
+    await page.locator('#poRoute').fill('TS 999999999999');
+    assert.match(await result.textContent(),/Recorrido o Código TS no encontrado/);
     // Próximas Llegadas: consulta real contra el GTFS integrado.
     await page.locator('.mode-button[data-mode="arrivals"]').click();
     await page.locator('#arrivalMode').selectOption('metro');

@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
       - uses: actions/setup-python@v5
@@ -25,13 +25,14 @@ jobs:
       - run: pip install openpyxl==3.1.5
       - run: python tools/update_excel.py metro --remove-source
       - name: Publish validated data
+        shell: bash
         run: |
           git add data.json
           if ! git diff --cached --quiet; then
             python tools/bump_version.py
             git add index.html manifest.json README.md service-worker.js
           fi
-          git add -u -- '*.xlsx'
+          git ls-files --deleted -z -- '*.xlsx' | xargs -0 -r git --literal-pathspecs add -u --
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

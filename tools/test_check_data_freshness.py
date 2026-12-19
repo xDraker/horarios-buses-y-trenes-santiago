@@ -33,8 +33,13 @@ class FreshnessTests(unittest.TestCase):
         self.efe["date"] = "2027-01-01"
         self.assertEqual([row[:2] for row in self.audit("2027-01-01") if row[1] != "info"], [("GTFS", "critical")])
 
+    def test_compact_red_dates_match_iso_marker(self):
+        self.bus["m"].update(feedStart="20261114", feedEnd="20261231")
+        self.assertNotIn(("RED", "critical"), [row[:2] for row in self.audit("2026-12-18")])
+
     def test_inconsistent_rail_and_bus_outputs(self):
-        self.rail["feedEnd"] = self.bus["m"]["feedEnd"] = "2026-12-24"
+        self.rail["feedEnd"] = "2026-12-24"
+        self.bus["m"]["feedEnd"] = "20261224"
         self.assertIn(("Metro/Tren Nos", "critical"), [row[:2] for row in self.audit("2026-12-18")])
         self.assertIn(("RED", "critical"), [row[:2] for row in self.audit("2026-12-18")])
 

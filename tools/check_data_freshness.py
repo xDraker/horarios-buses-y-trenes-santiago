@@ -34,7 +34,7 @@ def audit(root, today):
             bus = json.load(src)["m"]
         rail = read("gtfs-data.json")
         for label, obj in (("RED", bus), ("Metro/Tren Nos", rail)):
-            if (obj["feedStart"], obj["feedEnd"]) != (start.isoformat(), end.isoformat()):
+            if tuple(date.fromisoformat(obj[key]) for key in ("feedStart", "feedEnd")) != (start, end):
                 record(label, "critical", "Vigencia distinta del marcador GTFS publicado.")
     def efe():
         item = read("efe-trips.json")

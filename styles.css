@@ -194,3 +194,8 @@ footer .creator-copyright{font-size:11px;color:#68798b}
 .visitor-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.5rem; }
 .visitor-counts strong { font-size: 1.25rem; }
 .visitor-stats small { display: block; margin-top: .35rem; }
+
+/* Un contexto breve arriba y una sola explicación abajo de las salidas PO. */
+.po-stop-context{color:#334155;font-size:13px;line-height:1.45;margin:8px 0 12px;overflow-wrap:anywhere;}
+.po-estimate-details>summary{cursor:pointer;font-weight:600;}
+.po-estimate-details>p{margin:.5em 0 0;}

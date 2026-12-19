@@ -1583,7 +1583,10 @@ function poStopTable(rows,route,day,date,onlyMatches=false,options={}){
   const open=poTableOpen.get(tableKey)??results.length<=20;
   const destinations=[...new Set(results.map(x=>x.destination).filter(Boolean))].join(' / ');
   const disclosure='<details class="po-stop-disclosure" data-po-table="'+esc(tableKey)+'"'+(open?' open':'')+'><summary style="cursor:pointer;padding:12px 4px;font-weight:600">'+esc(route)+' · '+results.length+' horarios estimados'+(destinations?' · '+esc(destinations):'')+' <small class="po-disclosure-action"></small></summary>';
-  return '<div class="method-note"><strong>Paradero '+esc(stops[0][2]||code)+' · '+esc(stops[0][1])+'</strong><p>PO + GTFS: horarios estimados, no tiempo real. Calendario: '+esc(reference)+'. Se omiten salidas sin coincidencia GTFS. Un rango o asterisco indica variantes ambiguas; paso no confirmado.</p></div>'+(!results.length?'<p>No hay horarios estimables para este paradero y sentido.</p>':disclosure+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Salida origen</th><th>Sentido / destino</th><th>Paso estimado</th></tr></thead><tbody>'+results.map(x=>'<tr><td>'+busFmtTime(x.origin)+'</td><td>'+esc((x.direction===0?'Ida':'Retorno')+' · '+x.destination)+'</td><td>'+busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')+'</td></tr>').join('')+'</tbody></table></div></details>');
+  const details='Calendario GTFS: '+esc(reference)+'. Se omiten salidas sin coincidencia GTFS. Un rango o asterisco indica variantes ambiguas; paso no confirmado.';
+  if(options.sharedNote)options.sharedNote.details=details;
+  const note=options.sharedNote?'':'<div class="method-note"><strong>Paradero '+esc(stops[0][2]||code)+' · '+esc(stops[0][1])+'</strong><p>PO + GTFS: horarios estimados, no tiempo real. '+details+'</p></div>';
+  return note+(!results.length?'<p>No hay horarios estimables para este paradero y sentido.</p>':disclosure+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Salida origen</th><th>Sentido / destino</th><th>Paso estimado</th></tr></thead><tbody>'+results.map(x=>'<tr><td>'+busFmtTime(x.origin)+'</td><td>'+esc((x.direction===0?'Ida':'Retorno')+' · '+x.destination)+'</td><td>'+busFmtTime(x.time)+(x.last!==x.time?' – '+busFmtTime(x.last):'')+(x.uncertain?' *':'')+'</td></tr>').join('')+'</tbody></table></div></details>');
 }
 function poDisplayTime(value){
   if(value==null||value==='')return '—';
@@ -1601,11 +1604,13 @@ function renderPo(){
   const windowStart=$('poFromNow').checked&&!$('poFromNow').disabled?now.seconds:null;
   const future=value=>value!=null&&value!==''&&String(value).split(':').map(Number).reduce((a,b,i,arr)=>a+b*60**(2-i),0)>=0;
   const stopCode=busNorm($('poStop').value),stopOnly=!code&&!!stopCode;
+  let selectedStop;
   let matches=poRoutes.filter(r=>busNorm(r.route)===busNorm(code));
   if(stopOnly){
     if(!poGtfs?.poPatterns||!poGtfs?.poStopOffsets){$('poResults').textContent='Índice PO + GTFS no disponible o cargando…';return;}
     const stops=poGtfs.s.filter(s=>busNorm(s[2])===stopCode||busNorm(s[0])===stopCode);
     if(!stops.length){$('poResults').textContent='Paradero no encontrado en GTFS.';return;}
+    selectedStop=stops[0];
     const routes=new Set();
     for(const stop of stops)for(const [id] of poGtfs.poStopOffsets[stop[6]]||[]){const p=poGtfs.poPatterns[id];if(p)routes.add(busNorm(poGtfs.r[p[0]][0]));}
     matches=poRoutes.filter(r=>routes.has(busNorm(r.route)));
@@ -1618,12 +1623,16 @@ function renderPo(){
   for(const option of $('poSense').options){if(option.value==='all')continue;const names=poDestinations?.[busNorm(code)]?.[option.value];option.textContent=(option.value==='0'?'Ida':'Retorno')+(names?.length?' · '+names.join(' / '):'');}
   if(!matches.length){$('poResults').textContent=code?'Recorrido no encontrado.':stopOnly?'No hay recorridos PO asociados a este paradero.':'Ingresa un recorrido o código de parada.';return;}
   if(stopOnly){
+    const box=$('poResults'),previous=$('poEstimateDetails'),sharedNote={};
+    const keepOpen=previous?.open&&previous.dataset.stop===stopCode;
     const sections=matches.map(r=>{
       const rows=period==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+period]||[];
-      const table=poStopTable(rows,r.route,day,date,true,{group:r.ts+'|'+r.unit,windowStart});
+      const table=poStopTable(rows,r.route,day,date,true,{group:r.ts+'|'+r.unit,windowStart,sharedNote});
       return table?'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+table:'';
     }).filter(Boolean);
-    $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+'</div>'+(sections.join('')||(windowStart==null?'<p>No hay horarios estimables para este paradero y filtros.</p>':'<p>No hay pasos estimados en la próxima hora para este paradero y filtros.</p>'));return;
+    const label=poNearbyStopLabel(String(selectedStop[2]||selectedStop[0]).toUpperCase(),selectedStop[1]);
+    const footer=sharedNote.details?'<details id="poEstimateDetails" class="method-note po-estimate-details" data-stop="'+esc(stopCode)+'"'+(keepOpen?' open':'')+'><summary>Cómo leer los horarios estimados</summary><p>'+sharedNote.details+'</p></details>':'';
+    box.innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+'</div><p class="po-stop-context"><strong>Paradero '+esc(label)+'</strong><br>Pasos estimados (PO + GTFS), no en vivo.</p>'+(sections.join('')||(windowStart==null?'<p>No hay horarios estimables para este paradero y filtros.</p>':'<p>No hay pasos estimados en la próxima hora para este paradero y filtros.</p>'))+footer;return;
   }
   $('poResults').innerHTML='<div class="method-note"><strong>Fecha de consulta: '+esc(dateLabel(date))+'</strong><p>Tipo de día: <b>'+esc(poDayLabel(day))+'</b> · Servicio: '+esc(period==='Ambos'?'Diurno y Nocturno':period)+'</p>'+(today.holiday?'<p>Feriado de hoy: '+esc(today.holiday)+'</p>':'')+(day!==today.day?'<p>Estás consultando un itinerario distinto al tipo de día de hoy ('+esc(poDayLabel(today.day))+').</p>':'')+'</div>'+matches.map(r=>'<div class="results-heading"><strong>'+transportBadge(r.route)+' · Unidad '+esc(r.unit)+'</strong><span>Código TS: '+esc(r.ts)+'</span></div><p>Vigencia PO: '+esc(r.validity)+'</p>'+ [period].map(p=>{
     const rows=p==='Ambos'?combinePoDepartures(r.groups[day+'|Diurno']||[],r.groups[day+'|Nocturno']||[]):r.groups[day+'|'+p]||[];

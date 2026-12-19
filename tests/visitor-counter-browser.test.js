@@ -26,7 +26,7 @@ const metrics='/counter/%2Fhorarios-santiago%2Finicio.json';
           requests.push({url:u,headers:route.request().headers()});
           if(fail)return route.abort();
           if(u.pathname==='/count')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});
-          return route.fulfill({json:{count:u.search?'7':'42'},headers:{'access-control-allow-origin':'*'}});
+          return route.fulfill({json:{count:u.search==='?start=2026-12-19'?'7':'42'},headers:{'access-control-allow-origin':'*'}});
         }
         if(u.origin!==origin)return route.abort();
         const file=path.resolve(ROOT,'.'+(u.pathname==='/'?'/index.html':u.pathname));
@@ -45,13 +45,14 @@ const metrics='/counter/%2Fhorarios-santiago%2Finicio.json';
         assert.deepEqual([...pixel.url.searchParams],[['p','/horarios-santiago/inicio']]);
         const reads=requests.filter(x=>x.url.pathname===metrics);
         assert.equal(reads.length,2);
-        assert.equal(reads.filter(x=>x.url.search==='?start=2026-12-18&end=2026-12-18').length,1);
+        assert.deepEqual(reads.map(x=>x.url.search).sort(),['?start=2026-12-18','?start=2026-12-19']);
         assert.ok(requests.every(x=>!x.headers.referer&&!x.headers.cookie&&!x.url.href.includes('NO_ENVIAR')));
       }else assert.equal(requests.length,0);
       if(record&&!fail){
         await page.waitForFunction(()=>document.querySelector('#visitorTotal')?.textContent==='42'&&document.querySelector('#visitorToday')?.textContent==='7');
         assert.equal(await page.locator('#visitorToday').textContent(),'7');
         assert.equal(await page.locator('#visitorStats').isVisible(),true);
+        assert.match(await page.locator('#visitorStats').innerText(),/Visitas hoy \(UTC\)/);
         assert.ok(await page.locator('#visitorStats').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       }else assert.equal(await page.locator('#visitorStats').isVisible(),false);
       const daily=page.locator('.mode-button[data-mode="daily"]');

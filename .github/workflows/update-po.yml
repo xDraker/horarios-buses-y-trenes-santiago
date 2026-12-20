@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - '*[Pp][Oo]*.[Xx][Ll][Ss][Xx]'
+      - '*[Aa][Nn][Ee][Xx][Oo] 8*.[Xx][Ll][Ss][Xx]'
+      - '*[Aa][Nn][Ee][Xx][Oo][Ss] 8*.[Xx][Ll][Ss][Xx]'
       - '.github/workflows/update-po.yml'
       - 'tools/update_po.py'
   workflow_dispatch:
@@ -32,7 +34,7 @@ jobs:
             python tools/bump_version.py
             git add index.html manifest.json README.md service-worker.js
           fi
-          git ls-files --deleted -z -- ':(glob,icase)*po*.xlsx' | xargs -0 -r git --literal-pathspecs add -u --
+          git ls-files --deleted -z -- ':(glob,icase)*po*.xlsx' ':(glob,icase)*anexo 8*.xlsx' ':(glob,icase)*anexos 8*.xlsx' | xargs -0 -r git --literal-pathspecs add -u --
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

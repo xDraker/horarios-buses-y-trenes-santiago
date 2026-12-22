@@ -213,60 +213,75 @@ function requestBrowserPosition(geolocation){
     });
   });
 }
+const railGeoSessions=new Map();
+const RAIL_GEO_DENIED='Permiso de ubicación denegado. Usa la búsqueda manual.';
+function nearbyRailStations(latitude,longitude,mode){
+  const candidates=gtfs.stations.filter(st=>Number.isFinite(st.lat)&&Number.isFinite(st.lon)&&(mode==='all'?isRailInterchange(st):mode==='rancagua'?st.routes.some(r=>r==='MTR'||r==='EFE-SF'):mode==='tren'?st.routes.includes('MTN'):mode==='metro'?st.routes.some(r=>r.startsWith('L')):true)).map(st=>({station:st,distance:distanceMeters(latitude,longitude,st.lat,st.lon)})).sort((a,b)=>a.distance-b.distance);
+  const within=(x,expanded)=>x.distance<=(x.station.routes.some(r=>r.startsWith('L'))&&(mode!=='tren'&&mode!=='rancagua')?(expanded?2000:1000):(expanded?5000:2000));
+  const initial=candidates.filter(x=>within(x,false));
+  return (initial.length?initial:candidates.filter(x=>within(x,true))).slice(0,5);
+}
+function railGeoCard(st,distance,select){
+  const option=document.createElement('button');option.type='button';option.className='geo-button rail-geo-card';option.dataset.railStation=st.key;
+  option.innerHTML='<span class="rail-geo-info"><strong>'+esc(st.name)+'</strong><span class="rail-geo-lines">'+st.routes.map(id=>{const m=routeMeta(id);return transportBadge(m.name||id,m.color);}).join(' ')+'</span></span><span class="rail-geo-distance">'+Math.round(distance)+' m <span aria-hidden="true">›</span></span>';
+  option.addEventListener('click',select);return option;
+}
+function focusedRailStation(box){
+  return box.contains(document.activeElement)?document.activeElement.closest('.rail-geo-card')?.dataset.railStation:null;
+}
+function restoreRailStationFocus(box,key,button){
+  if(!key)return;
+  const option=[...box.querySelectorAll('.rail-geo-card')].find(card=>card.dataset.railStation===key);
+  (option||button).focus({preventScroll:true});
+}
+function stopRailGeo(id){
+  const state=railGeoSessions.get(id);if(!state)return;
+  railGeoSessions.delete(id);clearInterval(state.timer);state.box.hidden=true;state.button.textContent=id==='locateArrival'?arrivalLocationLabel():state.original;state.button.removeAttribute('aria-busy');
+}
 async function useCurrentLocation(buttonId,mode,onStation){
-  const button=$(buttonId),status=$(buttonId==='locateArrival'?'arrivalStatus':mode==='last'?'lastStatus':'plannerStatus');
-  if(button.disabled)return;
-  if(!window.isSecureContext){
-    status.textContent='La ubicación requiere una conexión HTTPS segura. Abre la web mediante HTTPS.';
-    return;
-  }
-  if(!navigator.geolocation){
-    status.textContent='Este navegador no permite acceder a la ubicación. Puedes elegir una estación manualmente.';
-    return;
-  }
-  if(!gtfs||!gtfs.stations.some(station=>Number.isFinite(station.lat)&&Number.isFinite(station.lon))){
-    status.textContent='Los datos de estaciones aún no están disponibles. Vuelve a intentarlo cuando se carguen los horarios.';
-    return;
-  }
-  const original=button.textContent;
-  button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Buscando…';
-  status.textContent='Solicitando ubicación al navegador. Si aparece un aviso, permite el acceso.';
-  try{
-    const position=await requestBrowserPosition(navigator.geolocation);
-    // Si se cambió el medio mientras esperaba, no aplicar una consulta obsoleta.
-    if(buttonId==='locateArrival'&&$('arrivalMode').value!==mode)return;
-    const {latitude,longitude,accuracy}=position.coords;
-    if(!Number.isFinite(latitude)||!Number.isFinite(longitude))throw new Error('Coordenadas no válidas');
-    const found=nearestStation(latitude,longitude,mode);
-    if(!found){
-      status.textContent='No se encontró una estación para el medio seleccionado.';
-      return;
-    }
-    // No presentar como exacta una estación inferida a partir de una posición muy imprecisa.
-
-    if(found.distance>100000){
-      status.textContent='Tu ubicación parece estar fuera de la zona ferroviaria cubierta. Selecciona una estación manualmente.';
-      return;
-    }
-    if(!Number.isFinite(accuracy)||accuracy>3000){
-      const precision=Number.isFinite(accuracy)?'±'+Math.round(accuracy/1000)+' km':'desconocida';
-      if(!window.confirm('La ubicación es aproximada (precisión '+precision+'). Estación sugerida: '+found.station.name+'. ¿Quieres utilizarla?')){
-        status.textContent='Selecciona una estación manualmente o vuelve a solicitar tu ubicación.';
-        return;
+  if(railGeoSessions.has(buttonId)){stopRailGeo(buttonId);return;}
+  const button=$(buttonId);
+  let box=$(buttonId==='locateArrival'?'arrivalNearby':buttonId+'Nearby');
+  if(!box){box=document.createElement('div');box.id=buttonId+'Nearby';button.insertAdjacentElement('afterend',box);}
+  const status=$(buttonId==='locateArrival'?'arrivalStatus':buttonId==='locateLastTrains'?'lastStatus':'plannerStatus');
+  box.replaceChildren();
+  if(status.textContent===RAIL_GEO_DENIED)status.textContent='';
+  const state={button,box,original:button.textContent,busy:false,timer:null};
+  railGeoSessions.set(buttonId,state);button.textContent='Detener ubicación';
+  const current=()=>railGeoSessions.get(buttonId)===state&&(buttonId!=='locateArrival'||$('arrivalMode').value===mode);
+  const refresh=async()=>{
+    if(!current()||state.busy||document.hidden)return;
+    state.busy=true;button.setAttribute('aria-busy','true');box.hidden=false;
+    if(!box.children.length)box.textContent='Buscando estaciones cercanas…';
+    try{
+      if(!window.isSecureContext||!navigator.geolocation||!gtfs)throw Error('Ubicación no disponible');
+      const {coords}=await requestBrowserPosition(navigator.geolocation);
+      if(!current())return;
+      const results=nearbyRailStations(coords.latitude,coords.longitude,mode);
+      const focused=focusedRailStation(box);
+      box.replaceChildren();
+      const heading=document.createElement('p');heading.textContent=(results.length?'Estaciones cercanas · distancia aproximada':'Sin estaciones dentro del radio de búsqueda')+' · precisión '+(Number.isFinite(coords.accuracy)?'±'+Math.round(coords.accuracy)+' m':'desconocida');box.appendChild(heading);
+      for(const x of results)box.appendChild(railGeoCard(x.station,x.distance,()=>{if(current())onStation(x.station,x.distance,coords.accuracy);}));
+      restoreRailStationFocus(box,focused,button);
+    }catch(error){
+      if(!current())return;
+      const focused=focusedRailStation(box);
+      if(error?.code===1){
+        stopRailGeo(buttonId);
+        box.replaceChildren();
+        status.textContent=RAIL_GEO_DENIED;
+        if(focused)button.focus({preventScroll:true});
+      }else{
+        box.textContent='No fue posible localizar estaciones. Reintenta o usa la búsqueda manual.';
+        if(focused)button.focus({preventScroll:true});
       }
     }
-    onStation(found.station,found.distance,accuracy);
-  }catch(error){
-    const messages={
-      1:'Ubicación bloqueada. Permite el acceso en los permisos de este sitio (junto a la barra de direcciones) y activa la ubicación en Windows o macOS.',
-      2:'El navegador no pudo determinar tu ubicación. En PC, activa los servicios de ubicación del sistema y Wi-Fi, aunque uses cable de red. También puedes elegir la estación manualmente.',
-      3:'La búsqueda de ubicación tardó demasiado. Comprueba los permisos del navegador, la ubicación del sistema y la conexión Wi-Fi; vuelve a intentarlo.'
-    };
-    status.textContent=messages[error?.code]||'No se pudo acceder a tu ubicación. Comprueba los permisos o elige una estación manualmente.';
-  }finally{
-    button.disabled=false;button.removeAttribute('aria-busy');button.textContent=button.id==='locateArrival'?arrivalLocationLabel():original;
-  }
+    finally{state.busy=false;if(current())button.removeAttribute('aria-busy');}
+  };
+  state.timer=setInterval(refresh,60000);refresh();
 }
+document.querySelectorAll('.mode-button').forEach(b=>b.addEventListener('click',()=>{for(const id of railGeoSessions.keys())stopRailGeo(id);}));
+$('arrivalMode').addEventListener('change',()=>stopRailGeo('locateArrival'));
 
 function stationName(key){
   return stationByKey.get(key)?.name||key;
@@ -1331,16 +1346,16 @@ $('searchArrivals').addEventListener('click',renderArrivals);
 $('refreshArrivals').addEventListener('click',renderArrivals);
 $('locatePlanner').addEventListener('click',()=>useCurrentLocation('locatePlanner',null,(station,distance,accuracy)=>{
   $('originInput').value=station.name;
-  $('plannerStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+'). Elige tu destino para planificar el viaje.';
+  $('plannerStatus').textContent='Estación seleccionada: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+'). Elige tu destino para planificar el viaje.';
 }));
 $('locateArrival').addEventListener('click',()=> $('arrivalMode').value==='bus'?locateBusArrivals():useCurrentLocation('locateArrival',$('arrivalMode').value,(station,distance,accuracy)=>{
   $('arrivalQuery').value=station.name;
-  $('arrivalStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+').';
+  $('arrivalStatus').textContent='Estación seleccionada: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+').';
   renderArrivals();
 }));
 $('locateLastTrains').addEventListener('click',()=>useCurrentLocation('locateLastTrains','last',(station,distance,accuracy)=>{
   $('lastStationInput').value=station.name;
-  $('lastStatus').textContent='Estación más cercana: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+'). Consultando horarios…';
+  $('lastStatus').textContent='Estación seleccionada: '+station.name+' ('+Math.round(distance)+' m aprox.; precisión ±'+(Number.isFinite(accuracy)?Math.round(accuracy)+' m':'desconocida')+'). Consultando horarios…';
   handleLastTrains();
 }));
 
@@ -1700,12 +1715,12 @@ async function refreshScheduledGeo(kind){
       results=nearestBusStops(data.s,latitude,longitude).map(x=>({...x,value:x.code,label:poNearbyStopLabel(x.code,x.name)}));
       initial=500;expanded=1000;
     }else{
-      results=data.stations.filter(st=>Number.isFinite(st.lat)&&Number.isFinite(st.lon)&&(mode==='all'?isRailInterchange(st):mode==='rancagua'?st.routes.some(r=>r==='MTR'||r==='EFE-SF'):st.routes.some(r=>arrivalRouteMatches(r,mode))))
-        .map(st=>({value:st.name,label:st.name+' · '+st.routes.join(' / '),distance:distanceMeters(latitude,longitude,st.lat,st.lon)})).sort((a,b)=>a.distance-b.distance).slice(0,5);
-      initial=mode==='metro'?1000:2000;expanded=mode==='metro'?2000:5000;
+      results=nearbyRailStations(latitude,longitude,mode).map(x=>({...x,value:x.station.name,label:x.station.name}));
+      initial=5000;expanded=5000;
     }
     const radius=results.some(x=>x.distance<=initial)?initial:expanded;
     results=results.filter(x=>x.distance<=radius);
+    const focused=kind==='daily'?focusedRailStation(nearby):null;
     nearby.replaceChildren();nearby.hidden=!results.length;
     status.textContent=(results.length?'Resultados dentro de '+radius+' m':'Sin resultados dentro de '+radius+' m. Usa la búsqueda manual.')+(Number.isFinite(accuracy)?' · precisión ±'+Math.round(accuracy)+' m':' · precisión desconocida');
     for(const result of results){
@@ -1715,10 +1730,11 @@ async function refreshScheduledGeo(kind){
         if(kind==='po'){$('poStop').value=result.value;ensurePoData();}
         else{$('dailyStation').value=result.value;$('dailyLine').value='';$('dailyDirection').value='';renderDaily();}
       });
-      nearby.appendChild(option);
+      nearby.appendChild(kind==='daily'?railGeoCard(result.station,result.distance,()=>option.click()):option);
     }
+    if(kind==='daily')restoreRailStationFocus(nearby,focused,$(id));
   }catch(error){
-    if(current()){stopScheduledGeo(kind);status.textContent=error?.code===1?'Permiso de ubicación denegado. Usa la búsqueda manual.':'No fue posible obtener la ubicación. Reintenta o usa la búsqueda manual.';}
+    if(current()){const focused=kind==='daily'?focusedRailStation(nearby):null;stopScheduledGeo(kind);if(focused)$(id).focus({preventScroll:true});status.textContent=error?.code===1?'Permiso de ubicación denegado. Usa la búsqueda manual.':'No fue posible obtener la ubicación. Reintenta o usa la búsqueda manual.';}
   }finally{state.busy=false;$(id).removeAttribute('aria-busy');}
 }
 for(const kind of ['daily','po']){
@@ -1912,3 +1928,5 @@ const unifiedArrivalStyle=document.createElement('style');unifiedArrivalStyle.te
 
 
 const poFilterStyle=document.createElement('style');poFilterStyle.textContent='.express-filter[hidden]{display:none!important}';document.head.appendChild(poFilterStyle);
+
+const railGeoStyle=document.createElement('style');railGeoStyle.textContent='.rail-geo-card{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:8px 0;text-align:left}.rail-geo-info{display:flex;flex-direction:column;gap:6px;min-width:0}.rail-geo-lines{display:flex;flex-wrap:wrap;gap:4px}.rail-geo-lines .transport-badge{min-width:0;font-size:.75rem;padding:3px 7px}.rail-geo-distance{white-space:nowrap;font-size:.9rem}';document.head.appendChild(railGeoStyle);

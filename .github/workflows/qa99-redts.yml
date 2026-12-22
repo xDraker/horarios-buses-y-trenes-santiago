@@ -1,0 +1,22 @@
+name: QA99 single redts
+on:
+  push:
+    branches: [qa/excel-queue-99-single]
+    paths:
+      - 'redts.xlsx'
+      - '*RED-TS*.xlsx'
+permissions:
+  contents: read
+concurrency:
+  group: qa99-excel-single
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Record execution
+        run: |
+          echo "Start redts"
+          sleep 8
+          echo "End redts"

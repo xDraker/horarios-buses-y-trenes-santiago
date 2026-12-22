@@ -1,0 +1,21 @@
+name: QA99 single metro
+on:
+  push:
+    branches: [qa/excel-queue-99-single]
+    paths:
+      - '.qa-hold-99'
+permissions:
+  contents: read
+concurrency:
+  group: qa99-excel-single
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Hold the queue
+        run: |
+          echo "Start metro"
+          sleep 105
+          echo "End metro"

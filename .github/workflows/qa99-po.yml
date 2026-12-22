@@ -1,0 +1,23 @@
+name: QA99 single po
+on:
+  push:
+    branches: [qa/excel-queue-99-single]
+    paths:
+      - '*[Pp][Oo]*.[Xx][Ll][Ss][Xx]'
+      - '*[Aa][Nn][Ee][Xx][Oo] 8*.[Xx][Ll][Ss][Xx]'
+      - '*[Aa][Nn][Ee][Xx][Oo][Ss] 8*.[Xx][Ll][Ss][Xx]'
+permissions:
+  contents: read
+concurrency:
+  group: qa99-excel-single
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Record execution
+        run: |
+          echo "Start po"
+          sleep 8
+          echo "End po"

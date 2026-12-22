@@ -50,8 +50,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install EFE test dependencies
-        run: python -m pip install requests==2.32.5 beautifulsoup4==4.13.5 tinycss2==1.4.0 httpx==0.28.1 -r backend/requirements.txt
+      - name: Install Python test dependencies
+        run: python -m pip install requests==2.32.5 beautifulsoup4==4.13.5 tinycss2==1.4.0 httpx==0.28.1 openpyxl==3.1.5 -r backend/requirements.txt
       - name: Check JavaScript syntax
         run: |
           node --check app.js
@@ -101,8 +101,12 @@ jobs:
           python -m unittest discover -s tools -p project_assets_test.py -v
           python -m unittest discover -s backend/tests -v
       - name: Validate workflow syntax
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck="" -pyflakes=""
+        # This actionlint version predates the documented concurrency.queue key.
+        # Check the Excel queue values separately in test_po_annex_names.py.
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck="" -pyflakes="" \
+            -ignore '^unexpected key "queue" for "concurrency" section\.'
       - name: Compile Python tools
         run: python -m compileall -q tools backend scripts
-      - name: Run GTFS and EFE regression tests
+      - name: Run Python tool regression tests
         run: python -m unittest discover -s tools -p "test_*.py"

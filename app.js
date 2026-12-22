@@ -293,7 +293,7 @@ function routeMeta(id){
   if(id==='EFE-SF')return {id,name:'Tren San Fernando',color:'#65A30D'};
   return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
 }
-function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null,requiredLastRoute=null){
+function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null,requiredLastRoute=null,maxTransfers=3){
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
   if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
@@ -323,7 +323,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
   const initial={station:origin.key,time:departureSeconds,lastRoute:null,transfers:0,legs:[]};
   push(initial);best.set(stateKey(initial),departureSeconds);
   let expanded=0;
-  while(queue.length&&expanded<3500&&found.length<3){
+  while(queue.length&&expanded<3500){
     const state=pop(),currentKey=stateKey(state);
     if(state.time>best.get(currentKey))continue;
     expanded++;
@@ -336,7 +336,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
     for(const occurrence of occurrences){
       const trip=gtfs.trips[occurrence.tripIndex],routeId=trip[0],isEfe=trip[1]==='EFE-DATED',routeChange=state.lastRoute!==null&&(state.lastRoute!==routeId||(isEfe&&state.lastEfeTrip!==occurrence.tripIndex));
       if(state.legs.length===0&&requiredFirstRoute&&routeId!==requiredFirstRoute)continue;
-      if(routeChange&&state.transfers>=3)continue;
+      if(routeChange&&state.transfers>=maxTransfers)continue;
       const minWait=routeChange?transferMinutes*60:0;
       if(occurrence.departure<state.time+minWait)continue;
       const seq=trip[4];
@@ -381,7 +381,7 @@ function renderJourneys(result,origin,destination,dateValue,selectedTime=null){
     });
     const isTransfer=(prev,next)=>prev.routeId!==next.routeId||(next.source==='EFE'&&prev.tripIndex!==next.tripIndex);
     const displayTransfers=displayLegs.slice(1).filter((leg,j)=>isTransfer(displayLegs[j],leg)).length;
-    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado '+[...new Set(displayLegs.map(l=>l.source))].join(' / '))+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
+    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(journey.criterion?esc(journey.criterion)+' · ':'')+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado '+[...new Set(displayLegs.map(l=>l.source))].join(' / '))+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
     displayLegs.forEach((leg,j)=>{
       html+='<div class="route-leg">'+transportBadge(leg.routeName,leg.color)+'<div class="leg-copy"><strong>Dirección '+esc(expressDirection(leg.direction,leg.express))+expressBadge(leg.direction,leg.express)+' · '+esc(leg.source)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
       if(j<displayLegs.length-1&&isTransfer(leg,displayLegs[j+1])){
@@ -432,8 +432,31 @@ function findLatestJourneys(originValue,destinationValue,dateValue,transferMinut
     }
     if(journeys.length===3)break;
   }
+  // Buscar la última conexión viable con menos transbordos, incluso si
+  // utiliza la misma línea de origen y requiere salir antes.
+  const departures=[...new Set(originDepartures.map(item=>item.departure))].sort((a,b)=>b-a);
+  const signature=j=>j.legs.reduce((out,l)=>{const prev=out[out.length-1];if(prev&&prev.routeId===l.routeId&&prev.direction===l.direction&&l.source!=='EFE'){prev.toKey=l.toKey;}else out.push({...l});return out;},[]).map(l=>l.routeId+':'+l.direction+':'+l.fromKey+'>'+l.toKey).join('|');
   journeys.sort((a,b)=>b.legs[0].departure-a.legs[0].departure||a.time-b.time);
-  return {journeys,dateValue,transferMinutes,latestDeparture:true};
+  const latest=journeys[0];
+  if(latest){
+    latest.criterion='Última salida disponible';
+    for(let cap=0;cap<latest.transfers;cap++){
+      // La viabilidad es monótona: salir antes permite esperar el mismo tren.
+      let lo=0,hi=departures.length-1,alternative=null;
+      while(lo<=hi){
+        const mid=(lo+hi)>>1;
+        const result=findJourneys(originValue,destinationValue,dateValue,departures[mid],transferMinutes,null,null,cap);
+        if(result.journeys?.length){alternative=result.journeys[0];hi=mid-1;}else lo=mid+1;
+      }
+      if(alternative){
+        alternative.criterion='Menos transbordos';
+        if(!journeys.some(j=>signature(j)===signature(alternative)))journeys.splice(1,0,alternative);
+        else {const existing=journeys.find(j=>signature(j)===signature(alternative));if(existing!==latest)existing.criterion=alternative.criterion;}
+        break;
+      }
+    }
+  }
+  return {journeys:journeys.slice(0,3),dateValue,transferMinutes,latestDeparture:true};
 }
 
 function findJourneysByLine(originValue,destinationValue,dateValue,departureSeconds,transferMinutes){

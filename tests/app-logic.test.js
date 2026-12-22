@@ -131,7 +131,7 @@ if(fs.existsSync(efePath)){
     extract('const esc=', 'function dateLabel'),
     extract('function buildIndex', 'function distanceMeters'),
     extract('function stationName', 'function renderJourneys'),
-    extract('function findLatestJourneys', 'function runPlanner'),
+    extract('function journeySignature', 'function runPlanner'),
     extract('let efeFeed=null;', 'async function loadEfe')
   ].join('\n');
   const api2=new Function('gtfs','feed',
@@ -257,12 +257,12 @@ console.log('Arrival direction filters: OK');
   const success={getCurrentPosition(ok,fail,opts){calls.push(opts);ok(position);}};
   assert.equal(await request(success),position);
   assert.equal(calls.length,1);
-  assert.equal(calls[0].enableHighAccuracy,false);
+  assert.deepEqual(calls[0],{enableHighAccuracy:true,timeout:4000,maximumAge:0});
   calls=[];
-  const retry={getCurrentPosition(ok,fail,opts){calls.push(opts);if(calls.length===1)fail({code:2});else ok(position);}};
+  const retry={getCurrentPosition(ok,fail,opts){calls.push(opts);if(calls.length===1)fail({code:3});else ok(position);}};
   assert.equal(await request(retry),position);
   assert.equal(calls.length,2);
-  assert.equal(calls[1].enableHighAccuracy,true);
+  assert.deepEqual(calls[1],{enableHighAccuracy:false,timeout:6000,maximumAge:0});
   calls=[];
   await assert.rejects(request({getCurrentPosition(ok,fail,opts){calls.push(opts);fail({code:1});}}),e=>e.code===1);
   assert.equal(calls.length,1);
@@ -274,7 +274,23 @@ console.log('Arrival direction filters: OK');
   calls=[];
   assert.equal(await request({getCurrentPosition(ok,fail,opts){calls.push(opts);if(calls.length===1)ok(approximate);else fail({code:2});}}),approximate);
   assert.equal(calls.length,2);
-  console.log('Desktop geolocation fallback: OK');
+  calls=[];
+  assert.equal(await request({getCurrentPosition(ok,fail,opts){
+    calls.push(opts);ok(calls.length===1?approximate:{coords:{...position.coords,accuracy:15000}});
+  }}),approximate);
+  assert.equal(calls.length,2);
+  calls=[];
+  assert.equal(await request({getCurrentPosition(ok,fail,opts){
+    calls.push(opts);ok(calls.length===1?{coords:{...position.coords,latitude:NaN}}:position);
+  }}),position);
+  assert.equal(calls.length,2);
+  calls=[];
+  await assert.rejects(request({getCurrentPosition(ok,fail,opts){
+    calls.push(opts);if(calls.length===1)ok(approximate);else fail({code:1});
+  }}),e=>e.code===1);
+  assert.equal(calls.length,2);
+  assert.ok(calls.every(x=>x.maximumAge===0));
+  console.log('Fresh geolocation: accuracy, bounded network fallback and permission OK');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 

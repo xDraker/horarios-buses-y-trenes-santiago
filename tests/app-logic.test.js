@@ -131,7 +131,7 @@ if(fs.existsSync(efePath)){
     extract('const esc=', 'function dateLabel'),
     extract('function buildIndex', 'function distanceMeters'),
     extract('function stationName', 'function renderJourneys'),
-    extract('function findLatestJourneys', 'function runPlanner'),
+    extract('function journeySignature', 'function runPlanner'),
     extract('let efeFeed=null;', 'async function loadEfe')
   ].join('\n');
   const api2=new Function('gtfs','feed',

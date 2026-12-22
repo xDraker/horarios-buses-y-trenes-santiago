@@ -394,7 +394,7 @@ function renderJourneys(result,origin,destination,dateValue,selectedTime=null){
     });
     const isTransfer=(prev,next)=>prev.routeId!==next.routeId||(next.source==='EFE'&&prev.tripIndex!==next.tripIndex);
     const displayTransfers=displayLegs.slice(1).filter((leg,j)=>isTransfer(displayLegs[j],leg)).length;
-    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado '+[...new Set(displayLegs.map(l=>l.source))].join(' / '))+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
+    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(journey.criterion?esc(journey.criterion)+' · ':'')+(displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado '+[...new Set(displayLegs.map(l=>l.source))].join(' / '))+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
     displayLegs.forEach((leg,j)=>{
       html+='<div class="route-leg">'+transportBadge(leg.routeName,leg.color)+'<div class="leg-copy"><strong>Dirección '+esc(expressDirection(leg.direction,leg.express))+expressBadge(leg.direction,leg.express)+' · '+esc(leg.source)+(leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
       if(j<displayLegs.length-1&&isTransfer(leg,displayLegs[j+1])){
@@ -407,6 +407,78 @@ function renderJourneys(result,origin,destination,dateValue,selectedTime=null){
   html+='<p class="other-routes">La búsqueda usa horarios programados por viaje. Los tiempos de transbordo se aplican como margen mínimo configurable; no son una medición en tiempo real del desplazamiento dentro de la estación.</p>';
   box.innerHTML=html;
 }
+// Alternative restricted to a smaller number of transfers; the ordinary planner
+// and its latest departure search keep their existing behavior.
+function journeySignature(journey){
+  return journey.legs.reduce((legs,leg)=>{
+    const prev=legs.at(-1);
+    if(prev&&prev.routeId===leg.routeId&&prev.direction===leg.direction&&(leg.source!=='EFE'||prev.tripIndex===leg.tripIndex)&&prev.toKey===leg.fromKey)prev.toKey=leg.toKey;
+    else legs.push({...leg});
+    return legs;
+  },[]).map(l=>[l.routeId,l.direction,l.fromKey,l.toKey].join(':')).join('|');
+}
+function findLatestFewerTransfers(index,origin,target,transferMinutes,maxTransfers){
+  // Work backwards from the destination. Each pass adds one actual transfer.
+  // The index supplies only eligible boarding points, including calendar rules.
+  const boardings=new Map();
+  for(const occurrences of index.byStation.values()){
+    for(const o of occurrences){
+      if(!boardings.has(o.tripIndex))boardings.set(o.tripIndex,new Set());
+      boardings.get(o.tripIndex).add(o.pos);
+    }
+  }
+  const trips=[...boardings].map(([tripIndex,pickups])=>{
+    const trip=gtfs.trips[tripIndex],isEfe=trip[1]==='EFE-DATED',routeId=trip[0];
+    return {tripIndex,trip,pickups,routeId,isEfe,key:isEfe?routeId+':'+tripIndex:routeId,stations:trip[4].map(row=>gtfs.stops[row[0]][1])};
+  });
+  let previous=new Map();
+  for(let depth=0;depth<=maxTransfers;depth++){
+    const next=new Map(),remember=(station,key,candidate)=>{
+      let byRoute=next.get(station);
+      if(!byRoute){byRoute=new Map();next.set(station,byRoute);}
+      const old=byRoute.get(key);
+      if(!old||candidate.departure>old.departure||(candidate.departure===old.departure&&candidate.arrival<old.arrival))byRoute.set(key,candidate);
+    };
+    for(const t of trips){
+      const rows=t.trip[4],stations=t.stations;
+      for(let end=1;end<rows.length;end++){
+        if(rows[end][4]!==1)continue;
+        const station=stations[end];
+        // Never add a transfer after reaching the destination.
+        const suffixes=depth===0?(station===target?[null]:[]):station===target?[]:[...(previous.get(station)?.values()||[])].filter(s=>s.key!==t.key&&s.departure>=rows[end][1]+transferMinutes*60);
+        if(!suffixes.length)continue;
+        for(const suffix of suffixes){
+          const visited=new Set(suffix?.stations||[station]);
+          // A valid alternative never goes back through a station already traversed.
+          for(let start=end-1;start>=0;start--){
+            const from=stations[start];
+            if(visited.has(from))break;
+            visited.add(from);
+            if(!t.pickups.has(start))continue;
+            const departure=rows[start][2],arrival=suffix?.arrival??rows[end][1];
+            const old=next.get(from)?.get(t.key);
+            if(old&&(old.departure>departure||(old.departure===departure&&old.arrival<=arrival)))continue;
+            remember(from,t.key,{departure,arrival,key:t.key,stations:[...visited],ride:{t,start,end},suffix});
+          }
+        }
+      }
+    }
+    const candidates=[...(next.get(origin)?.values()||[])].sort((a,b)=>b.departure-a.departure||a.arrival-b.arrival);
+    if(candidates.length){
+      const best=candidates[0],legs=[];
+      for(let c=best;c;c=c.suffix){
+        const {t,start,end}=c.ride,rows=t.trip[4],fromKey=t.stations[start],toKey=t.stations[end];
+        const wait=legs.length?rows[start][2]-legs.at(-1).arrival:0;
+        legs.push({routeId:t.routeId,source:t.isEfe?'EFE':t.routeId==='MTR'?'GTFS (respaldo)':'GTFS',tripIndex:t.tripIndex,routeName:routeMeta(t.routeId).name,color:routeMeta(t.routeId).color,direction:t.trip[2],express:t.trip[7]===1,fromKey,toKey,from:stationName(fromKey),to:stationName(toKey),departure:rows[start][2],arrival:rows[end][1],wait,transfer:legs.length?wait:null,approximate:t.trip[5]===1,headway:t.trip[6]||0});
+      }
+      return {station:target,time:best.arrival,lastRoute:legs.at(-1).routeId,transfers:legs.length-1,legs};
+    }
+    previous=next;
+    if(!previous.size)break;
+  }
+  return null;
+}
+
 function findLatestJourneys(originValue,destinationValue,dateValue,transferMinutes){
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
@@ -446,7 +518,35 @@ function findLatestJourneys(originValue,destinationValue,dateValue,transferMinut
     if(journeys.length===3)break;
   }
   journeys.sort((a,b)=>b.legs[0].departure-a.legs[0].departure||a.time-b.time);
-  return {journeys,dateValue,transferMinutes,latestDeparture:true};
+  const seenPaths=new Set();
+  const unique=journeys.filter(j=>{const key=journeySignature(j);if(seenPaths.has(key))return false;seenPaths.add(key);return true;});
+  const latest=unique[0];
+  if(latest){
+    latest.criterion='Última salida disponible';
+    if(latest.transfers>0){
+      const alternative=findLatestFewerTransfers(index,origin.key,destination.key,transferMinutes,latest.transfers-1);
+      if(alternative){
+        const existingIndex=unique.findIndex(j=>journeySignature(j)===journeySignature(alternative));
+        if(existingIndex<0){
+          alternative.criterion='Menos transbordos';
+          unique.splice(1,0,alternative);
+        }else if(existingIndex>0){
+          const existing=unique[existingIndex];
+          if(alternative.legs[0].departure>existing.legs[0].departure||(alternative.legs[0].departure===existing.legs[0].departure&&alternative.time<existing.time))unique[existingIndex]=alternative;
+          unique[existingIndex].criterion='Menos transbordos';
+        }
+        // An independently found later departure must not be mislabeled as earlier.
+        const later=unique.findIndex(j=>j.legs[0].departure>latest.legs[0].departure);
+        if(later>0){
+          const [newLatest]=unique.splice(later,1);
+          latest.criterion='Otra alternativa';
+          newLatest.criterion='Última salida disponible · Menos transbordos';
+          unique.unshift(newLatest);
+        }
+      }
+    }
+  }
+  return {journeys:unique,dateValue,transferMinutes,latestDeparture:true};
 }
 
 function findJourneysByLine(originValue,destinationValue,dateValue,departureSeconds,transferMinutes){

@@ -64,6 +64,8 @@ jobs:
           npx eslint app.js transit-clock.js service-worker.js
       - name: Run application logic regression tests
         run: node tests/app-logic.test.js
+      - name: Verify planner latest departure alternatives
+        run: node tests/planner-alternatives.test.js
       - name: Verify RED arrival request lifecycle
         run: node tests/arrival-refresh.test.js
       - name: Verify RED live and programmed grouping
@@ -93,6 +95,7 @@ jobs:
           node tests/rail-geo-browser.test.js
           node tests/visitor-counter-browser.test.js
           node tests/browser-smoke.test.js
+          node tests/planner-alternatives-browser.test.js
           node tests/transit-clock-browser.test.js
           node tests/metro-christmas.test.js
           node tests/bus-christmas.test.js

@@ -3,8 +3,8 @@ const fs=require('node:fs');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
 const section=source.slice(source.indexOf('function setMode('),source.indexOf('function setDateLimits('));
 let downloads=0;
-const mode=new Function('$','document','setCurrentPlannerTime','ensureBusData','ensureMetroWorkbook','ensureRedWorkbook',section+'; return setMode;')(
-()=>({hidden:false}),{querySelectorAll:()=>[]},()=>{},()=>{},()=>{downloads+=1;},()=>{downloads+=1;}
+const mode=new Function('$','document','setCurrentPlannerTime','ensureBusData','ensureMetroWorkbook','ensureRedWorkbook','ensureRailGtfs','pendingBusArrival',section+'; return setMode;')(
+()=>({hidden:false,value:'bus'}),{querySelectorAll:()=>[]},()=>{},()=>{},()=>{downloads+=1;},()=>{downloads+=1;},()=>{},null
 );
 assert.equal(downloads,0);
 mode('arrivals'); mode('planner'); assert.equal(downloads,0);

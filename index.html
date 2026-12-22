@@ -7,18 +7,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261222-planner-transfer">
+<link rel="manifest" href="manifest.json?v=20261222-gtfs-startup">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261222-planner-transfer">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261222-planner-transfer">
-<link rel="stylesheet" href="styles.css?v=20261222-planner-transfer">
+<link rel="icon" type="image/png" href="favicon.png?v=20261222-gtfs-startup">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261222-gtfs-startup">
+<link rel="stylesheet" href="styles.css?v=20261222-gtfs-startup">
 </head>
 <body>
 <a class="skip-link" href="#inicio">Ir al contenido principal</a>
 <header class="top">
   <a class="brand" href="#inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261222-planner-transfer" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
+    <img class="brand-icon" src="icon-192.png?v=20261222-gtfs-startup" alt=""><span><strong>Horarios de Buses y Trenes en Santiago</strong><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></span>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · RED EN VIVO</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -61,7 +61,7 @@
     <div class="panel-heading"><div><p class="eyebrow">ITINERARIO COMPLETO</p><h2>Salidas Programadas del Día para Metro y Trenes</h2><p class="sub">Consulta todas las salidas de una estación, incluso las horas anteriores.</p></div><span class="source-chip">GTFS / EFE</span></div>
     <div class="arrivals-form">
       <div class="field"><label for="dailyMode">Medio de transporte</label><select id="dailyMode"><option value="metro">Metro</option><option value="tren">Tren Nos</option><option value="rancagua">Tren Rancagua / San Fernando</option><option value="all">Combinaciones Metro/Tren</option></select></div>
-      <div class="field"><label for="dailyStation">Estación</label><div class="location-input-row"><input id="dailyStation" list="dailyOptions" autocomplete="off" placeholder="Ej.: Los Héroes"><button id="locateDaily" class="geo-button" type="button">Buscar estaciones cercanas</button></div><div id="locateDailyStatus" role="status"></div><div id="locateDailyNearby" hidden></div><datalist id="dailyOptions"></datalist></div>
+      <div class="field"><label for="dailyStation">Estación</label><div class="location-input-row"><input id="dailyStation" list="dailyOptions" autocomplete="off" placeholder="Ej.: Los Héroes"><button id="locateDaily" class="geo-button" type="button" disabled>Buscar estaciones cercanas</button></div><div id="locateDailyStatus" role="status"></div><div id="locateDailyNearby" hidden></div><datalist id="dailyOptions"></datalist></div>
       <button id="dailySearch" class="primary-button" type="button" disabled>Consultar salidas</button>
     </div>
     <div class="daily-filters"><div class="field"><label for="dailyDate">Fecha de consulta</label><input type="date" id="dailyDate"></div><div class="field" id="dailyLineField" hidden><label for="dailyLine">Línea</label><select id="dailyLine"><option value="">Todas las líneas</option></select></div><div class="field"><label for="dailyDirection">Sentido</label><select id="dailyDirection"><option value="">Todos los sentidos</option></select></div><label id="dailyExpressFilter" class="express-filter" hidden><input id="dailyExpress" type="checkbox" checked> Incluir ruta verde/roja</label></div>
@@ -90,7 +90,7 @@
     <div class="planner-form">
       <div class="field location-field">
         <label for="originInput">Estación de origen</label>
-        <div class="location-input-row"><input id="originInput" list="stationOptions" autocomplete="off" placeholder="Ej. Los Dominicos"><button id="locatePlanner" class="geo-button" type="button">Buscar estación cercana</button></div>
+        <div class="location-input-row"><input id="originInput" list="stationOptions" autocomplete="off" placeholder="Ej. Los Dominicos"><button id="locatePlanner" class="geo-button" type="button" disabled>Buscar estación cercana</button></div>
       </div>
       <button id="swapStations" class="swap-button" type="button" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino">⇅</button>
       <div class="field">
@@ -122,7 +122,7 @@
     </div>
     <div class="last-form">
       <div class="field"><label for="trainDepartureMode">Tipo de salida</label><select id="trainDepartureMode"><option value="first">Primeros trenes</option><option value="last" selected>Últimos trenes</option></select></div>
-      <div class="field location-field"><label for="lastStationInput">Estación</label><div class="location-input-row"><input id="lastStationInput" list="lastStationOptions" autocomplete="off" placeholder="Ej. Los Héroes"><button id="locateLastTrains" class="geo-button" type="button">Buscar estación cercana</button></div></div>
+      <div class="field location-field"><label for="lastStationInput">Estación</label><div class="location-input-row"><input id="lastStationInput" list="lastStationOptions" autocomplete="off" placeholder="Ej. Los Héroes"><button id="locateLastTrains" class="geo-button" type="button" disabled>Buscar estación cercana</button></div></div>
       <datalist id="lastStationOptions"></datalist>
       <div class="field"><label for="lastDate">Fecha de servicio</label><input id="lastDate" type="date"></div>
       <label id="lastExpressFilter" class="express-filter" for="showExpress" hidden><input id="showExpress" type="checkbox" checked><span>Incluir servicio expreso (ruta verde/roja)</span></label>
@@ -200,9 +200,9 @@
     <small>GoatCounter · cifras agregadas, no personas únicas · actualización diferida</small>
   </section>
 </footer>
-<script defer src="visitor-counter.js?v=20261222-planner-transfer"></script>
-<script src="transit-clock.js?v=20261222-planner-transfer"></script>
-<script src="app.js?v=20261222-planner-transfer"></script>
+<script defer src="visitor-counter.js?v=20261222-gtfs-startup"></script>
+<script src="transit-clock.js?v=20261222-gtfs-startup"></script>
+<script src="app.js?v=20261222-gtfs-startup"></script>
 <script>
 // Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
 document.querySelector(".mode-switch")?.addEventListener("click", event => {

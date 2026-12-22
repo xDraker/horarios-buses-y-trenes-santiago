@@ -42,6 +42,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -63,7 +65,9 @@ jobs:
           npm install --no-save eslint@9 globals@15
           npx eslint app.js transit-clock.js service-worker.js
       - name: Run application logic regression tests
-        run: node tests/app-logic.test.js
+        run: |
+          node tests/app-logic.test.js
+          node tests/gtfs-startup.test.js
       - name: Verify planner latest departure alternatives
         run: node tests/planner-alternatives.test.js
       - name: Verify RED arrival request lifecycle
@@ -93,12 +97,36 @@ jobs:
           node tests/frontend-accessibility.test.js
           node tests/arrivals-accessibility-browser.test.js
           node tests/rail-geo-browser.test.js
+          node tests/gtfs-startup-browser.test.js
           node tests/visitor-counter-browser.test.js
           node tests/browser-smoke.test.js
           node tests/planner-alternatives-browser.test.js
           node tests/transit-clock-browser.test.js
           node tests/metro-christmas.test.js
           node tests/bus-christmas.test.js
+      - name: Compare initial GTFS requests against eager baseline
+        if: github.event_name == 'pull_request'
+        run: |
+          # PR merge checkout: first parent is the exact base; compare both on
+          # the same candidate checkout's data, and only while base is eager.
+          if git show HEAD^1:app.js | grep 'function initRailStartup' > /dev/null; then
+            echo 'Base already uses deferred startup; browser regression covers the expected request contract.'
+            exit 0
+          fi
+          if ! grep -q 'function initRailStartup' app.js; then exit 0; fi
+          LAB=$(mktemp -d)
+          mkdir "$LAB/baseline"
+          ln -s "$PWD" "$LAB/repo"
+          git show HEAD^1:app.js > "$LAB/baseline/app.js"
+          git show HEAD^1:index.html > "$LAB/baseline/index.html"
+          python tools/replay_gtfs_startup.py "$LAB" > "$LAB/port" &
+          LAB_PID=$!
+          trap 'kill "$LAB_PID" 2>/dev/null || true; rm -rf "$LAB"' EXIT
+          for attempt in $(seq 1 30); do
+            if test -s "$LAB/port"; then break; fi
+            sleep 1
+          done
+          node tools/benchmark-gtfs-startup.cjs "http://127.0.0.1:$(cat "$LAB/port")/"
       - name: Validate static assets and backend HTTP contract
         run: |
           python -m unittest discover -s tools -p project_assets_test.py -v

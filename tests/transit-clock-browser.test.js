@@ -35,6 +35,7 @@ const assert = require('node:assert/strict');
     const snapshot = async () => {
       await page.waitForFunction(() => document.querySelector('#gtfsSource').textContent.startsWith('GTFS '));
       await page.locator('.mode-button[data-mode="planner"]').click();
+      await page.waitForFunction(()=>!document.querySelector('#searchRoute').disabled);
       return page.evaluate(() => ({
         plannerTime: document.querySelector('#plannerTime').value,
         santiago: globalThis.TransitClock.santiagoNow(new Date('2026-12-19T15:00:00Z')),
@@ -45,6 +46,7 @@ const assert = require('node:assert/strict');
     assert.deepEqual(online, {
       plannerTime: '11:36', santiago: { date: '2026-12-19', seconds: 43200 }, overnight: '01:15 (+1 día)'
     });
+    await page.waitForFunction(async()=>!!await caches.match('gtfs-data.json'));
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     assert.deepEqual(await snapshot(), online);

@@ -25,6 +25,7 @@ const flows=[
       },metro);
       await page.clock.install({time:new Date('2026-12-21T21:00:00-03:00')});
       await page.goto(site,{waitUntil:'domcontentloaded'});
+      await page.locator('.mode-button[data-mode="planner"]').click();
       await page.waitForFunction(()=>typeof gtfs!=='undefined'&&gtfs?.stations?.length>0);
       for(const {panel,id,list,input,status} of flows){
         await page.locator('.mode-button[data-mode="'+panel+'"]').click();

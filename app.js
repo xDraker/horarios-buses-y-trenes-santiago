@@ -293,14 +293,14 @@ function routeMeta(id){
   if(id==='EFE-SF')return {id,name:'Tren San Fernando',color:'#65A30D'};
   return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
 }
-function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null,requiredLastRoute=null,maxTransfers=3){
+function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null,requiredLastRoute=null,maxTransfers=3,diverse=false){
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
   if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
   const index=buildIndex(dateValue);
   if(!index.active.size)return {error:'No hay servicios programados para esta fecha.'};
   const target=destination.key,queue=[],best=new Map(),found=[],signatures=new Set();
-  const stateKey=state=>state.station+'|'+(state.lastRoute||'-')+'|'+state.transfers+'|'+(state.lastEfeTrip??'-');
+  const stateKey=state=>state.station+'|'+(state.lastRoute||'-')+'|'+state.transfers+'|'+(state.lastEfeTrip??'-')+(diverse?'|'+state.legs.filter((l,i)=>i===0||l.routeId!==state.legs[i-1].routeId).map(l=>l.routeId+':'+l.fromKey).join('|'):'');
   const push=state=>{
     let i=queue.length;queue.push(state);
     while(i>0){const p=(i-1)>>1;if(queue[p].time<=state.time)break;queue[i]=queue[p];i=p;}
@@ -456,7 +456,24 @@ function findLatestJourneys(originValue,destinationValue,dateValue,transferMinut
       }
     }
   }
-  return {journeys:journeys.slice(0,3),dateValue,transferMinutes,latestDeparture:true};
+  // Explorar también otras combinaciones desde la misma línea y salidas anteriores.
+  const pool=new Map(journeys.map(j=>[signature(j),j]));
+  if(latest){
+    const start=latest.legs[0].departure;
+    for(const offset of [0,900,1800,3600]){
+      const result=findJourneys(originValue,destinationValue,dateValue,Math.max(0,start-offset),transferMinutes,null,null,3,true);
+      for(const j of result.journeys||[]){
+        const key=signature(j),old=pool.get(key);
+        if(!old||(!old.criterion&&j.legs[0].departure>old.legs[0].departure))pool.set(key,j);
+      }
+    }
+    const alternatives=[...pool.values()].filter(j=>!journeys.some(x=>signature(x)===signature(j)));
+    alternatives.sort((a,b)=>a.transfers-b.transfers||b.legs[0].departure-a.legs[0].departure||a.time-b.time);
+    const fastest=[...pool.values()].sort((a,b)=>(a.time-a.legs[0].departure)-(b.time-b.legs[0].departure))[0];
+    if(fastest&&!journeys.some(j=>signature(j)===signature(fastest))){fastest.criterion='Menor duración entre alternativas encontradas';journeys.push(fastest);}
+    for(const j of alternatives){if(journeys.length>=5)break;if(!journeys.some(x=>signature(x)===signature(j)))journeys.push(j);}
+  }
+  return {journeys:journeys.slice(0,5),dateValue,transferMinutes,latestDeparture:true};
 }
 
 function findJourneysByLine(originValue,destinationValue,dateValue,departureSeconds,transferMinutes){

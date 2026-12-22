@@ -61,6 +61,7 @@ const flows=[
         // Al otorgar permiso más tarde, un clic explícito puede empezar otra búsqueda.
         await page.evaluate(()=>{window.testGeo.deny=false;});
         await toggle.click();await card.waitFor();
+        assert.doesNotMatch(await page.locator('#'+status).innerText(),/permiso de ubicación denegado/i);
         await toggle.click();assert.equal(await box.isVisible(),false);
       }
       assert.deepEqual(errors,[]);

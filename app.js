@@ -214,6 +214,7 @@ function requestBrowserPosition(geolocation){
   });
 }
 const railGeoSessions=new Map();
+const RAIL_GEO_DENIED='Permiso de ubicación denegado. Usa la búsqueda manual.';
 function nearbyRailStations(latitude,longitude,mode){
   const candidates=gtfs.stations.filter(st=>Number.isFinite(st.lat)&&Number.isFinite(st.lon)&&(mode==='all'?isRailInterchange(st):mode==='rancagua'?st.routes.some(r=>r==='MTR'||r==='EFE-SF'):mode==='tren'?st.routes.includes('MTN'):mode==='metro'?st.routes.some(r=>r.startsWith('L')):true)).map(st=>({station:st,distance:distanceMeters(latitude,longitude,st.lat,st.lon)})).sort((a,b)=>a.distance-b.distance);
   const within=(x,expanded)=>x.distance<=(x.station.routes.some(r=>r.startsWith('L'))&&(mode!=='tren'&&mode!=='rancagua')?(expanded?2000:1000):(expanded?5000:2000));
@@ -244,6 +245,7 @@ async function useCurrentLocation(buttonId,mode,onStation){
   if(!box){box=document.createElement('div');box.id=buttonId+'Nearby';button.insertAdjacentElement('afterend',box);}
   const status=$(buttonId==='locateArrival'?'arrivalStatus':buttonId==='locateLastTrains'?'lastStatus':'plannerStatus');
   box.replaceChildren();
+  if(status.textContent===RAIL_GEO_DENIED)status.textContent='';
   const state={button,box,original:button.textContent,busy:false,timer:null};
   railGeoSessions.set(buttonId,state);button.textContent='Detener ubicación';
   const current=()=>railGeoSessions.get(buttonId)===state&&(buttonId!=='locateArrival'||$('arrivalMode').value===mode);
@@ -267,7 +269,7 @@ async function useCurrentLocation(buttonId,mode,onStation){
       if(error?.code===1){
         stopRailGeo(buttonId);
         box.replaceChildren();
-        status.textContent='Permiso de ubicación denegado. Usa la búsqueda manual.';
+        status.textContent=RAIL_GEO_DENIED;
         if(focused)button.focus({preventScroll:true});
       }else{
         box.textContent='No fue posible localizar estaciones. Reintenta o usa la búsqueda manual.';

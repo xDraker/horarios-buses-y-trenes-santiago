@@ -49,10 +49,15 @@ def convert(path):
         raise ValueError("Incomplete PO")
     return {"routes":routes}
 
+def is_po_source(path):
+    name = path.stem.lower()
+    return (path.suffix.lower() == ".xlsx" and not path.name.startswith("~$")
+            and ("po" in name or "anexo 8" in name or "anexos 8" in name))
+
+
 def main():
     sources = sorted(p for p in ROOT.iterdir()
-                     if p.is_file() and p.suffix.lower() == ".xlsx"
-                     and "po" in p.stem.lower() and not p.name.startswith("~$"))
+                     if p.is_file() and is_po_source(p))
     if not sources:
         print("No PO Excel found")
         return

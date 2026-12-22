@@ -189,28 +189,26 @@ function nearestStation(latitude,longitude,mode=null){
   ).map(station=>({station,distance:distanceMeters(latitude,longitude,station.lat,station.lon)}))
     .sort((a,b)=>a.distance-b.distance)[0]||null;
 }
-// Primero usar la ubicación normal del navegador (Wi-Fi/red), compatible con PC sin GPS.
+// Pedir posición nueva. Dar un margen breve al modo preciso y luego intentar por red.
 function requestBrowserPosition(geolocation){
   return new Promise((resolve,reject)=>{
-    const ask=(options,success,failure)=>{
-      try{geolocation.getCurrentPosition(success,failure,options);}
+    const valid=position=>Number.isFinite(position?.coords?.latitude)&&Number.isFinite(position?.coords?.longitude);
+    const accuracy=position=>Number.isFinite(position?.coords?.accuracy)&&position.coords.accuracy>=0?position.coords.accuracy:Infinity;
+    const ask=(enableHighAccuracy,timeout,success,failure)=>{
+      try{geolocation.getCurrentPosition(position=>valid(position)?success(position):failure({code:2}),failure,{enableHighAccuracy,timeout,maximumAge:0});}
       catch(error){failure(error);}
     };
-    const retry=(previous,error)=>{
+    const fallback=(previous,error)=>{
       if(error?.code===1){reject(error);return;}
-      ask({enableHighAccuracy:true,timeout:25000,maximumAge:0},position=>{
-        const old=previous?.coords?.accuracy,next=position?.coords?.accuracy;
-        resolve(previous&&Number.isFinite(old)&&(!Number.isFinite(next)||old<next)?previous:position);
-      },failure=>{if(previous&&failure?.code!==1)resolve(previous);else reject(failure);});
+      ask(false,6000,position=>{
+        resolve(previous&&accuracy(previous)<=accuracy(position)?previous:position);
+      },failure=>{
+        if(previous&&failure?.code!==1)resolve(previous);else reject(failure);
+      });
     };
-    ask({enableHighAccuracy:false,timeout:15000,maximumAge:60000},position=>{
-      if(Number.isFinite(position.coords.accuracy)&&position.coords.accuracy<=3000)resolve(position);
-      else retry(position);
-    },error=>{
-      // Una denegación explícita no se puede eludir ni debe volver a solicitarse.
-      if(error?.code===1){reject(error);return;}
-      retry(null,error);
-    });
+    ask(true,4000,position=>{
+      if(accuracy(position)<=100)resolve(position);else fallback(position);
+    },error=>fallback(null,error));
   });
 }
 const railGeoSessions=new Map();

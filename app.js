@@ -196,20 +196,10 @@ function requestBrowserPosition(geolocation){
       try{geolocation.getCurrentPosition(success,failure,options);}
       catch(error){failure(error);}
     };
-    const retry=(previous,error)=>{
+    ask({enableHighAccuracy:true,timeout:20000,maximumAge:0},resolve,error=>{
       if(error?.code===1){reject(error);return;}
-      ask({enableHighAccuracy:true,timeout:25000,maximumAge:0},position=>{
-        const old=previous?.coords?.accuracy,next=position?.coords?.accuracy;
-        resolve(previous&&Number.isFinite(old)&&(!Number.isFinite(next)||old<next)?previous:position);
-      },failure=>{if(previous&&failure?.code!==1)resolve(previous);else reject(failure);});
-    };
-    ask({enableHighAccuracy:false,timeout:15000,maximumAge:60000},position=>{
-      if(Number.isFinite(position.coords.accuracy)&&position.coords.accuracy<=3000)resolve(position);
-      else retry(position);
-    },error=>{
-      // Una denegación explícita no se puede eludir ni debe volver a solicitarse.
-      if(error?.code===1){reject(error);return;}
-      retry(null,error);
+      // Desktop and indoor fallback: still require a fresh measurement.
+      ask({enableHighAccuracy:false,timeout:15000,maximumAge:0},resolve,reject);
     });
   });
 }

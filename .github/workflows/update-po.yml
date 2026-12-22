@@ -14,6 +14,7 @@ permissions:
 concurrency:
   group: excel-publish
   cancel-in-progress: false
+  queue: max
 jobs:
   update:
     runs-on: ubuntu-latest

@@ -90,6 +90,7 @@ jobs:
           done
           node tests/frontend-accessibility.test.js
           node tests/arrivals-accessibility-browser.test.js
+          node tests/rail-geo-browser.test.js
           node tests/visitor-counter-browser.test.js
           node tests/browser-smoke.test.js
           node tests/transit-clock-browser.test.js

@@ -279,11 +279,27 @@ function stationName(key){
 function stationHasRoute(station,routeId){
   return Boolean(station&&Array.isArray(station.routes)&&station.routes.includes(routeId));
 }
-function transportBadge(label,color='#c8102e'){
+// RED colors sampled from the official app screenshots (2026-12-23).
+const RED_UNIT_COLORS={'2':'#0951BC','3':'#00A77E','4':'#F58220','5':'#00929E'};
+let redRouteUnits=new Map();
+function setRedRouteUnits(routes){
+  const units=new Map();
+  for(const r of routes){const key=String(r.route??'').trim().toUpperCase();if(!key)continue;if(!units.has(key))units.set(key,new Set());units.get(key).add(String(r.unit??'').trim());}
+  redRouteUnits=units;
+  document.querySelectorAll('[data-red-route]').forEach(el=>{const c=redRouteColor(el.dataset.redRoute);el.style.setProperty('--transport-bg',c);el.style.setProperty('--transport-fg',redRouteForeground(c));});
+}
+function redRouteForeground(color){return [RED_UNIT_COLORS['3'],RED_UNIT_COLORS['4'],RED_UNIT_COLORS['5']].includes(color)?'#000':'#fff';}
+function redRouteColor(label){
+  const units=redRouteUnits.get(String(label??'').trim().toUpperCase());
+  return units?.size===1?(RED_UNIT_COLORS[[...units][0]]||'#AF2B1E'):'#AF2B1E';
+}
+function transportBadge(label,color){
+  const red=color===undefined;
+  if(red)color=redRouteColor(label);
   const safe=/^#[0-9a-f]{6}$/i.test(color)?color:'#52677d';
   const rgb=[1,3,5].map(i=>parseInt(safe.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
-  return '<span class="transport-badge" style="--transport-bg:'+safe+';--transport-fg:'+(luminance>.179?'#111':'#fff')+'">'+esc(label)+'</span>';
+  return '<span class="transport-badge"'+(red?' data-red-route="'+esc(label)+'"':'')+' style="--transport-bg:'+safe+';--transport-fg:'+(red?redRouteForeground(safe):(luminance>.179?'#111':'#fff'))+'">'+esc(label)+'</span>';
 }
 function expressDirection(direction,express){
   return express?String(direction||'').replace(/\s*\(\s*ruta\s+(?:roja|verde)\s*\)/gi,'').trim():direction;
@@ -1667,6 +1683,7 @@ function ensurePoData(){
   poLoading=fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO no disponible');return r.json();}).then(data=>{
     if(!Array.isArray(data.routes))throw Error('PO inválido');
     poRoutes=data.routes;
+    setRedRouteUnits(poRoutes);
     const codes=[...new Set(poRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
     const routeKeys=new Set(codes.map(busNorm));
     const tsRoutes=new Map();
@@ -2089,3 +2106,6 @@ const unifiedArrivalStyle=document.createElement('style');unifiedArrivalStyle.te
 const poFilterStyle=document.createElement('style');poFilterStyle.textContent='.express-filter[hidden]{display:none!important}';document.head.appendChild(poFilterStyle);
 
 const railGeoStyle=document.createElement('style');railGeoStyle.textContent='.rail-geo-card{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:8px 0;text-align:left}.rail-geo-info{display:flex;flex-direction:column;gap:6px;min-width:0}.rail-geo-lines{display:flex;flex-wrap:wrap;gap:4px}.rail-geo-lines .transport-badge{min-width:0;font-size:.75rem;padding:3px 7px}.rail-geo-distance{white-space:nowrap;font-size:.9rem}';document.head.appendChild(railGeoStyle);
+
+// Load the operator mapping independently of the PO panel and without loading bus GTFS.
+fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO unavailable');return r.json();}).then(d=>{if(Array.isArray(d.routes)&&!poRoutes)setRedRouteUnits(d.routes);}).catch(()=>{});

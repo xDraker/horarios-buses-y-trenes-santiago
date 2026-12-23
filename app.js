@@ -364,12 +364,12 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
   }
   return {journeys:found.sort((a,b)=>a.time-b.time),expanded,dateValue,transferMinutes};
 }
-function renderJourneys(result,origin,destination,dateValue,selectedTime=null){
+function renderJourneys(result,origin,destination,dateValue,selectedTime=null,metroCovered=true){
   const box=$('plannerResults');
   if(result.error){box.innerHTML='<div class="empty-state"><strong>'+esc(result.error)+'</strong><span>Revisa la fecha y las estaciones seleccionadas.</span></div>';return;}
   const metroRoute=route=>/^L[1-6]A?$/.test(route);
   const includesMetro=[origin,destination].some(name=>resolveStation(name)?.routes.some(metroRoute))||result.journeys.some(journey=>journey.legs.some(leg=>metroRoute(leg.routeId)));
-  const notice=includesMetro?(metroChristmasNotice(dateValue)||(result.latestDeparture||(selectedTime!==null&&selectedTime>=22*3600)?metroLastTrainNotice():'')):'';
+  const notice=metroCovered&&includesMetro?(metroChristmasNotice(dateValue)||(result.latestDeparture||(selectedTime!==null&&selectedTime>=22*3600)?metroLastTrainNotice():'')):'';
   if(!result.journeys.length){
     box.innerHTML=notice+'<div class="no-route"><strong>No encontramos una combinación para esos criterios</strong><p>No se encontró una secuencia de servicios que permita llegar desde '+esc(origin)+' hasta '+esc(destination)+' en la fecha y hora seleccionadas.</p><small>Prueba una hora de salida anterior o reduce el margen mínimo de transbordo. La búsqueda considera los horarios publicados en GTFS y EFE, no incidencias ni cambios operacionales en tiempo real.</small></div>';return;
   }
@@ -591,8 +591,9 @@ function runPlanner(){
   if(!gtfs)return;
   const origin=$('originInput').value.trim(),destination=$('destinationInput').value.trim(),date=$('plannerDate').value,time=parseTime($('plannerTime').value),transfer=Number($('transferMinutes').value),latest=$('latestDepartureMode').checked;
   if(!date||(!latest&&time===null)){$('plannerResults').innerHTML='<div class="empty-state"><strong>'+(latest?'Selecciona la fecha del viaje':'Completa fecha y hora')+'</strong><span>Selecciona la fecha y los datos necesarios para consultar itinerarios.</span></div>';return;}
-  if((date<gtfs.feedStart||date>gtfs.feedEnd)&&efeFeed?.date!==date){$('plannerResults').innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>Este archivo cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
-  renderJourneys(latest?findLatestJourneys(origin,destination,date,transfer):findJourneysByLine(origin,destination,date,time,transfer),origin,destination,date,time);
+  if(!railGtfsCovers(date)&&efeFeed?.date!==date){$('plannerResults').textContent=railUnavailableMessage(date,'all');return;}
+  renderJourneys(latest?findLatestJourneys(origin,destination,date,transfer):findJourneysByLine(origin,destination,date,time,transfer),origin,destination,date,time,railGtfsCovers(date));
+  $('plannerResults').insertAdjacentHTML('afterbegin',railPartialNotice(date));
 }
 function metroLastTrainNotice(){
   return '<aside class="other-routes" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:14px;margin:12px 0"><strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Metro</strong><p>Al ingresar a la red de Metro a las 23:00 h. alcanzas a tomar el último tren que pasa por la estación en que estás entrando.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metro</a></small><p>Ten presente que al ingresar a Metro al acercarse el horario de término del servicio, podrías no alcanzar todas las combinaciones debido a que han finalizado sus horarios de funcionamiento.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.metro.cl/el-viaje/horarios-y-tarifas" target="_blank" rel="noopener noreferrer">Metro de Santiago – Horarios y tarifas</a></small></aside>';
@@ -608,12 +609,13 @@ function renderLastTrains(){
   $('trainQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' tren?';
   $('showLastTrains').textContent='Consultar '+(first?'primeros':'últimos')+' trenes';
   if(!station){box.innerHTML='<div class="empty-state"><strong>Selecciona una estación</strong><span>Escribe o elige una estación del listado.</span></div>';return;}
-  if(!date||((date<gtfs.feedStart||date>gtfs.feedEnd)&&efeFeed?.date!==date)){box.innerHTML='<div class="no-route"><strong>Fecha fuera de la vigencia del GTFS</strong><p>El feed cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.</p></div>';return;}
+  if(!date){box.textContent='Selecciona la fecha de servicio.';return;}
+  if(!railGtfsCovers(date)&&!(efeFeed?.date===date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF'))){box.textContent=railUnavailableMessage(date,'all');return;}
   const index=buildIndex(date,true),map=(first?index.firstByStation:index.lastByStation).get(station.key);
-  const christmasNotice=station.routes.some(isMetroRoute)?metroChristmasNotice(date):'';
-  if(!map||!map.size){box.innerHTML=christmasNotice+'<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
+  const christmasNotice=railGtfsCovers(date)&&station.routes.some(isMetroRoute)?metroChristmasNotice(date):'';
+  if(!map||!map.size){box.innerHTML=railPartialNotice(date)+christmasNotice+'<div class="empty-state"><strong>No hay salidas programadas</strong><span>No se encontraron servicios para esta estación y fecha.'+(efeFeed?.date!==date&&station.routes.some(r=>r==='MTR'||r==='EFE-SF')?' GTFS de respaldo no incluye San Fernando.':'')+'</span></div>';return;}
   const rows=[...map.values()].sort((a,b)=>first?a.departure-b.departure:b.departure-a.departure);
-  let html='<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+(christmasNotice||(!first&&rows.some(row=>isMetroRoute(row.routeId))?metroLastTrainNotice():''))+(!first&&rows.some(row=>row.routeId==='MTN')?nosLastTrainNotice():'')+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
+  let html=railPartialNotice(date)+'<div class="results-heading"><strong>'+label+' salidas en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div>'+(christmasNotice||(!first&&rows.some(row=>isMetroRoute(row.routeId))?metroLastTrainNotice():''))+(!first&&rows.some(row=>row.routeId==='MTN')?nosLastTrainNotice():'')+'<div class="last-table-wrap"><table class="last-table"><thead><tr><th>Línea / servicio</th><th>Dirección</th><th>'+label+' salidas</th></tr></thead><tbody>';
   rows.forEach(row=>{
     const meta=routeMeta(row.routeId),source=gtfs.trips[row.tripIndex][1]==='EFE-DATED'?'EFE':row.routeId==='MTR'?'GTFS (respaldo)':'GTFS';
     html+='<tr><td>'+transportBadge(meta.name,meta.color)+'<small class="estimate-tag">'+esc(source)+'</small></td><td>'+esc(expressDirection(row.direction,row.express))+(row.express?expressBadge(row.direction,true):' · Regular')+'</td><td class="last-time">'+formatTime(row.departure)+(row.approximate?'<small class="estimate-tag">Estimado · cada '+Math.round(row.headway/60)+' min</small>':'')+'</td></tr>';
@@ -805,8 +807,17 @@ function busRow(stop,entry){
 }
 function renderBus(){
   const target=document.getElementById('busResults'),date=document.getElementById('busDate').value,q=busSearchText(),mode=busSearchMode();
-  if(!date)return;
+  if(!date){$('busCount').textContent='';$('busResultsTitle').textContent='Consulta de buses';$('busCalendarNote').textContent='Selecciona una fecha.';target.textContent='Selecciona una fecha de consulta.';return;}
   if(!busData){target.innerHTML='<div class="empty-state">Los datos de buses aún no están disponibles.</div>';return}
+  const start=String(busData.m?.feedStart||'').replaceAll('-',''),end=String(busData.m?.feedEnd||'').replaceAll('-','');
+  const key=busDateKey(date);
+  if(!/^\d{8}$/.test(start||'')||!/^\d{8}$/.test(end||'')||start>end||key<start||key>end){
+    $('busCount').textContent='';
+    $('busResultsTitle').textContent='Consulta de buses';
+    $('busCalendarNote').textContent='Fecha solicitada: '+date+'.';
+    target.textContent='No hay horarios programados vigentes de buses RED para '+date+'. '+(/^\d{8}$/.test(start)&&/^\d{8}$/.test(end)&&start<=end?'El GTFS de buses cubre del '+start.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3')+' al '+end.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3')+'. ':'')+'Las predicciones RED en vivo se consultan por separado en Próximas Llegadas.';
+    return;
+  }
   document.getElementById('busCalendarNote').textContent='Calendario aplicado: '+busDayLabel(date)+' '+date.split('-').reverse().join('-')+'. RED (Anexo 1, basado en itinerarios del Anexo 8) define la primera y última salida desde el primer paradero de cada sentido. Los horarios de los paraderos siguientes se calculan sumando los tiempos de recorrido del GTFS; las frecuencias intermedias siguen siendo estimadas.'+(date===BUS_CHRISTMAS_DATE?' Navidad: se usan horarios estimados de domingo y festivos, no un horario especial confirmado.':'');
   const active=busActive(date),rows=[],stopMatches=[];
   const stopFilter=document.getElementById('busStopFilterInput')?.value.trim()||'',stopFilterKey=busNorm(stopFilter);
@@ -928,9 +939,18 @@ function panelRows(station,mode,date,seconds,limit){
 }
 function panelMeta(id){return routeMeta(id);}
 function panelSource(mode,date,station){if(mode==='all'){const regional=station?.routes.some(r=>r==='MTR'||r==='EFE-SF');return regional&&efeFor('rancagua',date)?(date>=gtfs.feedStart&&date<=gtfs.feedEnd?'GTFS / EFE · Horarios programados':'EFE · Horarios programados'):regional?'GTFS · Horarios programados (Rancagua: respaldo)':'GTFS · Horarios programados';}return efeFor(mode,date)?'EFE · Horarios programados':mode==='rancagua'?'GTFS · Horarios de respaldo':'GTFS · Horarios programados';}
+function railGtfsCovers(date){return !!date&&date>=gtfs.feedStart&&date<=gtfs.feedEnd;}
+function railUnavailableMessage(date,mode){
+  const name=mode==='metro'?'Metro':mode==='tren'?'Tren Nos':mode==='rancagua'?'Tren Rancagua / San Fernando':'transporte ferroviario';
+  const efeNote=mode==='metro'||mode==='tren'?'':efeFeed?.date===date?' EFE solo cubre sus servicios publicados, no los de Metro ni Tren Nos.':' EFE no tiene horarios publicados para esa fecha.';
+  return 'No hay horarios vigentes de '+name+' para '+date+'. El GTFS ferroviario cubre del '+gtfs.feedStart+' al '+gtfs.feedEnd+'.'+efeNote;
+}
+function railPartialNotice(date){
+  return !railGtfsCovers(date)&&efeFeed?.date===date?'<p class="other-routes">GTFS ferroviario sin vigencia para '+esc(date)+'. Solo se muestran los servicios publicados de EFE; no hay cobertura de Metro ni Tren Nos.</p>':'';
+}
 function panelSourceNote(mode,date,station){
   const metroNote=(mode==='metro'||mode==='all')&&station?.routes.some(isMetroRoute)?metroChristmasNotice(date):'';
-  return metroNote+((mode==='rancagua'&&!efeFor(mode,date)||mode==='all'&&station?.routes.includes('MTR')&&!efeFor('rancagua',date))?'<p class="other-routes">No incluye servicios a San Fernando.</p>':'');
+  return (mode==='all'?railPartialNotice(date):'')+metroNote+((mode==='rancagua'&&!efeFor(mode,date)||mode==='all'&&station?.routes.includes('MTR')&&!efeFor('rancagua',date))?'<p class="other-routes">No incluye servicios a San Fernando.</p>':'');
 }
 function panelAvailable(station,mode,date){if(mode==='all')return isRailInterchange(station)&&(date>=gtfs.feedStart&&date<=gtfs.feedEnd||efeFor('rancagua',date)&&station.routes.some(r=>r==='MTR'||r==='EFE-SF'));return efeFor(mode,date)||(!station.key.startsWith('efe:')&&date>=gtfs.feedStart&&date<=gtfs.feedEnd);}
 async function loadEfe(){
@@ -1079,7 +1099,8 @@ function renderDaily(){
   if(!station||!(mode==='all'?isRailInterchange(station):station.routes.some(r=>arrivalRouteMatches(r,mode)))){
     box.textContent='Selecciona una estación válida del servicio elegido.';return;
   }
-  if(!date||!panelAvailable(station,mode,date)){box.textContent='No hay datos vigentes para esta estación y fecha.';return;}
+  if(!date){box.textContent='Selecciona una fecha de consulta.';return;}
+  if(!panelAvailable(station,mode,date)){box.textContent=railUnavailableMessage(date,mode);return;}
   const allRows=panelRows(station,mode,date,0,Infinity).filter(r=>r.departure<86400);
   const lines=mode==='all'||efeFor(mode,date)?[...new Set(allRows.map(r=>r.trip[0]))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true})):dailyStationLines(station,mode);
   $('dailyLineField').hidden=lines.length<2;
@@ -1134,7 +1155,7 @@ async function renderTrainArrivals(restoredDirection){
   if(!raw||!station){resetArrivalDirection();box.innerHTML='<div class="empty-state"><strong>Selecciona una estación válida</strong><span>Elige una estación del listado para consultar sus próximas salidas.</span></div>';return;}
   if(!(mode==='all'?isRailInterchange(station):station.routes.some(route=>arrivalRouteMatches(route,mode)))){resetArrivalDirection();box.innerHTML='<div class="no-route"><strong>Selecciona una estación del servicio elegido</strong><p>Elige una estación del listado correspondiente.</p></div>';return;}
   const date=dateISO();
-  if(!panelAvailable(station,mode,date)){resetArrivalDirection();box.innerHTML='<div class="no-route"><strong>No hay horarios vigentes para esta estación</strong><p>El feed disponible cubre '+gtfs.feedStart+' a '+gtfs.feedEnd+'.</p></div>';return;}
+  if(!panelAvailable(station,mode,date)){resetArrivalDirection();box.textContent=railUnavailableMessage(date,mode);$('arrivalStatus').textContent='Horarios programados no disponibles para la fecha actual.';return;}
   // Consulta directa del GTFS: recorre los viajes activos y sus paradas,
   // sin depender del índice de primeras/últimas salidas ni del filtro expreso.
   const now=new Date(),seconds=santiagoNow(now).seconds;
@@ -1148,8 +1169,8 @@ async function renderTrainArrivals(restoredDirection){
     body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(direction||'Dirección no informada',trip[7]===1))+expressBadge(direction,trip[7]===1)+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
-    (date!=='2026-12-25'&&seconds>=22*3600&&(mode==='metro'||mode==='all')&&station.routes.some(route=>/^L[1-6]A?$/.test(route))?metroLastTrainNotice():'')+
-    (seconds>=22*3600&&(mode==='tren'||mode==='all')&&station.routes.includes('MTN')?nosLastTrainNotice():'')+
+    (railGtfsCovers(date)&&date!=='2026-12-25'&&seconds>=22*3600&&(mode==='metro'||mode==='all')&&station.routes.some(route=>/^L[1-6]A?$/.test(route))?metroLastTrainNotice():'')+
+    (railGtfsCovers(date)&&seconds>=22*3600&&(mode==='tren'||mode==='all')&&station.routes.includes('MTN')?nosLastTrainNotice():'')+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
     '<p class="other-routes">Horarios programados. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
@@ -1290,8 +1311,10 @@ function setMode(mode){
   ['arrivals','daily','po','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
-function setDateLimits(){
-  ['plannerDate','lastDate','busDate','dailyDate'].forEach(id=>{const el=$(id);el.min=id!=='busDate'&&efeFeed?.date<gtfs.feedStart?efeFeed.date:gtfs.feedStart;el.max=id!=='busDate'&&efeFeed?.date>gtfs.feedEnd?efeFeed.date:gtfs.feedEnd;if(!el.value)el.value=dateISO();if(el.value<el.min)el.value=el.min;if(el.value>el.max)el.value=el.max;});
+function initializeQueryDates(){
+  // La fecha solicitada nunca se sustituye por una fecha cubierta por el GTFS.
+  // Una fecha sin vigencia debe poder seleccionarse para informar qué fuente falta.
+  ['plannerDate','lastDate','busDate','dailyDate'].forEach(id=>{const el=$(id);if(!el.value)el.value=dateISO();});
 }
 // La fecha de vigencia se puede mostrar sin descargar todo el horario.
 function showGtfsCoverage(feed){
@@ -1300,8 +1323,8 @@ function showGtfsCoverage(feed){
     notice.hidden=!(expired||notStarted);
     notice.classList.toggle('feed-notice--expired',expired);
     notice.textContent=expired
-      ? 'Aviso: el GTFS disponible venció el '+feed.feedEnd+'. Se conservan los últimos horarios descargados, pero podrían no estar vigentes hasta que DTPM publique un nuevo feed.'
-      : notStarted?'Aviso: el GTFS disponible comienza su vigencia el '+feed.feedStart+'. Los horarios podrían no corresponder a la fecha actual.':'';
+      ? 'Aviso: el GTFS disponible venció el '+feed.feedEnd+'. No se mostrarán horarios GTFS para fechas fuera de vigencia. Puedes consultar fechas cubiertas; EFE y RED en vivo tienen disponibilidad independiente.'
+      : notStarted?'Aviso: el GTFS disponible comienza su vigencia el '+feed.feedStart+'. No se mostrarán horarios GTFS para fechas fuera de vigencia.':'';
   }
   $('gtfsSource').textContent='GTFS '+feed.version+' · '+feed.feedStart+' a '+feed.feedEnd;
 }
@@ -1359,7 +1382,6 @@ function ensureRailGtfs(){
         addStationOption(list,name);
       });
     });
-    setDateLimits();
     showGtfsCoverage(gtfs);
     $('searchRoute').disabled = false;
     $('showLastTrains').disabled = false;
@@ -1464,6 +1486,7 @@ search.addEventListener('input',applySearch);
 $('clearSearch').addEventListener('click',()=>{search.value='';applySearch();search.focus();});
 document.querySelectorAll('.mode-button').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.mode)));
 $('searchRoute').addEventListener('click',runPlanner);
+$('plannerDate').addEventListener('change',()=>{$('plannerResults').textContent='Consulta el recorrido para la fecha seleccionada.';});
 $('latestDepartureMode').addEventListener('change',()=>{$('plannerTime').disabled=$('latestDepartureMode').checked;$('plannerTime').closest('.field').classList.toggle('field-disabled',$('latestDepartureMode').checked);$('plannerTime').title=$('latestDepartureMode').checked?'La hora se calcula automáticamente':'Indica la hora de salida';});
 
 $('dailyMode').addEventListener('change',()=>{$('dailyStation').value='';$('dailyLine').value='';dailyOptions();renderDaily();});
@@ -1510,6 +1533,7 @@ $('lastStationInput').addEventListener('keydown',e=>{if(e.key==='Enter')handleLa
 $('lastDate').addEventListener('change',()=>{updateLastExpressVisibility();if($('lastStationInput').value.trim())handleLastTrains();});
 $('busSearchInput').addEventListener('input',()=>{const d=$('busDestinationSelect');d.value='';const stop=$('busStopFilterInput');if(stop)stop.value='';renderBus();});$('busStopFilterInput').addEventListener('input',renderBus);$('busDestinationSelect').addEventListener('change',renderBus);$('busSearchMode').addEventListener('change',()=>{const service=$('busSearchMode').value==='service';$('busSearchInput').value='';$('busStopFilterInput').value='';$('busSearchInput').placeholder=service?'Ej.: 506 o Maipú':'Ej.: PA1 o Pque. Isidora';$('busSearchInput').previousElementSibling.textContent=service?'Número o nombre del servicio':'Código o nombre del paradero';renderBus();});$('busDepartureMode').addEventListener('change',()=>{const first=document.getElementById('busDepartureMode').value==='first';document.getElementById('busQueryTitle').textContent='¿A qué hora pasa el '+(first?'primer':'último')+' bus?';document.querySelector('#busPanel .sheet-label').textContent=first?'PRIMERAS SALIDAS PROGRAMADAS':'ÚLTIMAS SALIDAS PROGRAMADAS';renderBus();});$('busDate').addEventListener('change',renderBus);
 restoreAutoRefreshState();
+initializeQueryDates();
 arrivalOptions();
 initRailStartup();
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});

@@ -55,7 +55,7 @@ async function readPage(browser, origin, version, width) {
     page.on('pageerror', error => errors.push(error.message));
     const field = id => page.locator('#' + id);
     await page.goto(origin + '/' + version + '/', {waitUntil:'domcontentloaded'});
-    await page.waitForFunction(() => document.querySelector('#busDate')?.max === '2026-12-31');
+    await page.waitForFunction(() => !document.querySelector('#searchRoute').disabled);
     await page.locator('[data-mode="bus"]').click();
     await page.waitForFunction(() => typeof busData !== 'undefined' && Boolean(busData));
     await field('busSearchMode').selectOption('service');

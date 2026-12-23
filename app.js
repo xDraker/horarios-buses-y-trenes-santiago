@@ -286,8 +286,9 @@ function setRedRouteUnits(routes){
   const units=new Map();
   for(const r of routes){const key=String(r.route??'').trim().toUpperCase();if(!key)continue;if(!units.has(key))units.set(key,new Set());units.get(key).add(String(r.unit??'').trim());}
   redRouteUnits=units;
-  document.querySelectorAll('[data-red-route]').forEach(el=>{const c=redRouteColor(el.dataset.redRoute);el.style.setProperty('--transport-bg',c);el.style.setProperty('--transport-fg',c===RED_UNIT_COLORS['4']?'#000':'#fff');});
+  document.querySelectorAll('[data-red-route]').forEach(el=>{const c=redRouteColor(el.dataset.redRoute);el.style.setProperty('--transport-bg',c);el.style.setProperty('--transport-fg',redRouteForeground(c));});
 }
+function redRouteForeground(color){return [RED_UNIT_COLORS['3'],RED_UNIT_COLORS['4'],RED_UNIT_COLORS['5']].includes(color)?'#000':'#fff';}
 function redRouteColor(label){
   const units=redRouteUnits.get(String(label??'').trim().toUpperCase());
   return units?.size===1?(RED_UNIT_COLORS[[...units][0]]||'#AF2B1E'):'#AF2B1E';
@@ -298,7 +299,7 @@ function transportBadge(label,color){
   const safe=/^#[0-9a-f]{6}$/i.test(color)?color:'#52677d';
   const rgb=[1,3,5].map(i=>parseInt(safe.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
-  return '<span class="transport-badge"'+(red?' data-red-route="'+esc(label)+'"':'')+' style="--transport-bg:'+safe+';--transport-fg:'+(red?(safe===RED_UNIT_COLORS['4']?'#000':'#fff'):(luminance>.179?'#111':'#fff'))+'">'+esc(label)+'</span>';
+  return '<span class="transport-badge"'+(red?' data-red-route="'+esc(label)+'"':'')+' style="--transport-bg:'+safe+';--transport-fg:'+(red?redRouteForeground(safe):(luminance>.179?'#111':'#fff'))+'">'+esc(label)+'</span>';
 }
 function expressDirection(direction,express){
   return express?String(direction||'').replace(/\s*\(\s*ruta\s+(?:roja|verde)\s*\)/gi,'').trim():direction;

@@ -817,9 +817,16 @@ function busTimeForStop(stop,active,dateValue){
   });
   return [...grouped.values()];
 }
+function busStopDisplayName(code,name){
+  const original=String(name??'');
+  const prefix=String(code??'').trim();
+  if(!prefix||original.slice(0,prefix.length).toUpperCase()!==prefix.toUpperCase())return original;
+  const rest=original.slice(prefix.length).replace(/^\s*[-–—·:]\s*/,'');
+  return rest!==original.slice(prefix.length)&&rest.trim()?rest:original;
+}
 function busRow(stop,entry){
   const route=busRoute(entry.routeIndex),label=busDepartureLabel();
-  return '<tr><td>'+transportBadge(route[0])+'<small>'+esc(route[1])+'</small></td><td>'+esc(busDirection(entry.dirIndex))+'</td><td><strong class="bus-time">'+busFmtTime(entry.time)+'</strong><small>'+label+' estimada</small></td><td>'+esc(stop[0])+'</td><td>'+esc(stop[1])+'</td></tr>';
+  return '<tr><td>'+transportBadge(route[0])+'<small>'+esc(route[1])+'</small></td><td>'+esc(busDirection(entry.dirIndex))+'</td><td><strong class="bus-time">'+busFmtTime(entry.time)+'</strong><small>'+label+' estimada</small></td><td>'+esc(stop[0])+'</td><td>'+esc(busStopDisplayName(stop[0],stop[1]))+'</td></tr>';
 }
 function renderBus(){
   const target=document.getElementById('busResults'),date=document.getElementById('busDate').value,q=busSearchText(),mode=busSearchMode();

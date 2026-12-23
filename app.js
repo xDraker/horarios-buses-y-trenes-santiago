@@ -280,7 +280,7 @@ function stationHasRoute(station,routeId){
   return Boolean(station&&Array.isArray(station.routes)&&station.routes.includes(routeId));
 }
 // RED colors sampled from the official app screenshots (2026-12-23).
-const RED_UNIT_COLORS={'4':'#F58220','5':'#00929E'};
+const RED_UNIT_COLORS={'2':'#0951BC','4':'#F58220','5':'#00929E'};
 let redRouteUnits=new Map();
 function setRedRouteUnits(routes){
   const units=new Map();

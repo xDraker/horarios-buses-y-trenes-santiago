@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const { chromium }=require('playwright');
@@ -5,7 +6,7 @@ const http=require('node:http'),path=require('node:path');
 const base=process.env.CHRISTMAS_BASE_APP;
 const types={'.js':'text/javascript','.json':'application/json','.html':'text/html','.css':'text/css'};
 const fields=(p,id)=>p.locator('#'+id);
-const mode=(p,name)=>p.locator('.mode-button[data-mode="'+name+'"]').click();
+const mode=(p,name)=>selectMode(p,name);
 const date='2026-12-25';
 const dates=['2026-12-18','2026-12-24',date,'2026-12-27'];
 const serve=http.createServer((req,res)=>{

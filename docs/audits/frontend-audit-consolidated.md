@@ -13,8 +13,8 @@
 | 2 | `fix/excel-table-semantics` | H02: Metro pierde encabezados al filtrar; H04: semántica de tablas Excel. Potenciar A/H04, legibilidad sin eliminar columnas. | Completado: [#108](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/108), CI y producción verificados (51500839080 y 51500837491). |
 | 3 | `fix/metro-last-train-consistency` | H03: contradicción entre aviso general, GTFS de estación y tabla Excel; conservar advertencias A/§4. | Completado: [#109](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/109), CI 51524757326 / 51524761002; main 51525485720 y Pages 51525484200 aprobados. |
 | 4 | `fix/transport-microcopy` | H08: ayuda inicial RED solicita estación (A/H05, A/H11); H09: denominaciones, metadatos y fecha (A/H05, A/H10). Incorporar como alcance a revisar la marca de predicciones guardadas A/H01 y los estados duplicados A/H11. | Completado: [#110](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/110), CI 51621173181 / 51621173183; main 51622240144 y Pages 51622238960 aprobados. |
-| 5 | `fix/ui-contrast-legibility` | H05/H06: contraste, jerarquía y lectura (A/H03, A/H04, A/H08; A/H06 tokens y estilos repetidos con alcance acotado). | Candidato H05/H06 autorizado, pendiente CI y autorización de merge. |
-| 6 | `refactor/mobile-navigation` | H07/H10: compactar navegación e iconografía (A/H02, A/H06, A/H07); #106 ya eliminó redundancias y mejoró CTA. | Parcial por #106; queda breakpoint, textos de botones, iconos. Presentar prototipos antes de cambiar la agrupación de ocho vistas. |
+| 5 | `fix/ui-contrast-legibility` | H05/H06: contraste, jerarquía y lectura (A/H03, A/H04, A/H08; A/H06 tokens y estilos repetidos con alcance acotado). | Completado: [#111](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/111), CI 51659312008 / 51659311968; main 51660421303 y Pages 51660419641 aprobados. |
+| 6 | `refactor/mobile-navigation` | H07/H10: compactar navegación e iconografía (A/H02, A/H06, A/H07); #106 ya eliminó redundancias y mejoró CTA. | Diseño B (cuatro categorías) autorizado; candidato preparado en esta rama; CI y autorización de merge pendientes. |
 | 7 | `fix/visitor-counter-fallback` | H11: distinguir datos indisponibles de cero real (A/H09, discrepancia README UTC vs UI). | Pendiente; preservar independencia y privacidad del contador; corregir documentación sin cambiar fechas de forma arbitraria. |
 | 8 | `test/frontend-audit-regression` | Validación integral de B + A/H12 (tema PWA/manifest como verificación, no agregar modo oscuro) + A/H13 (rendimiento, no optimización especulativa). | Pendiente; repetir Impeccable 4.13.20 mismo viewport/URL, Web AI Slop, No AI Slop, pruebas Chromium/Firefox/WebKit, iPhone/Android reales si disponibles, CI y evidencias comparables. |
 
@@ -200,3 +200,34 @@ Axe-core 4.10.3, **solo regla color-contrast** a 390 × 844: portada y consultas
 - Evidencias: [nota antes](evidence/h0506-before-home-1440.png) / [después](evidence/h0506-after-home-1440.png); [planificador antes](evidence/h0506-before-planner-390.png) / [después](evidence/h0506-after-planner-390.png); [Excel Metro antes](evidence/h0506-before-metro-excel-390.png) / [después](evidence/h0506-after-metro-excel-390.png); [bus antes](evidence/h0506-before-bus-390.png) / [después](evidence/h0506-after-bus-390.png); [Excel RED antes](evidence/h0506-before-red-excel-390.png) / [después](evidence/h0506-after-red-excel-390.png).
 - Local: 34 suites JavaScript y 37 pruebas Python, ESLint y sintaxis aprobados. En las primeras comparaciones se detectó una medición de tabla transitoria mientras se reemplazaba el DOM; se corrigió la espera para comprobar la consulta final y repetir A/B, con los mismos datos y fondos.
 - Limitaciones: no se certifican lectores de pantalla, Safari físico ni aumento de texto desde ajustes de iOS. Los nombres extensos todavía pueden ocupar varias líneas en tablas de cinco columnas; preservamos la información y el ajuste de móvil aprobado, sin inventar abreviaturas. La iconografía/navegación y el contador corresponden a etapas posteriores. Sin tráfico real al predictor RED en pruebas y sin modificación productiva.
+
+## Etapa 6 H07 / H10: navegación móvil e iconografía
+
+Base `9347ed980058275bfc262eabdd29af88ddcf8a83`, #111 publicado. El propietario autorizó evaluar prototipos el 24/12/2026 a las 17:27 de Santiago y eligió la opción B (cuatro categorías) a las 18:18.
+
+- Comparación previa: opción A (ocho accesos abreviados) conservaba un toque para cada vista; opción B mantiene Llegadas y Planificador directos y concentra Salidas de trenes/buses y Primer y último tren/bus en Horarios, y Tablas Metro/RED en Tablas. La segunda opción fue aprobada por el propietario. La categoría selecciona la última vista usada de ese grupo durante la sesión; abrir por primera vez Horarios muestra salidas de trenes y Tablas muestra Metro.
+- Se mantienen los ocho botones de modo, sus identificadores de panel y el mecanismo de respaldo del HTML. Al cambiar categoría se activa el botón del modo correspondiente, sin duplicar handlers de datos ni alterar `app.js`. Los cambios por restauración de consulta sincronizan la categoría visible. `aria-pressed` sigue indicando un único modo activo; `aria-expanded` identifica los grupos. Los controles ocultos no entran en el orden de tabulación. Escape retorna el foco al grupo. No se elimina la navegación alternativa en caso de fallo de `app.js`.
+- Los pictogramas SVG locales consistentes utilizan ancho 18 px, trazos y espaciado centralizados, con texto visible, nombres accesibles que incluyen la etiqueta y sin nuevas dependencias. Se conservan los colores de transporte, horarios, avisos y las rutas expresas. Se retiran las reglas de desplazamiento de la navegación antigua.
+- Las cuatro categorías usan dos columnas a 320–375 px y cuatro desde 376 px; el cambio 600→601 px no cambia el alto del menú. Los botones visibles tienen al menos 44 px de altura. Se conserva la tipografía Arial.
+
+### Mediciones de la portada (Chromium, CSS px)
+
+| Ancho | Alto menú base → candidato | Borde inferior «Consultar llegadas» base → candidato |
+|---:|---:|---:|
+| 320 | 320 → 103 | 843 → 626 |
+| 375 | 320 → 103 | 826 → 609 |
+| 390 | 241 → 60 | 751 → 570 |
+| 430 | 241 → 60 | 724 → 543 |
+| 600 | 162 → 60 | 624 → 522 |
+| 601 | 263 → 60 | 723 → 516 |
+| 768 | 219 → 54 | 494 → 325 |
+| 1024 | 133 → 54 | 408 → 325 |
+| 1440 | 133 → 54 | 387 → 304 |
+
+Sin desbordamiento horizontal del documento ni del menú en las nueve resoluciones. De 241 a 60 px en 390 px: reducción 75%. El cambio entre 600 y 601 px ya no aumenta el alto del menú. Los ocho modos se recorrieron en las nueve resoluciones con un único panel activo. Metro Héroes 1 de 27 y RED 211 8 de 1.982 en el mismo conjunto de datos a 320, 390 y 1440. La regresión de filtros por código/sentido y la semántica Excel siguen en sus suites con oráculos calculados desde los datos.
+
+### Evidencias y validación
+
+- [Portada móvil antes](evidence/h0710-before-home-390.png) / [después](evidence/h0710-after-home-390.png); [escritorio antes](evidence/h0710-before-home-1440.png) / [después](evidence/h0710-after-home-1440.png); [Horarios](evidence/h0710-after-daily-390.png), [Tablas](evidence/h0710-after-sheets-390.png). [Mediciones, resultados y hashes](evidence/h0710-navigation-comparison.json).
+- Nueva prueba `tests/mobile-navigation-browser.test.js` ejecutada en base y candidato, incluida en CI. Verifica la navegación con teclado, ausencia de botones ocultos en tabulación, estado del grupo, restauración y los ocho modos incluso sin cargar `app.js`. Helper de pruebas compartido para activar los grupos mediante controles visibles; las demás aserciones funcionales se mantienen. En la prueba de la etiqueta del planificador se verifica el nuevo texto compacto y el nombre accesible completo. 35 suites JavaScript, 37 pruebas Python y ESLint aprobados localmente; CI pendiente.
+- Caché PWA actualizada a `20261224-navigation`; no se modifica ningún archivo de fuente de horarios ni lógica de consulta, proveedores o backend. Verificación de PWA, WebKit y dispositivos físicos en la etapa integral; el cambio requiere una selección adicional para los modos agrupados. No se certifica WCAG ni se modifican los servicios productivos.

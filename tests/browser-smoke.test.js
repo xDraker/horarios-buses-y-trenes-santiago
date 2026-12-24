@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
@@ -75,7 +76,7 @@ const assert = require('node:assert/strict');
     ];
 
     for (const [mode, panelId] of modes) {
-      await page.locator('.mode-button[data-mode="' + mode + '"]').click();
+      await selectMode(page,mode);
       await page.waitForFunction(id => !document.getElementById(id).hidden, panelId);
       for (const [, otherId] of modes) {
         if (otherId !== panelId) {
@@ -86,7 +87,7 @@ const assert = require('node:assert/strict');
     }
 
     // PO: listado de recorridos disponible mediante el Excel procesado.
-    await page.locator('.mode-button[data-mode="po"]').click();
+    await selectMode(page,'po');
     await page.waitForFunction(() => document.querySelectorAll('#poOptions option').length > 0,{},{timeout:30000});
     const poCode=await page.locator('#poOptions option').first().getAttribute('value');
     await page.locator('#poRoute').fill(poCode);
@@ -133,7 +134,7 @@ const assert = require('node:assert/strict');
     await page.locator('#poRoute').fill('TS 999999999999');
     assert.match(await result.textContent(),/Recorrido o Código TS no encontrado/);
     // Próximas Llegadas: consulta real contra el GTFS integrado.
-    await page.locator('.mode-button[data-mode="arrivals"]').click();
+    await selectMode(page,'arrivals');
     await page.locator('#arrivalMode').selectOption('metro');
     await page.locator('#arrivalQuery').fill('Inés de Suárez');
     await page.locator('#searchArrivals').click();
@@ -181,21 +182,22 @@ const assert = require('node:assert/strict');
       'La página completa no debe desbordarse horizontalmente en móvil');
     await page.setViewportSize({ width: 1280, height: 900 });
 
-    await page.locator('.mode-button[data-mode="planner"]').click();
+    await selectMode(page,'planner');
     const plannerLabel = await page.locator('.mode-button[data-mode="planner"]').evaluate(button =>
-      [...button.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim());
-    assert.equal(plannerLabel,'Planificador Metro y Trenes');
+      button.querySelector('.mode-label').textContent.trim());
+    assert.equal(plannerLabel,'Planificador');
+    assert.equal(await page.getByRole('button',{name:'Planificador Metro y Trenes'}).count(),1);
     assert.ok(await page.evaluate(()=>{
       const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
       const now=Date.now(),value=document.getElementById('plannerTime').value;
       return [fmt.format(new Date(now)),fmt.format(new Date(now-60000))].includes(value);
     }));
     await page.locator('#plannerTime').fill('12:34');
-    await page.locator('.mode-button[data-mode="arrivals"]').click();
-    await page.locator('.mode-button[data-mode="planner"]').click();
+    await selectMode(page,'arrivals');
+    await selectMode(page,'planner');
     assert.equal(await page.locator('#plannerTime').inputValue(),'12:34');
     // Planificador: calcula una ruta entre dos estaciones conocidas.
-    await page.locator('.mode-button[data-mode="planner"]').click();
+    await selectMode(page,'planner');
     await page.locator('#originInput').fill('Los Héroes');
     await page.locator('#destinationInput').fill('Inés de Suárez');
     await page.locator('#plannerTime').fill('12:00');
@@ -206,7 +208,7 @@ const assert = require('node:assert/strict');
     }, undefined, { timeout: 30000 });
 
     // Primeros/últimos trenes: solicita servicios desde una estación real.
-    await page.locator('.mode-button[data-mode="last"]').click();
+    await selectMode(page,'last');
     await page.locator('#lastStationInput').fill('Los Héroes');
     await page.locator('#trainDepartureMode').selectOption('first');
     await page.locator('#showLastTrains').click();
@@ -216,7 +218,7 @@ const assert = require('node:assert/strict');
     }, undefined, { timeout: 20000 });
 
     // Buses: espera la carga de datos comprimidos y filtra un servicio.
-    await page.locator('.mode-button[data-mode="bus"]').click();
+    await selectMode(page,'bus');
     await page.waitForFunction(() => {
       const text = document.getElementById('busResults').textContent;
       return text && !text.includes('Cargando horarios de buses');
@@ -250,14 +252,14 @@ const assert = require('node:assert/strict');
     }
     for (const width of [360,390,412]) {
       await page.setViewportSize({width,height:844});
-      await page.locator('.mode-button[data-mode="sheets"]').click();
+      await selectMode(page,'sheets');
       await page.locator('#tableWrap > table').waitFor({state:'visible',timeout:90000});
       const sheets = await page.locator('#sheetSelect option').evaluateAll(options => options.map(o=>o.value));
       for (const sheet of sheets) {
         await page.locator('#sheetSelect').selectOption(sheet);
         await assertExcelFits('#tableWrap','Excel Metro hoja '+sheet);
       }
-      await page.locator('.mode-button[data-mode="redts"]').click();
+      await selectMode(page,'redts');
       await page.locator('#redtsTableWrap > table').waitFor({state:'visible',timeout:90000});
       for (const day of ['todos','laboral','sabado','domingo']) {
         await page.locator('#redtsDaySelect').selectOption(day);
@@ -291,7 +293,7 @@ const assert = require('node:assert/strict');
         assert.ok(dimensions.bottom <= dimensions.viewport + (width===320 ? 8 : 0),
           'La consulta RED debe quedar visible en el viewport: '+JSON.stringify({width,...dimensions}));
         for (const mode of ['arrivals','daily','po','planner','last','bus','sheets','redts']) {
-          await layout.locator('.mode-button[data-mode="'+mode+'"]').click();
+          await selectMode(layout,mode);
           assert.equal(await layout.locator('#'+mode+'Panel').isVisible(), true);
           assert.equal(await layout.locator('.mode-button[aria-pressed="true"]').count(), 1);
           for (const chip of await layout.locator('#'+mode+'Panel .panel-heading .source-chip:visible').all()) {

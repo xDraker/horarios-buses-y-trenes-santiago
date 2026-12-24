@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
@@ -40,7 +41,7 @@ async function open(browser, width, payload){
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(site,{waitUntil:'domcontentloaded'});
-  await page.locator('.mode-button[data-mode=redts]').click();
+  await selectMode(page,'redts');
   await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
   return {context,page,errors};
 }

@@ -11,8 +11,8 @@
 |---:|---|---|---|
 | 1 | `fix/red-service-search` | H01: búsqueda de servicios de tabla Excel RED. Hallazgo nuevo funcional. | Completado: [#107](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/107), CI y producción verificados. |
 | 2 | `fix/excel-table-semantics` | H02: Metro pierde encabezados al filtrar; H04: semántica de tablas Excel. Potenciar A/H04, legibilidad sin eliminar columnas. | Completado: [#108](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/108), CI y producción verificados (51500839080 y 51500837491). |
-| 3 | `fix/metro-last-train-consistency` | H03: contradicción entre aviso general, GTFS de estación y tabla Excel; conservar advertencias A/§4. | Candidato H03, pruebas A/B con V171; CI y autorización de merge pendientes. |
-| 4 | `fix/transport-microcopy` | H08: ayuda inicial RED solicita estación (A/H05, A/H11); H09: denominaciones, metadatos y fecha (A/H05, A/H10). Incorporar como alcance a revisar la marca de predicciones guardadas A/H01 y los estados duplicados A/H11. | Pendiente autorización específica; sin alterar matching ni semántica de la fuente. |
+| 3 | `fix/metro-last-train-consistency` | H03: contradicción entre aviso general, GTFS de estación y tabla Excel; conservar advertencias A/§4. | Completado: [#109](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/109), CI 51524757326 / 51524761002; main 51525485720 y Pages 51525484200 aprobados. |
+| 4 | `fix/transport-microcopy` | H08: ayuda inicial RED solicita estación (A/H05, A/H11); H09: denominaciones, metadatos y fecha (A/H05, A/H10). Incorporar como alcance a revisar la marca de predicciones guardadas A/H01 y los estados duplicados A/H11. | Candidato H08/H09 autorizado, pendiente CI y autorización de merge. |
 | 5 | `fix/ui-contrast-legibility` | H05/H06: contraste, jerarquía y lectura (A/H03, A/H04, A/H08; A/H06 tokens y estilos repetidos con alcance acotado). | Pendiente; preservar colores y Arial. Medir texto, horas, zoom, tablas 320+; limitar longitud de prosa. |
 | 6 | `refactor/mobile-navigation` | H07/H10: compactar navegación e iconografía (A/H02, A/H06, A/H07); #106 ya eliminó redundancias y mejoró CTA. | Parcial por #106; queda breakpoint, textos de botones, iconos. Presentar prototipos antes de cambiar la agrupación de ocho vistas. |
 | 7 | `fix/visitor-counter-fallback` | H11: distinguir datos indisponibles de cero real (A/H09, discrepancia README UTC vs UI). | Pendiente; preservar independencia y privacidad del contador; corregir documentación sin cambiar fechas de forma arbitraria. |
@@ -129,3 +129,36 @@ Con V171, el 23/12/2026 a las 23:01 de Santiago, Los Héroes no tiene más salid
 - [Resultados A/B de consulta con V171](evidence/h03-regression-results.jsonl): 390 y 1280 px, mismas filas y horas antes/después, incluidos 21:59/22:00/23:01, 24–27 de diciembre, medianoche, cuatro sentidos de Los Héroes, intermodal Estación Central y Tren Nos, primeros/últimos trenes y planificador nocturno. Se simula la fecha/hora de consulta, no el horario del servicio.
 - La prueba `tests/metro-last-train-browser.test.js` utiliza por defecto un fixture comprimido de 909 viajes originales V171 y la primera hoja Excel sin edición de valores. Reproduce las mismas filas verificadas con el feed completo. Se puede repetir con `H03_REAL_FEED=1` mientras esté disponible la misma revisión; el generador `tools/build_metro_last_train_fixture.py` valida los SHA-256 exactos de las dos fuentes y no las modifica.
 - No hay certificación de servicio efectivo ni prueba física de iPhone; Chromium emulado. CI pendiente de ejecución y revisión.
+
+
+## Etapa 4 H08 / H09: ayuda por medio, fuentes y fecha de descarga
+
+**Base:** `9e43fb90e9aba8a88cde2cc27f7463bd1930b23e` (#109 publicado y comprobado el 24/12/2026). El propietario autorizó H08/H09 el 24/12 a las 12:59 de Santiago. Se conserva el orden del plan.
+
+### Hallazgos reproducidos
+
+- H08: con RED seleccionado, el control indicaba «Código de parada» pero el resultado vacío pedía una estación. El cambio RED → Metro/Tren Nos/EFE/combinaciones → RED dejaba un mensaje genérico para dos tipos incompatibles de consulta. Al editar un paradero, el estado y los resultados anunciaban la misma instrucción.
+- H09: el HTML decía actualizado al 29/11/2026, incluía un nombre de archivo fijo y el título se sustituía por «Horarios RED-Transantiago» al cargar. La primera fila original del Excel contiene «08-12-2026 | Descarga PO vigente», que identifica la descarga, no una fecha de vigencia. Ni la fecha anterior ni el nombre del archivo bastan para certificar la operación. Los workflows actualizan los datos y tokens de caché, no esos textos.
+- A/H01: ante un error RED, las predicciones guardadas seguían apareciendo bajo «En vivo · RED», incluso con el icono de señal atenuado. A/H11: dos regiones activas repetían instrucciones al editar. Se revisaron ambos hallazgos asociados a esta etapa.
+
+### Corrección
+
+- Ayuda, etiqueta, ejemplo PA1, búsqueda cercana, selección y validación según medio. RED pide código de parada; ferrocarriles requieren estación. El estado de consulta y el mensaje de ayuda se separan; se mantiene la actualización por 60 s, loading, foco, ubicación y resultados. Al cambiar de medio se limpia el estado anterior de predicciones.
+- Título estable «Horarios de RED Movilidad», corrección gramatical del modo Excel. Se identifican la hoja original y la fecha de descarga cuando la fila de metadatos antes del encabezado la declara explícitamente. Fecha inválida, ausente, no etiquetada como descarga o fechas contradictorias: «Fecha de descarga no informada». No se afirma vigencia. Se retiran fecha, archivo y recuentos físicos fijos del HTML; el recuento real del código permanece dinámico y las filas de origen se conservan.
+- Un fallo conserva las mismas predicciones si existen, con «Guardadas · RED», sin icono en vivo, y muestra la última respuesta, no la hora del fallo. Si solo hay PO, la columna de RED no afirma en vivo; tras recuperación vuelve la etiqueta en vivo. No modifica ETA, agrupación, proveedores o cálculos de PO/GTFS/EFE.
+
+### Evidencias comparativas (390 px)
+
+[Antes H08](evidence/h0809-before-initial-390.png) · [Después H08](evidence/h0809-after-initial-390.png).
+
+[Antes de H09](evidence/h0809-before-redts-390.png) · [Después: fuente y descarga](evidence/h0809-after-redts-390.png).
+
+[Antes: predicción guardada etiquetada en vivo](evidence/h0809-before-stale-390.png) · [Después: guardada y hora de última respuesta](evidence/h0809-after-stale-390.png). La predicción en esta evidencia es simulada, no una consulta al proveedor.
+
+### Pruebas
+
+- A/B Chromium, Santiago, 320/390/1280 px, mismo Excel y mismos fixtures de predicción; [resultados](evidence/h0809-comparison.json). 1.984 filas físicas con 1.982 registros; 211 parcial 8, exacta 6, 211c exacta 2. Los servicios 103/117 y sus destinos, ETA y horarios PO idénticos antes/después para los tres anchos.
+- Regresión navegador nueva: estado inicial, cuatro medios ferroviarios y retorno a RED, consulta inválida sin tráfico, error 503 con datos previos y recuperación, disponibilidad de solo PO sin falso en vivo, conservación de filas/destinos y hora, metadatos originales, fecha posterior, formato alternativo, fecha inválida, sin fecha, contradictoria, no etiquetada. Bloquea llamadas externas y simula el proveedor RED.
+- El archivo Excel conserva exactamente SHA-256 `d4d02fbac68d77291b41bf16ce768d33aca02f2d177c883d3f9b3c3c6dabff6e`. No se alteraron ningún artefacto de horarios, los filtros de H01, las asociaciones H02/H04, reglas Navidad/H03, backend, importadores, colores ni navegación.
+- Local: 33 suites JavaScript (incluye Chromium, regresiones H01–H04, PO/GTFS, accesibilidad, geolocalización y service worker), 37 pruebas Python, ESLint y sintaxis aprobados. Primer intento local sin dependencias Python y navegador fuera del servidor falló por entorno; repeticiones con dependencias y servidor aislado aprobadas.
+- Riesgos: nuevos esquemas de fechas se muestran sin fecha hasta identificar su significado; no inferir vigencia ni rellenar con fecha de importación o fecha de hoy. No se certifica la operación real de RED, la lectura en dispositivo físico ni un nuevo Excel no suministrado. CI y autorización de merge pendientes.

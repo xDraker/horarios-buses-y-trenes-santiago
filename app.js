@@ -665,27 +665,111 @@ function handleLastTrains(){
   },0);
 }
 
+// Conserva la geometría de la hoja: los metadatos preceden a sus tablas y
+// las combinaciones repiten encabezados de dirección en la misma hoja.
+function metroSheetLayout(sheet){
+  const rows=sheet.rows,layout=rows.map(()=>({kind:'meta',group:'meta',headers:[]}));
+  const label=cell=>norm(cell?.v);
+  const nonempty=cell=>String(cell?.v??'').trim()!=='';
+  const stationHeader=rows.findIndex(row=>label(row[0])==='estacion'&&row.slice(1).some(cell=>label(cell).startsWith('cierreestacion')));
+  if(stationHeader>=0){
+    const directionRow=stationHeader>0&&rows[stationHeader-1].some(cell=>label(cell)==='direccion')?stationHeader-1:-1;
+    if(directionRow>=0)layout[directionRow]={kind:'direction',group:'line',headers:[]};
+    layout[stationHeader]={kind:'header',group:'line',headers:[]};
+    for(let i=stationHeader+1;i<rows.length;i++){
+      layout[i]=nonempty(rows[i][0])
+        ?{kind:'data',group:'line',headers:[stationHeader,...(directionRow>=0?[directionRow]:[])]}
+        :{kind:'spacer',group:'line',headers:[]};
+    }
+    return layout;
+  }
+  let group=null,header=-1;
+  rows.forEach((row,i)=>{
+    const first=label(row[0]);
+    if(/^combinaci[oó]n(?:\s|:)/i.test(String(row[0]?.v??'').trim())&&row.slice(1).every(cell=>!nonempty(cell))){
+      group=i;header=-1;layout[i]={kind:'section',group:'connection-'+i,headers:[]};
+    }else if(group!==null&&first==='direccion'&&row.slice(1).some(nonempty)){
+      header=i;layout[i]={kind:'header',group:'connection-'+group,headers:[group]};
+    }else if(group!==null&&header>=0&&nonempty(row[0])){
+      layout[i]={kind:'data',group:'connection-'+group,headers:[header,group]};
+    }else if(group!==null){
+      layout[i]={kind:'spacer',group:'connection-'+group,headers:[]};
+    }
+  });
+  return layout;
+}
+function excelCellStyle(sheet,cell,ci){
+  const st=cell.s||{},css=[];
+  if(st.bg)css.push('background:'+st.bg);if(st.color)css.push('color:'+st.color);
+  if(st.fontSize)css.push('font-size:'+st.fontSize+'pt');if(st.align)css.push('text-align:'+st.align);
+  if(st.valign)css.push('vertical-align:'+st.valign);
+  const w=sheet.widths?.[colLetter(ci+1)];if(w)css.push('min-width:'+Math.max(45,Math.round(w*7))+'px');
+  const classes=[st.bold?'bold':'',st.italic?'italic':'',st.wrap?'wrap':''].filter(Boolean).join(' ');
+  return ' class="'+classes+'" style="'+css.join(';')+'"';
+}
+function excelHeaderId(prefix,row,col){return prefix+'-r'+row+'-c'+col;}
 function renderSheet(index){
   const sheet=excelData.sheets[index];title.textContent=sheet.name;search.value='';
-  let html='<table class="excel"><tbody>';
+  const layout=metroSheetLayout(sheet),prefix='metro-excel';
+  let html='<table class="excel" aria-labelledby="sheetTitle">',group=null;
   sheet.rows.forEach((row,ri)=>{
-    html+='<tr data-row="'+ri+'">';
+    const item=layout[ri];
+    if(item.group!==group){
+      if(group!==null)html+='</tbody>';
+      html+='<tbody>';group=item.group;
+    }
+    html+='<tr data-row="'+ri+'" data-excel-kind="'+item.kind+'" data-excel-headers="'+item.headers.join(' ')+'">';
     row.forEach((cell,ci)=>{
-      const st=cell.s||{},css=[];
-      if(st.bg)css.push('background:'+st.bg);if(st.color)css.push('color:'+st.color);
-      if(st.fontSize)css.push('font-size:'+st.fontSize+'pt');if(st.align)css.push('text-align:'+st.align);
-      if(st.valign)css.push('vertical-align:'+st.valign);
-      if(sheet.widths){const w=sheet.widths[colLetter(ci+1)];if(w)css.push('min-width:'+Math.max(45,Math.round(w*7))+'px');}
-      const classes=[st.bold?'bold':'',st.italic?'italic':'',st.wrap?'wrap':''].filter(Boolean).join(' ');
-      html+='<td class="'+classes+'" style="'+css.join(';')+'">'+esc(cell.v)+'</td>';
+      const present=String(cell.v??'').trim()!=='';
+      const isHeader=(item.kind==='header'||item.kind==='direction')&&present;
+      const rowHeader=item.kind==='data'&&ci===0;
+      const sectionHeader=item.kind==='section'&&ci===0;
+      const metaLabel=item.kind==='meta'&&String(row[0]?.v??'').trim()&&row.slice(1).some(c=>String(c.v??'').trim());
+      const metaHeader=metaLabel&&ci===0;
+      const tag=isHeader||rowHeader||sectionHeader||metaHeader?'th':'td';
+      let attrs='';
+      if(tag==='th'){
+        attrs+=' id="'+excelHeaderId(prefix,ri,ci)+'"';
+        if(isHeader)attrs+=' scope="col"';
+        else if(rowHeader||metaHeader)attrs+=' scope="row"';
+        else attrs+=' scope="rowgroup"';
+      }
+      if(item.kind==='data'&&ci>0){
+        const ids=[excelHeaderId(prefix,ri,0)];
+        for(const hi of item.headers){
+          const col=layout[hi].kind==='section'?0:ci;
+          if(String(sheet.rows[hi][col]?.v??'').trim())ids.push(excelHeaderId(prefix,hi,col));
+        }
+        attrs+=' headers="'+ids.join(' ')+'"';
+      }else if(metaLabel&&ci>0&&present){
+        attrs+=' headers="'+excelHeaderId(prefix,ri,0)+'"';
+      }
+      html+='<'+tag+attrs+excelCellStyle(sheet,cell,ci)+'>'+esc(cell.v)+'</'+tag+'>';
     });html+='</tr>';
-  });html+='</tbody></table>';wrap.innerHTML=html;applySearch();
+  });
+  if(group!==null)html+='</tbody>';
+  html+='</table>';wrap.innerHTML=html;applySearch();
 }
 function colLetter(n){let s='';while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;}
 function applySearch(){
-  const q=norm(search.value),rows=[...wrap.querySelectorAll('tbody tr')];let shown=0;
-  rows.forEach(row=>{const match=!q||norm(row.textContent).includes(q);row.hidden=!match;if(match)shown++;});
-  count.textContent=q?shown+' de '+rows.length+' filas':'';
+  const q=norm(search.value),rows=[...wrap.querySelectorAll('tbody tr')];
+  const data=rows.filter(row=>row.dataset.excelKind==='data');
+  if(!q){rows.forEach(row=>row.hidden=false);count.textContent='';return;}
+  // Un esquema nuevo que no reconozcamos se muestra completo, sin asumir
+  // qué filas son horarios o encabezados.
+  if(!data.length){rows.forEach(row=>row.hidden=false);count.textContent='No se reconocieron las filas de horarios.';return;}
+  const matches=data.filter(row=>norm(row.textContent).includes(q));
+  const visibleHeaders=new Set(matches.flatMap(row=>row.dataset.excelHeaders.split(' ')));
+  rows.forEach(row=>{
+    const kind=row.dataset.excelKind;
+    if(kind==='data')row.hidden=!matches.includes(row);
+    else if(kind==='meta')row.hidden=!row.textContent.trim();
+    // En una hoja de línea no se pierde el contexto aunque no haya resultados.
+    else if(kind==='header'||kind==='direction')row.hidden=row.parentElement.querySelector('[data-excel-kind="section"]')!==null&&!visibleHeaders.has(row.dataset.row);
+    else if(kind==='section')row.hidden=!visibleHeaders.has(row.dataset.row);
+    else row.hidden=true;
+  });
+  count.textContent=matches.length+' de '+data.length+' registros';
 }
 let redtsServiceColumn=-1,redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0,redtsTypeDayColumn=-1,redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()},redtsSelectedDay='todos';
 function redtsNorm(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'');}
@@ -780,19 +864,32 @@ function renderRedts(){
   redtsSelectedDay=$('redtsDaySelect').value||'todos';
   configureRedtsColumns(sheet);
   document.getElementById('redtsSheetTitle').textContent=sheet.name;
-  let html='<table class="excel redts-excel"><tbody>';
+  const prefix='red-excel',header=redtsHeaderRowIndex;
+  let html='<table class="excel redts-excel" aria-labelledby="redtsSheetTitle">',group=null;
   sheet.rows.forEach((row,ri)=>{
-    if(ri!==redtsHeaderRowIndex&&redtsSelectedDay!=='todos'&&redtsTypeDayColumn>=0&&redtsDayKey(row[redtsTypeDayColumn]?.v)!==redtsSelectedDay)return;
-    html+='<tr data-row="'+ri+'">';row.forEach((cell,ci)=>{
-    if(redtsHiddenColumns.has(ci))return;
-    const st=cell.s||{},css=[];
-    if(st.bg)css.push('background:'+st.bg);if(st.color)css.push('color:'+st.color);
-    if(st.fontSize)css.push('font-size:'+st.fontSize+'pt');if(st.align)css.push('text-align:'+st.align);
-    if(st.valign)css.push('vertical-align:'+st.valign);
-    const letter=colLetter(ci+1),w=sheet.widths&&sheet.widths[letter];if(w)css.push('min-width:'+Math.max(45,Math.round(w*7))+'px');
-    const classes=[st.bold?'bold':'',st.italic?'italic':'',st.wrap?'wrap':''].filter(Boolean).join(' ');
-    html+='<td data-col="'+ci+'" class="'+classes+'" style="'+css.join(';')+'">'+esc(typeof cell.v==='string'&&/^\d{1,2}:\d{2}:\d{2}$/.test(cell.v.trim())?cell.v.trim().replace(/^(\d{1,2}:\d{2}):\d{2}$/,'$1'):cell.v)+'</td>';
-  });html+='</tr>'});html+='</tbody></table>';target.innerHTML=html;applyRedtsSearch();
+    if(ri!==header&&redtsSelectedDay!=='todos'&&redtsTypeDayColumn>=0&&redtsDayKey(row[redtsTypeDayColumn]?.v)!==redtsSelectedDay)return;
+    const kind=ri<header?'meta':ri===header?'header':'data',nextGroup=ri<header?'meta':'records';
+    if(group!==nextGroup){if(group!==null)html+='</tbody>';html+='<tbody>';group=nextGroup;}
+    html+='<tr data-row="'+ri+'" data-excel-kind="'+kind+'">';row.forEach((cell,ci)=>{
+      if(redtsHiddenColumns.has(ci))return;
+      const present=String(cell.v??'').trim()!=='';
+      const colHeader=kind==='header'&&present;
+      const rowHeader=kind==='data'&&ci===redtsServiceColumn&&!!redtsServiceCode(cell.v);
+      const tag=colHeader||rowHeader?'th':'td';
+      let attrs=' data-col="'+ci+'"';
+      if(tag==='th')attrs+=' id="'+excelHeaderId(prefix,ri,ci)+'" scope="'+(colHeader?'col':'row')+'"';
+      if(kind==='data'&&!rowHeader){
+        const ids=[];
+        if(redtsServiceColumn>=0&&!redtsHiddenColumns.has(redtsServiceColumn)&&redtsServiceCode(row[redtsServiceColumn]?.v))ids.push(excelHeaderId(prefix,ri,redtsServiceColumn));
+        if(String(sheet.rows[header]?.[ci]?.v??'').trim())ids.push(excelHeaderId(prefix,header,ci));
+        if(ids.length)attrs+=' headers="'+ids.join(' ')+'"';
+      }
+      const value=typeof cell.v==='string'&&/^\d{1,2}:\d{2}:\d{2}$/.test(cell.v.trim())?cell.v.trim().replace(/^(\d{1,2}:\d{2}):\d{2}$/,'$1'):cell.v;
+      html+='<'+tag+attrs+excelCellStyle(sheet,cell,ci)+'>'+esc(value)+'</'+tag+'>';
+    });html+='</tr>';
+  });
+  if(group!==null)html+='</tbody>';
+  html+='</table>';target.innerHTML=html;applyRedtsSearch();
 }
 function applyRedtsSearch(){
   const raw=$('redtsSearchInput').value.trim(),q=redtsServiceCode(raw);

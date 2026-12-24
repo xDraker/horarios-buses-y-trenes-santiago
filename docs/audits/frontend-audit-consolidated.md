@@ -9,8 +9,8 @@
 
 | Etapa | Rama | Hallazgos de B y correspondencias de A | Estado |
 |---:|---|---|---|
-| 1 | `fix/red-service-search` | H01: búsqueda de servicios de tabla Excel RED. Hallazgo nuevo funcional. | Candidato H01, CI pendiente y sin merge autorizado. |
-| 2 | `fix/excel-table-semantics` | H02: Metro pierde encabezados al filtrar; H04: semántica de tablas Excel. Potenciar A/H04, legibilidad sin eliminar columnas. | Pendiente; comprobar las 15 hojas y RED; no modificar datos/importación. |
+| 1 | `fix/red-service-search` | H01: búsqueda de servicios de tabla Excel RED. Hallazgo nuevo funcional. | Completado: [#107](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/107), CI y producción verificados. |
+| 2 | `fix/excel-table-semantics` | H02: Metro pierde encabezados al filtrar; H04: semántica de tablas Excel. Potenciar A/H04, legibilidad sin eliminar columnas. | Candidato H02/H04: 15 hojas y RED aprobadas localmente, CI y autorización pendientes. |
 | 3 | `fix/metro-last-train-consistency` | H03: contradicción entre aviso general, GTFS de estación y tabla Excel; conservar advertencias A/§4. | Pendiente; no sustituir fuente ni garantizar embarque; validar especial, horario nocturno y fecha/sentido. |
 | 4 | `fix/transport-microcopy` | H08: ayuda inicial RED solicita estación (A/H05, A/H11); H09: denominaciones, metadatos y fecha (A/H05, A/H10). Incorporar como alcance a revisar la marca de predicciones guardadas A/H01 y los estados duplicados A/H11. | Pendiente autorización específica; sin alterar matching ni semántica de la fuente. |
 | 5 | `fix/ui-contrast-legibility` | H05/H06: contraste, jerarquía y lectura (A/H03, A/H04, A/H08; A/H06 tokens y estilos repetidos con alcance acotado). | Pendiente; preservar colores y Arial. Medir texto, horas, zoom, tablas 320+; limitar longitud de prosa. |
@@ -56,7 +56,45 @@ La hoja contiene 1.984 filas físicas: una fila de metadatos, una de encabezados
 - Local: 30 suites JavaScript (incluida la nueva suite con fuente real y fixture reordenado), 37 pruebas Python, ESLint y sintaxis aprobados. CI de GitHub pendiente en el candidato.
 - Cambio acotado a código de búsqueda Excel RED, control de coincidencia, prueba y activación de CI, versión de caché y documentación. Sin cambios backend, GTFS, PO, EFE, Excel ni otros algoritmos; no rediseño ni eliminación de funciones.
 - Riesgo medio: alias de encabezado futuro no previsto, casos de columnas duplicadas y estado al recargar. Se protege contra falso positivo y se preserva hoja si no se puede identificar la columna; probar futuros formatos antes de ampliar aliases; no inventar datos.
-- El estado de CI se verifica contra el SHA del PR; el informe no anuncia aprobación antes de que GitHub finalice. No merge ni próxima etapa sin autorización explícita.
+- El PR #107 fue autorizado y fusionado en `eb04d86ae38a0ea1d0db97e43da194b180297841`. Ambos CI del PR y [CI main](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51493804994) + [Pages](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51493803186) aprobados. Producción: seis recursos coinciden byte por byte; 211 parcial 8, exacto 6, 211c 2, 21:15 cero, laboral parcial 4. H01 completado.
+
+## Etapa 2 H02 / H04: encabezados y semántica Excel
+
+**Base comprobada:** `eb04d86ae38a0ea1d0db97e43da194b180297841` (H01 publicado). El propietario autorizó exclusivamente esta etapa el 23/12/2026 a las 23:59 de Santiago.
+
+### Causa y alcance
+
+`renderSheet` construía todas las celdas como td y `applySearch` ocultaba cualquier fila que no coincidiera con el texto, incluyendo las cabeceras. La búsqueda de Héroes en Línea 1 mostraba exclusivamente las cuatro horas y estación, sin indicar qué hora correspondía a cada sentido. En las combinaciones la misma búsqueda ocultaba los encabezados diferentes de cada línea.
+
+Los archivos originales son idénticos a la base: `data.json` SHA-256 `477c1a04acc8e55574c2e0aefefd75467350825f4861ef4a6ff44eb02c5dfb0c` (15 hojas, 462 filas físicas, 225 registros de horarios) y `redts-data.json.gz.b64` SHA-256 `d4d02fbac68d77291b41bf16ce768d33aca02f2d177c883d3f9b3c3c6dabff6e` (1.984 filas físicas, 1.982 registros).
+
+### Solución
+
+- Identificar encabezados por contenido de cada hoja, no por índices fijos; separar información general, filas de datos y bloques de combinación. Filtrar los registros de horarios y mantener encabezados de estación/dirección y el título de la combinación pertinente. Sin coincidencias se informa cero registros; si no se reconoce el esquema, se conserva la hoja completa.
+- Crear grupos tbody separados para conservar el orden y la geometría original. No se antepone thead a los metadatos porque invertiría su orden, ni se usa un thead único para las combinaciones con múltiples cabeceras intercaladas. Se utiliza th con scope e identificadores y headers explícitos para asociar estación, dirección, cierre, combinación y cada hora. En RED, el código es el encabezado de fila y cada columna tiene su encabezado.
+- Mantener todas las filas, celdas, texto, colores, dimensiones y estilos de Excel en la vista sin filtro. Conservar los filtros RED de H01. No modificar importadores, backend, GTFS, PO, EFE, navegación ni algoritmos; solo actualizar versión de caché y el estado accesible del recuento Metro.
+- Reproducción A/B: Línea 1 Los Héroes conserva 23:00 y 23:00 (cierres), San Pablo 23:23 y Los Dominicos 23:13. Combinaciones L1: dos filas Los Héroes con sus respectivos destinos L1/L2 intactos.
+
+### Evidencias comparativas (390 px)
+
+Antes:
+
+![Los Héroes sin encabezados](evidence/h0204-before-heroes-390.png)
+
+Después:
+
+![Los Héroes con sus encabezados](evidence/h0204-after-heroes-390.png)
+
+[Combinación Los Héroes antes](evidence/h0204-before-combination-390.png) · [después con ambas direcciones](evidence/h0204-after-combination-390.png).
+
+[Escritorio antes](evidence/h0204-before-heroes-1280.png) · [después](evidence/h0204-after-heroes-1280.png) · [combinación antes](evidence/h0204-before-combination-1280.png) · [después](evidence/h0204-after-combination-1280.png).
+
+### Pruebas y limitaciones
+
+- Nueva suite Chromium a 320/390/1280 px: 45 vistas de las 15 hojas (7 líneas Metro, Tren Nos, 7 hojas combinaciones). Comprueba valores completos originales, 225 registros, búsqueda, ausencia de resultado, limpieza, asociación de cada hora con encabezados existentes y visibles, no desbordamiento; RED conserva 1.984 filas físicas, búsqueda 211 parcial/exacta y día. [Resultados reproducibles](evidence/h0204-regression-results.jsonl).
+- A/B local con el mismo fixture y Chromium en 390/1280: se compararon los valores y nueve propiedades de estilo calculadas (fondo, color, tipografía, peso, cursiva, alineaciones, padding y whitespace) de todas las celdas Metro y RED sin filtro. Coincidencia exacta. Reproducir con `node tools/compare_excel_tables.cjs URL_BASE URL_CANDIDATO DIRECTORIO` tras servir ambos commits localmente e instalar Playwright.
+- Local: 31 suites JavaScript, 37 pruebas Python, ESLint y sintaxis aprobados. La instalación de dependencias Python inicialmente demoró; la ejecución final con las versiones del CI pasó. CI del PR pendiente.
+- El marcado y relaciones se verifican por DOM; no equivale a certificación de lectores de pantalla físicos. Safari/iPhone aún pendiente. Riesgo: futuras hojas con encabezados de otra forma deben revisarse con fixture; no se debe identificar una dirección por su posición arbitraria. No fusionar ni comenzar H03 sin autorización.
 
 ## Validación final
 

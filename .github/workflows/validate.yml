@@ -101,6 +101,7 @@ jobs:
           node tests/visitor-counter-browser.test.js
           node tests/browser-smoke.test.js
           node tests/redts-service-search-browser.test.js
+          node tests/excel-table-semantics-browser.test.js
           node tests/planner-alternatives-browser.test.js
           node tests/transit-clock-browser.test.js
           node tests/metro-christmas.test.js

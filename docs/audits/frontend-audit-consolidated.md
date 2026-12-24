@@ -10,8 +10,8 @@
 | Etapa | Rama | Hallazgos de B y correspondencias de A | Estado |
 |---:|---|---|---|
 | 1 | `fix/red-service-search` | H01: búsqueda de servicios de tabla Excel RED. Hallazgo nuevo funcional. | Completado: [#107](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/107), CI y producción verificados. |
-| 2 | `fix/excel-table-semantics` | H02: Metro pierde encabezados al filtrar; H04: semántica de tablas Excel. Potenciar A/H04, legibilidad sin eliminar columnas. | Candidato H02/H04: 15 hojas y RED aprobadas localmente, CI y autorización pendientes. |
-| 3 | `fix/metro-last-train-consistency` | H03: contradicción entre aviso general, GTFS de estación y tabla Excel; conservar advertencias A/§4. | Pendiente; no sustituir fuente ni garantizar embarque; validar especial, horario nocturno y fecha/sentido. |
+| 2 | `fix/excel-table-semantics` | H02: Metro pierde encabezados al filtrar; H04: semántica de tablas Excel. Potenciar A/H04, legibilidad sin eliminar columnas. | Completado: [#108](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/108), CI y producción verificados (51500839080 y 51500837491). |
+| 3 | `fix/metro-last-train-consistency` | H03: contradicción entre aviso general, GTFS de estación y tabla Excel; conservar advertencias A/§4. | Candidato H03, pruebas A/B con V171; CI y autorización de merge pendientes. |
 | 4 | `fix/transport-microcopy` | H08: ayuda inicial RED solicita estación (A/H05, A/H11); H09: denominaciones, metadatos y fecha (A/H05, A/H10). Incorporar como alcance a revisar la marca de predicciones guardadas A/H01 y los estados duplicados A/H11. | Pendiente autorización específica; sin alterar matching ni semántica de la fuente. |
 | 5 | `fix/ui-contrast-legibility` | H05/H06: contraste, jerarquía y lectura (A/H03, A/H04, A/H08; A/H06 tokens y estilos repetidos con alcance acotado). | Pendiente; preservar colores y Arial. Medir texto, horas, zoom, tablas 320+; limitar longitud de prosa. |
 | 6 | `refactor/mobile-navigation` | H07/H10: compactar navegación e iconografía (A/H02, A/H06, A/H07); #106 ya eliminó redundancias y mejoró CTA. | Parcial por #106; queda breakpoint, textos de botones, iconos. Presentar prototipos antes de cambiar la agrupación de ocho vistas. |
@@ -106,3 +106,26 @@ npx --yes impeccable@4.13.20 detect --viewport 390x844 https://horariosbustrenme
 ```
 
 Comparar principales/avisos por regla con 11/2 y 14/3 del informe B, sin atribuir defectos automáticamente. Repetir Web AI Slop y No AI Slop; comparar matriz, datos, accesibilidad y funciones con la primera auditoría A. No perseguir cero detecciones sacrificando utilidad. Mantener ambos informes originales como evidencia histórica.
+
+
+## Etapa 3 · H03 · Último tren de Metro
+
+Base: `a8c080cea2f6342e7e3efacab7d2c466f486707d` (PR #108 publicado). Sin cambios en datos, calendarios, PWA fuera de la versión de caché, algoritmo de salidas o planificador, ni backend/importadores.
+
+### Hallazgo reproducido
+
+Con V171, el 23/12/2026 a las 23:01 de Santiago, Los Héroes no tiene más salidas programadas GTFS. El listado de últimos trenes muestra como última salida programada 22:59 (L2, Hospital El Pino); Excel L1 contiene 23:23 y 23:13 para San Pablo y Los Dominicos respectivamente, además de las horas de cierre 23:00. El aviso anterior prometía tomar el último tren al ingresar a las 23:00. Las fuentes no prueban el paso real ni la vigencia operativa de la tabla para esa fecha. No corresponde reemplazar o extender el GTFS por Excel.
+
+### Corrección
+
+- El aviso de 23:00 es información general de ingreso de RED, no hora de paso ni garantía de abordar; conserva enlaces RED y Metro y la advertencia sobre combinaciones/horarios especiales.
+- Próximas llegadas prioriza estación, fecha, fuente y resultado. Si no quedan salidas Metro en el GTFS de la consulta, aclara que eso no confirma el término de la operación. El aviso orienta a Tablas Excel Metro como referencia independiente, no como predicción.
+- Los avisos generales se conservan desde las 22:00; el aviso Metro no aparece si se filtra exclusivamente por un servicio no Metro en una combinación. El de Tren Nos se conserva. Navidad mantiene su aviso específico del 25/12.
+- El aviso compartido de primeros/últimos trenes y planificador deja de garantizar embarque. Los itinerarios, los horarios y las reglas existentes no se modifican.
+
+### Evidencia y pruebas
+
+- [Antes, Los Héroes a las 23:01 (390 px)](evidence/h03-before-heroes-390.png) / [Después](evidence/h03-after-heroes-390.png).
+- [Resultados A/B de consulta con V171](evidence/h03-regression-results.jsonl): 390 y 1280 px, mismas filas y horas antes/después, incluidos 21:59/22:00/23:01, 24–27 de diciembre, medianoche, cuatro sentidos de Los Héroes, intermodal Estación Central y Tren Nos, primeros/últimos trenes y planificador nocturno. Se simula la fecha/hora de consulta, no el horario del servicio.
+- La prueba `tests/metro-last-train-browser.test.js` utiliza por defecto un fixture comprimido de 909 viajes originales V171 y la primera hoja Excel sin edición de valores. Reproduce las mismas filas verificadas con el feed completo. Se puede repetir con `H03_REAL_FEED=1` mientras esté disponible la misma revisión; el generador `tools/build_metro_last_train_fixture.py` valida los SHA-256 exactos de las dos fuentes y no las modifica.
+- No hay certificación de servicio efectivo ni prueba física de iPhone; Chromium emulado. CI pendiente de ejecución y revisión.

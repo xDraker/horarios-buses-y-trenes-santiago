@@ -612,7 +612,7 @@ function runPlanner(){
   $('plannerResults').insertAdjacentHTML('afterbegin',railPartialNotice(date));
 }
 function metroLastTrainNotice(){
-  return '<aside class="other-routes" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:14px;margin:12px 0"><strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Metro</strong><p>Al ingresar a la red de Metro a las 23:00 h. alcanzas a tomar el último tren que pasa por la estación en que estás entrando.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metro</a></small><p>Ten presente que al ingresar a Metro al acercarse el horario de término del servicio, podrías no alcanzar todas las combinaciones debido a que han finalizado sus horarios de funcionamiento.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.metro.cl/el-viaje/horarios-y-tarifas" target="_blank" rel="noopener noreferrer">Metro de Santiago – Horarios y tarifas</a></small></aside>';
+  return '<aside class="other-routes" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:14px;margin:12px 0"><strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Metro</strong><p>RED informa las 23:00 h como referencia general de ingreso a Metro. No es la hora de paso por tu estación ni garantiza que puedas abordar.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metro</a></small><p>GTFS muestra horarios programados para la consulta. Las Tablas Excel Metro informan horas de paso y combinaciones de referencia; pueden diferir del GTFS y no confirman la operación de esa fecha. Algunas combinaciones pueden haber terminado. Verifica los horarios especiales con Metro.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.metro.cl/el-viaje/horarios-y-tarifas" target="_blank" rel="noopener noreferrer">Metro de Santiago – Horarios y tarifas</a></small></aside>';
 }
 function nosLastTrainNotice(){
   return '<aside class="other-routes" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:14px;margin:12px 0"><strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Tren Nos</strong><p>Último tren desde la estación Alameda: 23:00 / Último tren desde la estación Nos: 23:00.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metrotren/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metrotren</a></small></aside>';
@@ -1327,6 +1327,9 @@ async function renderTrainArrivals(restoredDirection){
   const allRows=panelRows(station,mode,date,0,Infinity);
   const selected=syncArrivalDirections(station,mode,date,allRows,restoredDirection);
   const rows=filterArrivalRows(allRows,seconds,selected);
+  const metroQuery=station.routes.some(isMetroRoute)&&(mode==='metro'||(mode==='all'&&(!selected||isMetroRoute(JSON.parse(selected)[0]))));
+  const metroOnly=metroQuery&&(mode==='metro'||!!selected);
+  const lateMetro=railGtfsCovers(date)&&date!=='2026-12-25'&&seconds>=22*3600&&metroQuery;
   box.innerHTML='<div class="loading">Calculando próximas salidas…</div>';
   let body='';
   rows.forEach(({trip,departure,direction})=>{
@@ -1334,9 +1337,9 @@ async function renderTrainArrivals(restoredDirection){
     body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(direction||'Dirección no informada',trip[7]===1))+expressBadge(direction,trip[7]===1)+'</td><td class="last-time">'+formatTime(departure)+'</td><td>'+mins+' min</td></tr>';
   });
   box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
-    (railGtfsCovers(date)&&date!=='2026-12-25'&&seconds>=22*3600&&(mode==='metro'||mode==='all')&&station.routes.some(route=>/^L[1-6]A?$/.test(route))?metroLastTrainNotice():'')+
     (railGtfsCovers(date)&&seconds>=22*3600&&(mode==='tren'||mode==='all')&&station.routes.includes('MTN')?nosLastTrainNotice():'')+
-    (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
+    (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>Salida programada</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>'+(metroOnly?'El GTFS no registra más salidas para esta consulta. Esto no confirma que haya terminado la operación de Metro. ':'')+'Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
+    (lateMetro?metroLastTrainNotice():'')+
     '<p class="other-routes">Horarios programados. No consideran retrasos, trenes extraordinarios ni cambios operacionales. La hora de llegada real puede variar.</p>';
   $('arrivalStatus').textContent='Horario programado consultado a las '+now.toLocaleTimeString('es-CL',{timeZone:SANTIAGO_TZ,hour:'2-digit',minute:'2-digit'})+' (hora de Santiago).';
 }

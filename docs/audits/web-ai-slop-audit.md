@@ -188,3 +188,7 @@ A 390 px el CTA sube 235 px (25,2% de la distancia original desde arriba). En 32
 - Línea base: CI 51450460218 verde. Candidato: 29 suites JavaScript (incluye smoke ampliada a siete anchos, h1, CTA, fuente, 8 modos, desbordamiento, layout del planner) y 37 pruebas Python aprobadas en laboratorio. La prueba inicialmente falló al buscar el chip retirado; se verificó la nota de fuentes intacta y se mantuvo la comprobación de ajuste de todos los chips restantes. Smoke repetida y aprobada. El ajuste final de ≤375 px se comprobó en A/B y smoke; CI del PR pendiente. Firefox también aprobó la suite de llegadas a 320/390/768/1280 px, incluido el scroll de la tabla combinada.
 - Riesgos controlados: conservar selector y modo inicial, origen/destino, permiso geolocalización, fecha/hora, actualizaciones, footer, PWA, avisos y todos los datos. No se corrigen en este PR otras prioridades H01/H03 de estado/contraste, que pertenecen a PR 2/3/4/7.
 - No se presenta WebKit como aprobado; sigue pendiente su dependencia del entorno y prueba física. No hay cambios a servicios externos.
+
+### Estado posterior
+
+PR 1 #106 fue fusionado y desplegado, CI main 51489692929 y Pages 51489690035 aprobados; se verificaron los cinco recursos publicados. Véase [seguimiento consolidado de las dos auditorías](frontend-audit-consolidated.md) para el nuevo orden autorizado y hallazgos H01–H11 del informe complementario. Los identificadores A/H01–A/H13 de este informe permanecen históricos.

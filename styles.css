@@ -223,3 +223,7 @@ footer .creator-copyright{color:#5c6b7e}
   #plannerPanel .planner-form{grid-template-columns:minmax(0,1fr) 44px}
   #plannerPanel .planner-form>.field:not(.location-field){grid-column:1/-1}
 }
+
+/* Opción de búsqueda RED: parcial por defecto; exacta si el usuario la activa. */
+#redtsPanel .redts-search-exact{display:flex;align-items:center;gap:9px;min-height:36px;margin:6px 0 10px;cursor:pointer}
+#redtsPanel .redts-search-exact input{width:17px;height:17px;flex:none;accent-color:#174d7a}

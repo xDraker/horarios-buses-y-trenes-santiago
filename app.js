@@ -687,8 +687,38 @@ function applySearch(){
   rows.forEach(row=>{const match=!q||norm(row.textContent).includes(q);row.hidden=!match;if(match)shown++;});
   count.textContent=q?shown+' de '+rows.length+' filas':'';
 }
-let redtsSearchColumns=[],redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0,redtsTypeDayColumn=-1,redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()},redtsSelectedDay='todos';
+let redtsServiceColumn=-1,redtsHiddenColumns=new Set(),redtsHeaderRowIndex=0,redtsTypeDayColumn=-1,redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()},redtsSelectedDay='todos';
 function redtsNorm(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'');}
+// Las columnas de código se reconocen por encabezados completos, no por
+// palabras sueltas como «servicio» que también aparecen en las horas.
+const REDTS_SERVICE_HEADERS=new Map([
+  ['codigousuarioservicio',3],['codigousuariodeservicio',3],['codigodeusuarioservicio',3],
+  ['codigousuario',3],['codigodeusuario',3],['codusuario',3],
+  ['codigoservicio',2],['codigodeservicio',2],['codigodelservicio',2],['codservicio',2],
+  ['codigorecorrido',2],['codigoderecorrido',2],['codrecorrido',2],
+  ['numerodeservicio',2],['numeroservicio',2],['servicio',1],['recorrido',1]
+]);
+function identifyRedtsServiceHeader(rows){
+  const candidates=[];
+  const context=new Set(['sentido','tipodia','tipodedia','unidaddeservicio','unidadservicio','tramohorario','horainicioservicio','horaterminoservicio']);
+  rows.slice(0,12).forEach((row,rowIndex)=>{
+    const labels=row.map(cell=>redtsNorm(cell.v));
+    const contextCount=new Set(labels.filter(label=>context.has(label))).size;
+    labels.forEach((label,columnIndex)=>{
+      const priority=REDTS_SERVICE_HEADERS.get(label);
+      if(priority)candidates.push({rowIndex,columnIndex,score:contextCount*10+priority});
+    });
+  });
+  candidates.sort((a,b)=>b.score-a.score);
+  const best=candidates[0];
+  // No elegir arbitrariamente entre dos columnas igualmente plausibles.
+  return best&&candidates[1]?.score!==best.score?best:null;
+}
+function redtsServiceCode(value){
+  const code=String(value??'').replace(/\s+/g,'').toUpperCase();
+  // No convertir horas ni puntuación en códigos (21:15 jamás es 2115).
+  return /^[A-Z0-9]+$/.test(code)?code:'';
+}
 function redtsDayKey(value){
   const label=redtsNorm(value);
   if(label.includes('laboral')||label.includes('laborable')||label.includes('dln')||label.includes('habil')||label.includes('lunesaviernes'))return 'laboral';
@@ -703,8 +733,10 @@ function configureRedtsColumns(sheet){
     const score=['codigo','usuario','servicio'].reduce((n,key)=>n+(labels.some(label=>label.includes(key))?1:0),0);
     if(score>bestScore){bestScore=score;headerIndex=index;}
   });
+  const serviceHeader=identifyRedtsServiceHeader(sheet.rows);
+  if(serviceHeader)headerIndex=serviceHeader.rowIndex;
   redtsHeaderRowIndex=headerIndex;
-  redtsSearchColumns=[];
+  redtsServiceColumn=serviceHeader?.columnIndex??-1;
   redtsHiddenColumns=new Set();
   redtsDayColumns={laboral:new Set(),sabado:new Set(),domingo:new Set()};
   const maxColumns=Math.max(0,...sheet.rows.map(row=>row.length));
@@ -733,10 +765,9 @@ function configureRedtsColumns(sheet){
     });
   }
   const headers=sheet.rows[headerIndex]||[];
-  redtsTypeDayColumn=headers.findIndex(cell=>redtsNorm(cell.v).includes('tipodia'));
+  redtsTypeDayColumn=headers.findIndex(cell=>{const label=redtsNorm(cell.v);return label.includes('tipodia')||label.includes('tipodedia');});
   headers.forEach((cell,index)=>{
     const label=redtsNorm(cell.v);
-    if(label.includes('codigo')||label.includes('usuario')||label.includes('servicio'))redtsSearchColumns.push(index);
     if(label.includes('tramohorario')||label.includes('unidaddeservicio')||label.includes('unidadservicio'))redtsHiddenColumns.add(index);
   });
   Object.entries(redtsDayColumns).forEach(([day,columns])=>{
@@ -745,6 +776,8 @@ function configureRedtsColumns(sheet){
 }
 function renderRedts(){
   const sheet=redts,target=document.getElementById('redtsTableWrap');
+  // La recarga restaura los controles antes de cargar la hoja.
+  redtsSelectedDay=$('redtsDaySelect').value||'todos';
   configureRedtsColumns(sheet);
   document.getElementById('redtsSheetTitle').textContent=sheet.name;
   let html='<table class="excel redts-excel"><tbody>';
@@ -762,16 +795,28 @@ function renderRedts(){
   });html+='</tr>'});html+='</tbody></table>';target.innerHTML=html;applyRedtsSearch();
 }
 function applyRedtsSearch(){
-  const q=redtsNorm(document.getElementById('redtsSearchInput').value);
+  const raw=$('redtsSearchInput').value.trim(),q=redtsServiceCode(raw);
+  const exact=$('redtsExactSearch')?.checked===true,hasQuery=raw!=='';
   const rows=[...document.querySelectorAll('#redtsTableWrap tbody tr')];let shown=0,total=0;
-  rows.forEach((row,index)=>{
-    if(Number(row.dataset.row)===redtsHeaderRowIndex){row.hidden=false;return;}
+  const resultCount=$('redtsResultCount');
+  rows.forEach(row=>{
+    const index=Number(row.dataset.row);
+    if(index===redtsHeaderRowIndex){row.hidden=false;return;}
+    const code=index>redtsHeaderRowIndex&&redtsServiceColumn>=0
+      ?redtsServiceCode(redts?.rows[index]?.[redtsServiceColumn]?.v):'';
+    // Mantener los metadatos al mostrar la hoja completa, pero no buscarlos
+    // ni contabilizarlos como registros de servicio.
+    if(!code){row.hidden=hasQuery;return;}
     total++;
-    const match=!q||[...row.cells].some(cell=>redtsSearchColumns.includes(Number(cell.dataset.col))&&redtsNorm(cell.textContent).includes(q));
+    const match=!hasQuery||(q!==''&&(exact?code===q:code.includes(q)));
     row.hidden=!match;if(match)shown++;
   });
+  if(redts&&redtsServiceColumn<0){
+    resultCount.textContent='No se reconoció la columna de código de servicio.';
+    return;
+  }
   const dayLabel={todos:'Todos',laboral:'Laboral (DLN)',sabado:'Sábado',domingo:'Domingo'}[redtsSelectedDay];
-  document.getElementById('redtsResultCount').textContent=q?shown+' de '+total+' filas':shown.toLocaleString('es-CL')+' filas · '+dayLabel;
+  resultCount.textContent=hasQuery?shown+' de '+total+' registros':shown.toLocaleString('es-CL')+' registros · '+dayLabel;
 }
 function loadRedts(){return fetch('redts-data.json.gz.b64').then(r=>{if(!r.ok)throw Error('No se pudo cargar redts-data.json.gz.b64');return r.text()}).then(async b64=>{const bytes=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const payload=await new Response(stream).json();const sheet=Array.isArray(payload.sheets)?payload.sheets[0]:payload;if(!sheet||!Array.isArray(sheet.rows))throw Error('La estructura de la tabla RED no es válida');sheet.rows=sheet.rows.map(row=>row.map(cell=>cell&&typeof cell==='object'&&Object.prototype.hasOwnProperty.call(cell,'v')?cell:{v:cell}));return sheet})}
 function busDateKey(value){return value.replaceAll('-','');}
@@ -1559,7 +1604,7 @@ restoreAutoRefreshState();
 initializeQueryDates();
 arrivalOptions();
 initRailStartup();
-$('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
+$('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsExactSearch')?.addEventListener('change',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));
 

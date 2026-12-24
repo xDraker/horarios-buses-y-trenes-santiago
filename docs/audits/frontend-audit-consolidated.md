@@ -12,8 +12,8 @@
 | 1 | `fix/red-service-search` | H01: búsqueda de servicios de tabla Excel RED. Hallazgo nuevo funcional. | Completado: [#107](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/107), CI y producción verificados. |
 | 2 | `fix/excel-table-semantics` | H02: Metro pierde encabezados al filtrar; H04: semántica de tablas Excel. Potenciar A/H04, legibilidad sin eliminar columnas. | Completado: [#108](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/108), CI y producción verificados (51500839080 y 51500837491). |
 | 3 | `fix/metro-last-train-consistency` | H03: contradicción entre aviso general, GTFS de estación y tabla Excel; conservar advertencias A/§4. | Completado: [#109](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/109), CI 51524757326 / 51524761002; main 51525485720 y Pages 51525484200 aprobados. |
-| 4 | `fix/transport-microcopy` | H08: ayuda inicial RED solicita estación (A/H05, A/H11); H09: denominaciones, metadatos y fecha (A/H05, A/H10). Incorporar como alcance a revisar la marca de predicciones guardadas A/H01 y los estados duplicados A/H11. | Candidato H08/H09 autorizado, pendiente CI y autorización de merge. |
-| 5 | `fix/ui-contrast-legibility` | H05/H06: contraste, jerarquía y lectura (A/H03, A/H04, A/H08; A/H06 tokens y estilos repetidos con alcance acotado). | Pendiente; preservar colores y Arial. Medir texto, horas, zoom, tablas 320+; limitar longitud de prosa. |
+| 4 | `fix/transport-microcopy` | H08: ayuda inicial RED solicita estación (A/H05, A/H11); H09: denominaciones, metadatos y fecha (A/H05, A/H10). Incorporar como alcance a revisar la marca de predicciones guardadas A/H01 y los estados duplicados A/H11. | Completado: [#110](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/110), CI 51621173181 / 51621173183; main 51622240144 y Pages 51622238960 aprobados. |
+| 5 | `fix/ui-contrast-legibility` | H05/H06: contraste, jerarquía y lectura (A/H03, A/H04, A/H08; A/H06 tokens y estilos repetidos con alcance acotado). | Candidato H05/H06 autorizado, pendiente CI y autorización de merge. |
 | 6 | `refactor/mobile-navigation` | H07/H10: compactar navegación e iconografía (A/H02, A/H06, A/H07); #106 ya eliminó redundancias y mejoró CTA. | Parcial por #106; queda breakpoint, textos de botones, iconos. Presentar prototipos antes de cambiar la agrupación de ocho vistas. |
 | 7 | `fix/visitor-counter-fallback` | H11: distinguir datos indisponibles de cero real (A/H09, discrepancia README UTC vs UI). | Pendiente; preservar independencia y privacidad del contador; corregir documentación sin cambiar fechas de forma arbitraria. |
 | 8 | `test/frontend-audit-regression` | Validación integral de B + A/H12 (tema PWA/manifest como verificación, no agregar modo oscuro) + A/H13 (rendimiento, no optimización especulativa). | Pendiente; repetir Impeccable 4.13.20 mismo viewport/URL, Web AI Slop, No AI Slop, pruebas Chromium/Firefox/WebKit, iPhone/Android reales si disponibles, CI y evidencias comparables. |
@@ -162,3 +162,41 @@ Con V171, el 23/12/2026 a las 23:01 de Santiago, Los Héroes no tiene más salid
 - El archivo Excel conserva exactamente SHA-256 `d4d02fbac68d77291b41bf16ce768d33aca02f2d177c883d3f9b3c3c6dabff6e`. No se alteraron ningún artefacto de horarios, los filtros de H01, las asociaciones H02/H04, reglas Navidad/H03, backend, importadores, colores ni navegación.
 - Local: 33 suites JavaScript (incluye Chromium, regresiones H01–H04, PO/GTFS, accesibilidad, geolocalización y service worker), 37 pruebas Python, ESLint y sintaxis aprobados. Primer intento local sin dependencias Python y navegador fuera del servidor falló por entorno; repeticiones con dependencias y servidor aislado aprobadas.
 - Riesgos: nuevos esquemas de fechas se muestran sin fecha hasta identificar su significado; no inferir vigencia ni rellenar con fecha de importación o fecha de hoy. No se certifica la operación real de RED, la lectura en dispositivo físico ni un nuevo Excel no suministrado. CI y autorización de merge pendientes.
+
+
+## Etapa 5 H05 / H06: contraste y legibilidad
+
+Base `a2e0d151a58e2ef1f0b4ce0acd08f6b60715f517`, #110 publicado. Autorización del propietario el 24/12/2026 a las 17:04 de Santiago.
+
+### Hallazgos y cambios verificados
+
+- H05: la cabecera de fuentes, las notas, el estado del planificador, encabezados, destino de buses y algunas celdas Excel presentan contraste inferior a 4,5:1. Se usan variables CSS neutras de texto/tamaño sobre los mismos fondos; cabecera blanca, notas más oscuras y mejor jerarquía de números. No cambia ninguna declaración de fondo CSS ni paleta de distintivos Metro, RED, EFE o rutas expresas.
+- Excel: conservar el color de fondo, contenido, negrita, cursiva, columnas y asociaciones de encabezados. El color de texto importado se preserva si alcanza 4,5:1; de otro modo se elige negro o blanco por luminancia del fondo. Se verifica toda la hoja sin reescribir los archivos. No se sustituyen horarios ni se cambia ningún importador.
+- H06: mantener Arial/font-stack y densidad útil de panel de pasajeros. Horas y cifras tabulares; notas metodológicas 14 px con límite 72ch, estados y metadatos 13 px, controles principales 14 px, tablas Excel móviles 13 px, salidas ferroviarias 12–14 px, horas RED al menos 12 px en tabla de cinco columnas. Textos largos se ajustan sin elipsis en dirección ferroviaria; no se elimina ninguna columna. En móvil la navegación conserva 11 px y la estructura existente por ahora; subirla y redistribuir las ocho opciones se evaluará en H07/H10. Ajustes menores al espacio superior para mantener la consulta visible a 320 px.
+- Las tablas estrechas conservan la restricción de no desplazamiento lateral innecesario. La tabla combinada RED+PO sigue desplazable con primera columna fija cuando se requiere; no se reduce funcionalidad a costa de cumplir un umbral de diseño.
+
+### Mediciones A/B (Chromium, 390 px salvo cabecera en 1440)
+
+| Elemento | Contraste base → candidato | Tamaño base → candidato |
+|---|---:|---:|
+| Cabecera de fuentes | 4,26 → 5,62 | 10 → 12 px |
+| Estado planificador | 4,02 → 6,06 | 11 → 13 px |
+| Ayuda última salida | 3,84 → 5,80 | 11 → 13 px |
+| Nota horarios diarios | 3,97 → 5,69 | 11 → 14 px |
+| Encabezados RED próximas llegadas | 4,20 → 5,54 | 12 → 12 px |
+| Texto secundario de buses | 3,58 → 6,06 | 9 → 11 px |
+| Celdas Metro L1 (menor contraste) | 3,35 → 4,77 | 10 → 13 px |
+| Celdas Excel RED | 14,88 → 14,88 | 10 → 13 px |
+| Origen/descarga de RED | 3,71 → 5,60 | 11 → 13 px |
+
+La nota de interpretación a 1440 px se limita de 1.324 a 561 px (72ch calculado). En 320 × 844 el botón principal termina en y843,2 frente a y841,6 inicial, sigue visible. No se cambia la agrupación de navegación.
+
+Axe-core 4.10.3, **solo regla color-contrast** a 390 × 844: portada y consultas de planificador, primeros/últimos trenes, Metro Excel y RED Excel, 38 detecciones confirmadas en base (18+6+11+3), 0 en candidato en esas mismas vistas. 19 nodos base y 20 candidato necesitan revisión manual (incomplete), no equivalen a aprobaciones ni certifican todo WCAG. La medición calculada independientemente cubre además las otras vistas y celdas visibles de las 15 hojas. Se retienen avisos, expresos y colores con significado.
+
+### Validación y evidencias
+
+- Matriz 320, 375, 390, 430, 768, 1024, 1440 CSS px: ocho modos, CTA y desbordamiento del documento. A/B detallada a 320/390/1440: mismas filas, texto y fondos de tabla/insignias para llegadas simuladas PC7, 103 y 117 (con y sin PO), salidas diarias Baquedano (1.522 filas con cabecera), últimos trenes Los Héroes (12), bus 506 (457), las 15 hojas Metro y 1.984 filas RED; PO 106 y ruta Los Héroes–Inés de Suárez idénticos. Ningún archivo de horarios se modifica. Los tamaños de 320 CSS px incluyen prueba de reflujo equivalente a 640 px al 200%, no sustituye zoom real del navegador o iPhone físico.
+- Nuevo `tests/contrast-legibility-browser.test.js` en CI. Para repetir A/B, servir base y candidato localmente, usar `TEST_BASELINE=1 TEST_SITE_URL=... node tests/contrast-legibility-browser.test.js` contra base y el mismo script sin TEST_BASELINE contra candidato. Para repetir axe local instalar `axe-core@4.10.3` y Playwright (solo pruebas) y ejecutar `node tools/audit-contrast.cjs URL_LOCAL`. [Mediciones, hashes y resultados axe](evidence/h0506-comparison.json).
+- Evidencias: [nota antes](evidence/h0506-before-home-1440.png) / [después](evidence/h0506-after-home-1440.png); [planificador antes](evidence/h0506-before-planner-390.png) / [después](evidence/h0506-after-planner-390.png); [Excel Metro antes](evidence/h0506-before-metro-excel-390.png) / [después](evidence/h0506-after-metro-excel-390.png); [bus antes](evidence/h0506-before-bus-390.png) / [después](evidence/h0506-after-bus-390.png); [Excel RED antes](evidence/h0506-before-red-excel-390.png) / [después](evidence/h0506-after-red-excel-390.png).
+- Local: 34 suites JavaScript y 37 pruebas Python, ESLint y sintaxis aprobados. En las primeras comparaciones se detectó una medición de tabla transitoria mientras se reemplazaba el DOM; se corrigió la espera para comprobar la consulta final y repetir A/B, con los mismos datos y fondos.
+- Limitaciones: no se certifican lectores de pantalla, Safari físico ni aumento de texto desde ajustes de iOS. Los nombres extensos todavía pueden ocupar varias líneas en tablas de cinco columnas; preservamos la información y el ajuste de móvil aprobado, sin inventar abreviaturas. La iconografía/navegación y el contador corresponden a etapas posteriores. Sin tráfico real al predictor RED en pruebas y sin modificación productiva.

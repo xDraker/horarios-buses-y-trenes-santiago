@@ -698,9 +698,24 @@ function metroSheetLayout(sheet){
   });
   return layout;
 }
+// Mantener los fondos importados; ajustar el texto solo si no alcanza AA.
+function excelReadableForeground(background,foreground){
+  const luminance=color=>{
+    if(!/^#[0-9a-f]{6}$/i.test(color))return null;
+    const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+    return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+  };
+  const bg=luminance(background),fg=luminance(foreground);
+  if(bg===null||fg===null)return foreground;
+  const ratio=(Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);
+  return ratio>=4.5?foreground:bg>.179?'#000000':'#ffffff';
+}
 function excelCellStyle(sheet,cell,ci){
   const st=cell.s||{},css=[];
-  if(st.bg)css.push('background:'+st.bg);if(st.color)css.push('color:'+st.color);
+  if(st.bg)css.push('background:'+st.bg);
+  const original=st.color||'#1d2937';
+  const readable=excelReadableForeground(st.bg||'#ffffff',original);
+  if(st.color||readable!==original)css.push('color:'+readable);
   if(st.fontSize)css.push('font-size:'+st.fontSize+'pt');if(st.align)css.push('text-align:'+st.align);
   if(st.valign)css.push('vertical-align:'+st.valign);
   const w=sheet.widths?.[colLetter(ci+1)];if(w)css.push('min-width:'+Math.max(45,Math.round(w*7))+'px');

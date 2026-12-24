@@ -15,8 +15,8 @@
 | 4 | `fix/transport-microcopy` | H08: ayuda inicial RED solicita estación (A/H05, A/H11); H09: denominaciones, metadatos y fecha (A/H05, A/H10). Incorporar como alcance a revisar la marca de predicciones guardadas A/H01 y los estados duplicados A/H11. | Completado: [#110](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/110), CI 51621173181 / 51621173183; main 51622240144 y Pages 51622238960 aprobados. |
 | 5 | `fix/ui-contrast-legibility` | H05/H06: contraste, jerarquía y lectura (A/H03, A/H04, A/H08; A/H06 tokens y estilos repetidos con alcance acotado). | Completado: [#111](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/111), CI 51659312008 / 51659311968; main 51660421303 y Pages 51660419641 aprobados. |
 | 6 | `refactor/mobile-navigation` | H07/H10: compactar navegación e iconografía (A/H02, A/H06, A/H07); #106 ya eliminó redundancias y mejoró CTA. | Completado: [#112](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/112), CI 51669343026; main 51678455623 y Pages 51678453789 aprobados. |
-| 7 | `fix/visitor-counter-fallback` | H11: distinguir datos indisponibles de cero real (A/H09, discrepancia README UTC vs UI). | Candidato H11 autorizado; CI y autorización de merge pendientes. |
-| 8 | `test/frontend-audit-regression` | Validación integral de B + A/H12 (tema PWA/manifest como verificación, no agregar modo oscuro) + A/H13 (rendimiento, no optimización especulativa). | Pendiente; repetir Impeccable 4.13.20 mismo viewport/URL, Web AI Slop, No AI Slop, pruebas Chromium/Firefox/WebKit, iPhone/Android reales si disponibles, CI y evidencias comparables. |
+| 7 | `fix/visitor-counter-fallback` | H11: distinguir datos indisponibles de cero real (A/H09, discrepancia README UTC vs UI). | Completado: [#113](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/113), CI main 51682186160 y Pages 51682184459 aprobados. |
+| 8 | `test/frontend-audit-regression` | Validación integral de B + A/H12 (tema PWA/manifest como verificación, no agregar modo oscuro) + A/H13 (rendimiento, no optimización especulativa). | Validación autorizada; [informe final y evidencia](frontend-audit-final.md). CI del PR y autorización de merge por verificar; dispositivos físicos no certificados. |
 
 ### Hallazgo adicional de A que no debe perderse
 
@@ -248,3 +248,9 @@ Se conserva el píxel, ruta exclusiva, límites de fecha en UTC, omisión de cre
 - `tests/visitor-counter.test.js`: 8 pruebas unitarias aprobadas. Elemento opcional ausente, formatos numéricos agrupados, cero, valores inválidos, parcial diario/total, proveedor caído, privacidad y ruta exclusiva.
 - `tests/visitor-counter-browser.test.js`: 14 escenarios aprobados con Chromium; éxito móvil y escritorio, preview/GPC/DNT sin peticiones, caída completa, 404 diario y total, cero, JSON inválido, cifra inválida, ambos HTTP 503, respuesta pendiente que se completa y timeout sin AbortSignal.timeout. En todos los casos se comprueba el acceso a las salidas de trenes, sin errores JS ni nuevos registros al cambiar de modo. Las solicitudes se interceptan íntegramente, sin tocar la analítica real. A/B con los mismos datos a 390 px.
 - No se modifica ningún dato, algoritmo de horarios, operador, backend ni endpoint público. 35 suites JavaScript, 37 pruebas Python, ESLint y sintaxis aprobados localmente. No se certifica la vigencia de estadísticas del proveedor ni Safari físico. CI y autorización de fusión pendientes.
+
+- #113 fusionado en `977650ac7b24c10269cecf3d8efe1d1a9aa60453`; [CI del PR](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51680306417), [CI main](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51682186160) y [Pages](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51682184459) aprobados. Producción: 22 archivos comparados byte a byte y 14 escenarios reproducidos con los recursos públicos; estado H11 completado.
+
+## Etapa 8: validación integral
+
+[Informe completo, matriz, mediciones, limitaciones y comprobaciones finales](frontend-audit-final.md). El PR solo añade validación y documentación; no se autoriza la publicación definitiva.

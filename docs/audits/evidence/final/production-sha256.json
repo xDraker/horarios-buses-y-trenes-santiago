@@ -1,0 +1,68 @@
+[
+  {
+    "file": "index.html",
+    "status": 200,
+    "match": true,
+    "sha256": "e0bf665b1e9ad4779451695e0415f808cc016442400da971eca254d3e21a15d7"
+  },
+  {
+    "file": "app.js",
+    "status": 200,
+    "match": true,
+    "sha256": "3e5a4b3a76b68722439736f1ef028bc576e5b096b81d21f95727838558851c4d"
+  },
+  {
+    "file": "styles.css",
+    "status": 200,
+    "match": true,
+    "sha256": "7b549d49d76da0dfc7cea3eaf20cc933abab01581501f306c62b456c4b06006c"
+  },
+  {
+    "file": "service-worker.js",
+    "status": 200,
+    "match": true,
+    "sha256": "a6676b103cb6225003966f211018cab269b7546cc361310f18a47b3e35be5e67"
+  },
+  {
+    "file": "manifest.json",
+    "status": 200,
+    "match": true,
+    "sha256": "1cf5492de0855282105abbce0d30ee71072fb93ce8454cd48908a8c4215d508d"
+  },
+  {
+    "file": "visitor-counter.js",
+    "status": 200,
+    "match": true,
+    "sha256": "ba5e4a74dd0f82b5c991dc951cfaff17ea1711dcdbfd84c6b97ee51141c4fc23"
+  },
+  {
+    "file": "data.json",
+    "status": 200,
+    "match": true,
+    "sha256": "477c1a04acc8e55574c2e0aefefd75467350825f4861ef4a6ff44eb02c5dfb0c"
+  },
+  {
+    "file": "redts-data.json.gz.b64",
+    "status": 200,
+    "match": true,
+    "sha256": "d4d02fbac68d77291b41bf16ce768d33aca02f2d177c883d3f9b3c3c6dabff6e"
+  },
+  {
+    "file": "gtfs-source.json",
+    "status": 200,
+    "match": true,
+    "sha256": "d1a1e285738141452483360c20b77f902bcfebea195909fda024b3cef16c5f58"
+  },
+  {
+    "file": "po-data.json",
+    "status": 200,
+    "match": true,
+    "sha256": "4a01c321ce47ba0b9940bb79929afbd01154495b8dc945ed76d5a0db98f85477"
+  },
+  {
+    "file": "efe-trips.json",
+    "status": 200,
+    "match": true,
+    "sha256": "2378e6e7452d8ad9856eaa8f844b8d6555287d49113101171a4dab39450fe7ba"
+  }
+]

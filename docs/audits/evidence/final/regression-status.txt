@@ -1,0 +1,43 @@
+0 tests/app-logic.test.js
+0 tests/arrival-aliases-browser.test.js
+0 tests/arrival-grouping.test.js
+0 tests/arrival-refresh.test.js
+0 tests/arrivals-accessibility-browser.test.js
+0 tests/browser-smoke.test.js
+0 tests/bus-christmas.test.js
+0 tests/contrast-legibility-browser.test.js
+0 tests/efe-panels.test.js
+0 tests/excel-table-semantics-browser.test.js
+0 tests/frontend-accessibility.test.js
+0 tests/gtfs-startup-browser.test.js (repetida tras reinstalar ejecutable local; primer intento no ejecutó navegador)
+0 tests/gtfs-startup.test.js
+0 tests/lazy-workbooks.test.js
+0 tests/metro-christmas.test.js
+0 tests/metro-last-train-browser.test.js
+0 tests/mobile-navigation-browser.test.js
+0 tests/planner-alternatives-browser.test.js
+0 tests/planner-alternatives.test.js
+0 tests/po-estimate-note-browser.test.js
+0 tests/po-nearby-browser.test.js
+0 tests/po-nearby.test.js
+0 tests/po-ts.test.js
+0 tests/rail-geo-browser.test.js
+0 tests/redts-service-search-browser.test.js
+0 tests/scheduled-window-browser.test.js
+0 tests/scheduled-window.test.js
+0 tests/service-worker-cache.test.js
+0 tests/source-hygiene.test.js
+0 tests/transit-clock-browser.test.js
+0 tests/transit-clock.test.js
+0 tests/transport-contracts.test.js
+0 tests/transport-microcopy-browser.test.js
+0 tests/visitor-counter-browser.test.js
+0 tests/visitor-counter.test.js
+python tools 0
+python assets 0
+python backend 0
+python excel 0
+eslint 0
+0 tests/frontend-audit-regression.test.js (Chromium; 72 vistas y caché offline)
+0 tests/frontend-audit-regression.test.js (Firefox; 72 vistas)
+0 tests/frontend-audit-regression.test.js (WebKit; 72 vistas; dependencias temporales locales)

@@ -27,7 +27,7 @@ const assert = require('node:assert/strict');
     assert.equal(await brand.getAttribute('href'), '#inicio');
     const contrasts = await page.evaluate(() => {
       const selectors = [
-        '.top > .brand small', '.intro > .eyebrow', '#arrivalSourceNote',
+        '.top > .brand small', '.top .brand-title', '#arrivalSourceNote',
         '#arrivalResults .empty-state > span', '#arrivalsPanel > .method-note > p',
         'main > .footnote', 'body > footer > div:first-child',
         'footer .creator-copyright', 'footer .creator-copyright a'
@@ -155,7 +155,10 @@ const assert = require('node:assert/strict');
     // En móvil, Próximas Llegadas debe caber sin desplazamiento horizontal.
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.locator('#arrivalsPanel .panel-heading').evaluate(el=>el.scrollWidth<=el.clientWidth),'Mobile heading must fit');
-    assert.ok(await page.locator('#arrivalsPanel .panel-heading .source-chip').evaluate(el=>el.getBoundingClientRect().right<=el.closest('.panel-heading').getBoundingClientRect().right+1),'Source chip must fit');
+    // La etiqueta redundante fue retirada; la explicación de fuentes sigue visible.
+    assert.equal(await page.locator('#arrivalsPanel .panel-heading .source-chip').count(), 0);
+    assert.match(await page.locator('#arrivalsPanel .method-note').innerText(), /RED.*GTFS.*EFE/s);
+    assert.match(await page.locator('#arrivalsPanel .method-note').innerText(), /no representan la ubicación ni el retraso real/);
     const arrivalsTable = page.locator('#arrivalResults .arrivals-table');
     // Fuera del horario operativo es correcto mostrar "No quedan salidas" sin tabla.
     const tableCount=await arrivalsTable.count();
@@ -262,6 +265,56 @@ const assert = require('node:assert/strict');
       }
     }
     await page.setViewportSize({width:1280,height:900});
+
+    // La cabecera es la única h1. Mantener todas las consultas, incluso a
+    // 320 px, y acercar el formulario principal al primer viewport.
+    for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
+      const context = await browser.newContext({
+        viewport: { width, height: width <= 430 ? 844 : 900 },
+        timezoneId: 'America/Santiago', serviceWorkers: 'block'
+      });
+      try {
+        await context.route('**/*', route =>
+          route.request().url().startsWith('http://127.0.0.1:4173/') ? route.continue() : route.abort());
+        const layout = await context.newPage();
+        await layout.clock.install({time: new Date('2026-12-18T17:35:00Z')});
+        await layout.goto('http://127.0.0.1:4173/', {waitUntil:'domcontentloaded'});
+        assert.equal(await layout.getByRole('heading', {level:1}).count(), 1);
+        assert.equal(await layout.locator('h1').innerText(), 'Horarios de Buses y Trenes en Santiago');
+        assert.equal(await layout.locator('.mode-switch .mode-button').count(), 8);
+        assert.equal(await layout.locator('.panel-heading .eyebrow').count(), 0);
+        const dimensions = await layout.evaluate(() => {
+          const query = document.getElementById('searchArrivals').getBoundingClientRect();
+          return {top:query.top,bottom:query.bottom,viewport:innerHeight,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+        });
+        assert.ok(dimensions.overflow <= 1, 'Desbordamiento del documento: '+width);
+        assert.ok(dimensions.bottom <= dimensions.viewport + (width===320 ? 8 : 0),
+          'La consulta RED debe quedar visible en el viewport: '+JSON.stringify({width,...dimensions}));
+        for (const mode of ['arrivals','daily','po','planner','last','bus','sheets','redts']) {
+          await layout.locator('.mode-button[data-mode="'+mode+'"]').click();
+          assert.equal(await layout.locator('#'+mode+'Panel').isVisible(), true);
+          assert.equal(await layout.locator('.mode-button[aria-pressed="true"]').count(), 1);
+          for (const chip of await layout.locator('#'+mode+'Panel .panel-heading .source-chip:visible').all()) {
+            assert.ok(await chip.evaluate(el=>el.getBoundingClientRect().right<=el.closest('.panel-heading').getBoundingClientRect().right+1),
+              'La etiqueta de fuente continúa dentro de su panel: '+mode+' '+width);
+          }
+          if (mode==='planner' && width<=430) {
+            const form=await layout.evaluate(()=>({
+              origin:document.querySelector('#originInput').getBoundingClientRect().toJSON(),
+              destination:document.querySelector('#destinationInput').getBoundingClientRect().toJSON(),
+              geo:document.querySelector('#locatePlanner').getBoundingClientRect().toJSON(),
+              geoOverflow:document.querySelector('#locatePlanner').scrollWidth-document.querySelector('#locatePlanner').clientWidth
+            }));
+            assert.ok(form.geoOverflow<=1,'El botón de ubicación no debe recortarse');
+            if(width<=375) assert.ok(form.destination.top>form.origin.bottom,'El destino se apila en pantallas muy angostas');
+            else assert.ok(Math.abs(form.destination.top-form.origin.top)<=1,'Origen y destino quedan alineados');
+          }
+        }
+        console.log('Jerarquía '+width+'px: '+JSON.stringify(dimensions));
+      } finally {
+        await context.close();
+      }
+    }
 
     // Próximas Llegadas debe programar su actualización automática cada 60 segundos.
     assert.ok(await page.evaluate(() => window.__intervalDelays.includes(60 * 1000)),

@@ -1,0 +1,9 @@
+{
+  "header": [
+    "SERVICIO / DESTINO",
+    " EN VIVO · RED"
+  ],
+  "status": "El proveedor RED no entregó predicciones válidas. Se muestran las últimas predicciones guardadas. Puedes usar «Actualizar ahora» para reintentar.",
+  "table": "SERVICIO / DESTINO\t EN VIVO · RED\n103\nSan Joaquín\n\tEn menos de 4 min · 1222 m",
+  "staleIcon": 1
+}

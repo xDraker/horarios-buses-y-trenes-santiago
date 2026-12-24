@@ -1,0 +1,127 @@
+{
+  "README.md": {
+    "words": 969,
+    "matches": []
+  },
+  "DISCLAIMER.md": {
+    "words": 237,
+    "matches": []
+  },
+  "docs/mantenimiento.md": {
+    "words": 718,
+    "matches": []
+  },
+  "docs/observabilidad-predictor.md": {
+    "words": 332,
+    "matches": []
+  },
+  "docs/gtfs-startup-performance.md": {
+    "words": 530,
+    "matches": []
+  },
+  "docs/data-freshness.md": {
+    "words": 350,
+    "matches": []
+  },
+  "docs/contador-visitas.md": {
+    "words": 212,
+    "matches": []
+  },
+  "docs/seguridad-dependencias.md": {
+    "words": 239,
+    "matches": []
+  },
+  "docs/accesibilidad-llegadas.md": {
+    "words": 171,
+    "matches": []
+  },
+  "docs/timetable-performance.md": {
+    "words": 173,
+    "matches": []
+  },
+  "docs/destinos-red.md": {
+    "words": 184,
+    "matches": []
+  },
+  "docs/proteccion-repositorio.md": {
+    "words": 249,
+    "matches": []
+  },
+  "docs/planner-alternatives.md": {
+    "words": 378,
+    "matches": []
+  },
+  "docs/metro-navidad-2026.md": {
+    "words": 185,
+    "matches": []
+  },
+  "index.html": {
+    "words": 1965,
+    "matches": [
+      {
+        "line": 44,
+        "category": "pregunta de interfaz",
+        "text": "¿Qué viene ahora?"
+      },
+      {
+        "line": 87,
+        "category": "pregunta de interfaz",
+        "text": "¿Cómo llego en tren?"
+      },
+      {
+        "line": 120,
+        "category": "pregunta de interfaz",
+        "text": "¿A qué hora pasa el último tren?"
+      },
+      {
+        "line": 137,
+        "category": "pregunta de interfaz",
+        "text": "¿A qué hora pasa el primer bus?"
+      }
+    ]
+  },
+  "aviso-legal.html": {
+    "words": 320,
+    "matches": []
+  },
+  "app.js": {
+    "words": 6677,
+    "matches": [
+      {
+        "line": 392,
+        "category": "plural mecánico",
+        "text": "itinerario(s)"
+      },
+      {
+        "line": 392,
+        "category": "plural mecánico",
+        "text": "encontrado(s)"
+      },
+      {
+        "line": 405,
+        "category": "plural mecánico",
+        "text": "transbordo(s)"
+      },
+      {
+        "line": 405,
+        "category": "plural mecánico",
+        "text": "tramo(s)"
+      },
+      {
+        "line": 779,
+        "category": "plural mecánico",
+        "text": "String(s)"
+      },
+      {
+        "line": 856,
+        "category": "contraste retórico",
+        "text": "no solo"
+      },
+      {
+        "line": 906,
+        "category": "plural mecánico",
+        "text": "norm(s)"
+      }
+    ]
+  }
+}

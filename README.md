@@ -44,7 +44,7 @@ Web independiente, instalable como PWA, para consultar transporte público de Sa
 
 ## Contador de visitas
 
-El pie de la [web de horarios](https://horariosbustrenmetrostgo.runs-on.dev/) muestra **Visitas totales** y **Visitas hoy** cuando GoatCounter devuelve cifras para la portada. Son visitas agregadas, no personas únicas. El día se calcula en hora de Santiago. GitHub y los previews no registran visitas. Consulta la [guía del contador](docs/contador-visitas.md) y el [aviso legal de la web](https://horariosbustrenmetrostgo.runs-on.dev/aviso-legal.html).
+El pie de la [web de horarios](https://horariosbustrenmetrostgo.runs-on.dev/) muestra **Visitas totales** y **Visitas hoy** cuando GoatCounter devuelve cifras para la portada. Son visitas agregadas, no personas únicas. El día del contador corresponde a UTC, independientemente de la zona horaria de las consultas de transporte. Si una cifra no está disponible, aparece «Sin datos»; un cero solo indica que GoatCounter devolvió un cero. Si ninguna cifra está disponible, el panel no aparece. GitHub y los previews no registran visitas. Consulta la [guía del contador](docs/contador-visitas.md) y el [aviso legal de la web](https://horariosbustrenmetrostgo.runs-on.dev/aviso-legal.html).
 
 ## Datos
 - `data.json`: libro Excel Metro.

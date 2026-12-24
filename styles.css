@@ -191,6 +191,7 @@ footer .creator-copyright{font-size:var(--type-label);color:var(--text-muted)}
 .visitor-stats { margin: 1rem auto; padding-inline: .75rem; text-align: center; }
 .visitor-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.5rem; }
 .visitor-counts strong { font-size: 1.25rem; }
+.visitor-counts strong[data-visitor-state="loading"], .visitor-counts strong[data-visitor-state="unavailable"] { font-size: 1rem; font-weight: 600; }
 .visitor-stats small { display: block; margin-top: .35rem;font-size:11px;line-height:1.4; }
 
 /* Un contexto breve arriba y una sola explicación abajo de las salidas PO. */

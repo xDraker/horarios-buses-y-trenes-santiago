@@ -1,0 +1,138 @@
+{
+  "before": [
+    {
+      "width": 320,
+      "initial": "Esperando consulta\nSelecciona el medio de transporte e ingresa una estación.",
+      "stale": "SERVICIO / DESTINO\t EN VIVO · RED\t PROGRAMADO\n",
+      "red": {
+        "title": "Horarios RED-Transantiago",
+        "detail": "Tabla incorporada desde “Horarios RED Movilidad actualizado al 29-11-2026.xlsx”. Se conserva la hoja visible con sus 1.984 filas, 7 columnas, estilos y valores."
+      },
+      "count": "1.982 registros · Todos",
+      "liveRows": [
+        [
+          "103San Luis De MaculRED: San Joaquín",
+          "En menos de 4 min · 1222 m",
+          "12:38:4312:48:4312:59:43"
+        ],
+        [
+          "117Departamental Oriente",
+          "En menos de 2 min · 536 m",
+          "12:35:4112:44:4112:54:41"
+        ]
+      ]
+    },
+    {
+      "width": 390,
+      "initial": "Esperando consulta\nSelecciona el medio de transporte e ingresa una estación.",
+      "stale": "SERVICIO / DESTINO\t EN VIVO · RED\t PROGRAMADO\n",
+      "red": {
+        "title": "Horarios RED-Transantiago",
+        "detail": "Tabla incorporada desde “Horarios RED Movilidad actualizado al 29-11-2026.xlsx”. Se conserva la hoja visible con sus 1.984 filas, 7 columnas, estilos y valores."
+      },
+      "count": "1.982 registros · Todos",
+      "liveRows": [
+        [
+          "103San Luis De MaculRED: San Joaquín",
+          "En menos de 4 min · 1222 m",
+          "12:38:4312:48:4312:59:43"
+        ],
+        [
+          "117Departamental Oriente",
+          "En menos de 2 min · 536 m",
+          "12:35:4112:44:4112:54:41"
+        ]
+      ]
+    },
+    {
+      "width": 1280,
+      "initial": "Esperando consulta\nSelecciona el medio de transporte e ingresa una estación.",
+      "stale": "SERVICIO / DESTINO\t EN VIVO · RED\t PROGRAMADO\n",
+      "red": {
+        "title": "Horarios RED-Transantiago",
+        "detail": "Tabla incorporada desde “Horarios RED Movilidad actualizado al 29-11-2026.xlsx”. Se conserva la hoja visible con sus 1.984 filas, 7 columnas, estilos y valores."
+      },
+      "count": "1.982 registros · Todos",
+      "liveRows": [
+        [
+          "103San Luis De MaculRED: San Joaquín",
+          "En menos de 4 min · 1222 m",
+          "12:38:4312:48:4312:59:43"
+        ],
+        [
+          "117Departamental Oriente",
+          "En menos de 2 min · 536 m",
+          "12:35:4112:44:4112:54:41"
+        ]
+      ]
+    }
+  ],
+  "after": [
+    {
+      "width": 320,
+      "initial": "Esperando consulta\nIngresa el código de parada (ej.: PA1) o busca paradas cercanas.",
+      "stale": "SERVICIO / DESTINO\tGUARDADAS · RED\t PROGRAMADO\n",
+      "red": {
+        "title": "Horarios de RED Movilidad",
+        "detail": "Fuente: tabla Excel de RED Movilidad. Hoja original: Horarios RED-Transantiago. Descarga del PO: 08/12/2026. La fecha de descarga no acredita la vigencia del horario."
+      },
+      "count": "1.982 registros · Todos",
+      "liveRows": [
+        [
+          "103San Luis De MaculRED: San Joaquín",
+          "En menos de 4 min · 1222 m",
+          "12:38:4312:48:4312:59:43"
+        ],
+        [
+          "117Departamental Oriente",
+          "En menos de 2 min · 536 m",
+          "12:35:4112:44:4112:54:41"
+        ]
+      ]
+    },
+    {
+      "width": 390,
+      "initial": "Esperando consulta\nIngresa el código de parada (ej.: PA1) o busca paradas cercanas.",
+      "stale": "SERVICIO / DESTINO\tGUARDADAS · RED\t PROGRAMADO\n",
+      "red": {
+        "title": "Horarios de RED Movilidad",
+        "detail": "Fuente: tabla Excel de RED Movilidad. Hoja original: Horarios RED-Transantiago. Descarga del PO: 08/12/2026. La fecha de descarga no acredita la vigencia del horario."
+      },
+      "count": "1.982 registros · Todos",
+      "liveRows": [
+        [
+          "103San Luis De MaculRED: San Joaquín",
+          "En menos de 4 min · 1222 m",
+          "12:38:4312:48:4312:59:43"
+        ],
+        [
+          "117Departamental Oriente",
+          "En menos de 2 min · 536 m",
+          "12:35:4112:44:4112:54:41"
+        ]
+      ]
+    },
+    {
+      "width": 1280,
+      "initial": "Esperando consulta\nIngresa el código de parada (ej.: PA1) o busca paradas cercanas.",
+      "stale": "SERVICIO / DESTINO\tGUARDADAS · RED\t PROGRAMADO\n",
+      "red": {
+        "title": "Horarios de RED Movilidad",
+        "detail": "Fuente: tabla Excel de RED Movilidad. Hoja original: Horarios RED-Transantiago. Descarga del PO: 08/12/2026. La fecha de descarga no acredita la vigencia del horario."
+      },
+      "count": "1.982 registros · Todos",
+      "liveRows": [
+        [
+          "103San Luis De MaculRED: San Joaquín",
+          "En menos de 4 min · 1222 m",
+          "12:38:4312:48:4312:59:43"
+        ],
+        [
+          "117Departamental Oriente",
+          "En menos de 2 min · 536 m",
+          "12:35:4112:44:4112:54:41"
+        ]
+      ]
+    }
+  ]
+}

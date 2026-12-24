@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const fs=require('node:fs');
@@ -55,8 +56,7 @@ const metrics='/counter/%2Fhorarios-santiago%2Finicio.json';
         assert.match(await page.locator('#visitorStats').innerText(),/Visitas hoy \(UTC\)/);
         assert.ok(await page.locator('#visitorStats').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       }else assert.equal(await page.locator('#visitorStats').isVisible(),false);
-      const daily=page.locator('.mode-button[data-mode="daily"]');
-      await daily.click();
+      await selectMode(page,'daily');
       assert.equal(await page.locator('#dailyPanel').isVisible(),true);
       assert.equal(requests.length,record?3:0);
       assert.deepEqual(errors,[]);

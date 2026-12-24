@@ -107,6 +107,7 @@ jobs:
           node tests/metro-last-train-browser.test.js
           node tests/transport-microcopy-browser.test.js
           node tests/contrast-legibility-browser.test.js
+          node tests/mobile-navigation-browser.test.js
           node tests/metro-christmas.test.js
           node tests/bus-christmas.test.js
       - name: Compare initial GTFS requests against eager baseline

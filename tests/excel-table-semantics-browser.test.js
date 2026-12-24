@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const zlib=require('node:zlib');
@@ -55,7 +56,7 @@ async function checkAssociations(page,wrap){
       const page=await context.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       await page.goto(site,{waitUntil:'domcontentloaded'});
-      await page.locator('.mode-button[data-mode=sheets]').click();
+      await selectMode(page,'sheets');
       await page.locator('#tableWrap table').waitFor({timeout:30000});
       assert.equal(await page.locator('#sheetSelect option').count(),workbook.sheets.length);
       const results=[];
@@ -108,7 +109,7 @@ async function checkAssociations(page,wrap){
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
         results.push({sheet:sheet.name,rows:sheet.rows.length,records:o.out.length,match:target,hits:want.length});
       }
-      await page.locator('.mode-button[data-mode=redts]').click();
+      await selectMode(page,'redts');
       await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
       const redRows=await rows(page,'#redtsTableWrap');
       assert.equal(redRows.length,red.rows.length);

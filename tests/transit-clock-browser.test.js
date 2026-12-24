@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
@@ -34,7 +35,7 @@ const assert = require('node:assert/strict');
     [clock, app, origin + '/']);
     const snapshot = async () => {
       await page.waitForFunction(() => document.querySelector('#gtfsSource').textContent.startsWith('GTFS '));
-      await page.locator('.mode-button[data-mode="planner"]').click();
+      await selectMode(page,'planner');
       await page.waitForFunction(()=>!document.querySelector('#searchRoute').disabled);
       return page.evaluate(() => ({
         plannerTime: document.querySelector('#plannerTime').value,

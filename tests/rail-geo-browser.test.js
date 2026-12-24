@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const site=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
@@ -25,10 +26,10 @@ const flows=[
       },metro);
       await page.clock.install({time:new Date('2026-12-21T21:00:00-03:00')});
       await page.goto(site,{waitUntil:'domcontentloaded'});
-      await page.locator('.mode-button[data-mode="planner"]').click();
+      await selectMode(page,'planner');
       await page.waitForFunction(()=>typeof gtfs!=='undefined'&&gtfs?.stations?.length>0);
       for(const {panel,id,list,input,status} of flows){
-        await page.locator('.mode-button[data-mode="'+panel+'"]').click();
+        await selectMode(page,panel);
         if(panel==='arrivals')await page.locator('#arrivalMode').selectOption('metro');
         const toggle=page.locator('#'+id),box=page.locator('#'+list),card=box.locator('.rail-geo-card').first();
         const field=page.locator('#'+input);

@@ -7,32 +7,40 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261224-legibility">
+<link rel="manifest" href="manifest.json?v=20261224-navigation">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261224-legibility">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261224-legibility">
-<link rel="stylesheet" href="styles.css?v=20261224-legibility">
+<link rel="icon" type="image/png" href="favicon.png?v=20261224-navigation">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261224-navigation">
+<link rel="stylesheet" href="styles.css?v=20261224-navigation">
 </head>
 <body>
 <a class="skip-link" href="#inicio">Ir al contenido principal</a>
 <header class="top">
   <a class="brand" href="#inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261224-legibility" alt=""><div class="brand-copy"><h1 class="brand-title">Horarios de Buses y Trenes en Santiago</h1><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></div>
+    <img class="brand-icon" src="icon-192.png?v=20261224-navigation" alt=""><div class="brand-copy"><h1 class="brand-title">Horarios de Buses y Trenes en Santiago</h1><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></div>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · PREDICCIONES RED</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
 <main id="inicio" tabindex="-1">
   <div id="feedNotice" class="feed-notice" role="status" aria-live="polite" hidden></div>
-  <nav class="mode-switch" aria-label="Modo de consulta">
-    <button type="button" class="mode-button active" data-mode="arrivals" aria-controls="arrivalsPanel" aria-pressed="true"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">◷</span>Próximas Llegadas</button>
-    <button type="button" class="mode-button" data-mode="daily" aria-controls="dailyPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚆</span>Salidas Programadas del Día para Metro y Trenes</button>
-    <button type="button" class="mode-button" data-mode="po" aria-controls="poPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚌</span>Salidas Programadas del Día para Buses RED Movilidad</button>
-    <button type="button" class="mode-button" data-mode="planner" aria-controls="plannerPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">↔</span>Planificador Metro y Trenes</button>
-    <button type="button" class="mode-button" data-mode="last" aria-controls="lastPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚆 🕒</span>Primeros y Últimos Trenes</button>
-    <button type="button" class="mode-button" data-mode="bus" aria-controls="busPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">🚌 🕒</span>Primeras y Últimas Salidas de Buses RED Movilidad</button>
-    <button type="button" class="mode-button" data-mode="sheets" aria-controls="sheetsPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">▦</span>Tablas Excel Metro Últimos Trenes y Combinaciones</button>
-    <button type="button" class="mode-button" data-mode="redts" aria-controls="redtsPanel" aria-pressed="false"><span aria-hidden="true" class="mode-icon" style="margin-right:.45em">▦</span>Tabla Excel RED: primeras y últimas horas de servicio</button>
+  <nav class="mode-switch nav-groups" aria-label="Modo de consulta">
+    <div class="category-row">
+      <button type="button" class="mode-button active" data-mode="arrivals" aria-controls="arrivalsPanel" aria-pressed="true" aria-label="Próximas Llegadas"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="mode-label">Llegadas</span></button>
+      <button type="button" class="group-button" data-nav-group="horarios" aria-expanded="false" aria-controls="nav-horarios"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-11 5h5m-1 3h3"/></svg><span>Horarios</span></button>
+      <button type="button" class="mode-button" data-mode="planner" aria-controls="plannerPanel" aria-pressed="false" aria-label="Planificador Metro y Trenes"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h8a4 4 0 010 8H9a3 3 0 000 6h8"/></svg><span class="mode-label">Planificador</span></button>
+      <button type="button" class="group-button" data-nav-group="tablas" aria-expanded="false" aria-controls="nav-tablas"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg><span>Tablas</span></button>
+    </div>
+    <div id="nav-horarios" class="group-options" role="group" aria-label="Horarios" hidden>
+      <button type="button" class="mode-button" data-mode="daily" aria-controls="dailyPanel" aria-pressed="false" aria-label="Salidas de trenes, programadas del día para Metro y trenes"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14M9 21l3-3 3 3"/><path d="M8 14h.1M16 14h.1"/></svg><span class="mode-label">Salidas de trenes</span></button>
+      <button type="button" class="mode-button" data-mode="po" aria-controls="poPanel" aria-pressed="false" aria-label="Salidas de buses, programadas del día para RED Movilidad"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="15" rx="3"/><path d="M4 12h16M8 19v2m8-2v2M8 15h.1m8 .0h.1"/></svg><span class="mode-label">Salidas de buses</span></button>
+      <button type="button" class="mode-button" data-mode="last" aria-controls="lastPanel" aria-pressed="false" aria-label="Primer y último tren"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="12" height="14" rx="3"/><path d="M3 10h12M6 20l3-3 2 2"/><circle cx="17" cy="17" r="5" fill="#fff"/><path d="M17 14v3l2 1"/></svg><span class="mode-label">Primer y último tren</span></button>
+      <button type="button" class="mode-button" data-mode="bus" aria-controls="busPanel" aria-pressed="false" aria-label="Primer y último bus RED Movilidad"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="14" rx="3"/><path d="M3 11h14M7 18v2"/><circle cx="17" cy="17" r="5" fill="#fff"/><path d="M17 14v3l2 1"/></svg><span class="mode-label">Primer y último bus</span></button>
+    </div>
+    <div id="nav-tablas" class="group-options" role="group" aria-label="Tablas" hidden>
+      <button type="button" class="mode-button" data-mode="sheets" aria-controls="sheetsPanel" aria-pressed="false" aria-label="Tablas Metro, últimos trenes y combinaciones"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg><span class="mode-label">Tablas Metro</span></button>
+      <button type="button" class="mode-button" data-mode="redts" aria-controls="redtsPanel" aria-pressed="false" aria-label="Tablas RED, primeras y últimas horas de servicio"><svg class="mode-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg><span class="mode-label">Tablas RED</span></button>
+    </div>
   </nav>
   <section id="arrivalsPanel" class="planner-panel">
     <div class="panel-heading">
@@ -195,25 +203,64 @@
     <small>GoatCounter · cifras agregadas, no personas únicas · actualización diferida</small>
   </section>
 </footer>
-<script defer src="visitor-counter.js?v=20261224-legibility"></script>
-<script src="transit-clock.js?v=20261224-legibility"></script>
-<script src="app.js?v=20261224-legibility"></script>
+<script defer src="visitor-counter.js?v=20261224-navigation"></script>
+<script src="transit-clock.js?v=20261224-navigation"></script>
+<script src="app.js?v=20261224-navigation"></script>
 <script>
-// Navegación de respaldo: mantiene operativas las pestañas aunque falle otro módulo de la aplicación.
-document.querySelector(".mode-switch")?.addEventListener("click", event => {
-  const button = event.target.closest(".mode-button");
-  if (!button) return;
-  const mode = button.dataset.mode;
-  ["arrivals", "daily", "po", "planner", "last", "bus", "sheets", "redts"].forEach(key => {
-    const panel = document.getElementById(key + "Panel");
-    if (panel) panel.hidden = key !== mode;
+// Navegación de respaldo: las ocho vistas conservan sus controles y eventos.
+(() => {
+  const nav = document.querySelector(".mode-switch");
+  const modes = [...nav.querySelectorAll(".mode-button")];
+  const groups = [...nav.querySelectorAll(".group-button")];
+  const options = [...nav.querySelectorAll(".group-options")];
+  const last = { horarios: "daily", tablas: "sheets" };
+
+  function syncCategories() {
+    const active = modes.find(button => button.classList.contains("active"));
+    const group = active?.closest(".group-options")?.id;
+    if (group) last[group.slice(4)] = active.dataset.mode;
+    for (const button of groups) {
+      const expanded = button.getAttribute("aria-controls") === group;
+      button.classList.toggle("active-group", expanded);
+      button.setAttribute("aria-expanded", String(expanded));
+    }
+    for (const option of options) option.hidden = option.id !== group;
+  }
+
+  nav.addEventListener("click", event => {
+    const category = event.target.closest(".group-button");
+    if (category) {
+      // Delegate to the actual view so loading, cancellation and state remain
+      // in the existing application (and this fallback when app.js fails).
+      const target = modes.find(button => button.dataset.mode === last[category.dataset.navGroup]);
+      if (!target.classList.contains("active")) target.click();
+      return;
+    }
+    const button = event.target.closest(".mode-button");
+    if (!button) return;
+    for (const item of modes) {
+      const active = item === button;
+      document.getElementById(item.dataset.mode + "Panel").hidden = !active;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", String(active));
+    }
+    syncCategories();
   });
-  document.querySelectorAll(".mode-button").forEach(item => {
-    const active = item === button;
-    item.classList.toggle("active", active);
-    item.setAttribute("aria-pressed", String(active));
+
+  // Restore the expansion when setMode restores a saved consultation.
+  const observer = new MutationObserver(syncCategories);
+  for (const button of modes) observer.observe(button, {
+    attributes: true, attributeFilter: ["class", "aria-pressed"]
   });
-});
+  nav.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    const group = event.target.closest(".group-options");
+    if (!group) return;
+    groups.find(button => button.getAttribute("aria-controls") === group.id)?.focus();
+    event.preventDefault();
+  });
+  syncCategories();
+})();
 </script>
 </body>
 </html>

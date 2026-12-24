@@ -1,0 +1,219 @@
+{
+  "baselineCommit": "9347ed980058275bfc262eabdd29af88ddcf8a83",
+  "timezone": "America/Santiago",
+  "time": "2026-12-24T20:30:00Z",
+  "base": {
+    "measurements": [
+      {
+        "width": 320,
+        "height": 844,
+        "navHeight": 320,
+        "ctaBottom": 843,
+        "visibleNavButtons": 8,
+        "smallestTap": 73,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 375,
+        "height": 844,
+        "navHeight": 320,
+        "ctaBottom": 826,
+        "visibleNavButtons": 8,
+        "smallestTap": 73,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "navHeight": 241,
+        "ctaBottom": 751,
+        "visibleNavButtons": 8,
+        "smallestTap": 73,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 430,
+        "height": 844,
+        "navHeight": 241,
+        "ctaBottom": 724,
+        "visibleNavButtons": 8,
+        "smallestTap": 73,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 600,
+        "height": 900,
+        "navHeight": 162,
+        "ctaBottom": 624,
+        "visibleNavButtons": 8,
+        "smallestTap": 73,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 601,
+        "height": 900,
+        "navHeight": 263,
+        "ctaBottom": 723,
+        "visibleNavButtons": 8,
+        "smallestTap": 36,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 768,
+        "height": 900,
+        "navHeight": 219,
+        "ctaBottom": 494,
+        "visibleNavButtons": 8,
+        "smallestTap": 36,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 900,
+        "navHeight": 133,
+        "ctaBottom": 408,
+        "visibleNavButtons": 8,
+        "smallestTap": 36,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "navHeight": 133,
+        "ctaBottom": 387,
+        "visibleNavButtons": 8,
+        "smallestTap": 36,
+        "overflow": 0,
+        "navOverflow": 0
+      }
+    ],
+    "observations": [
+      "Metro Héroes: 1 de 27 registros",
+      "RED 211: 8 de 1982 registros",
+      "Metro Héroes: 1 de 27 registros",
+      "RED 211: 8 de 1982 registros",
+      "Metro Héroes: 1 de 27 registros",
+      "RED 211: 8 de 1982 registros"
+    ]
+  },
+  "candidate": {
+    "measurements": [
+      {
+        "width": 320,
+        "height": 844,
+        "navHeight": 103,
+        "ctaBottom": 626,
+        "visibleNavButtons": 4,
+        "smallestTap": 44,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 375,
+        "height": 844,
+        "navHeight": 103,
+        "ctaBottom": 609,
+        "visibleNavButtons": 4,
+        "smallestTap": 44,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "navHeight": 60,
+        "ctaBottom": 570,
+        "visibleNavButtons": 4,
+        "smallestTap": 50,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 430,
+        "height": 844,
+        "navHeight": 60,
+        "ctaBottom": 543,
+        "visibleNavButtons": 4,
+        "smallestTap": 50,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 600,
+        "height": 900,
+        "navHeight": 60,
+        "ctaBottom": 522,
+        "visibleNavButtons": 4,
+        "smallestTap": 50,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 601,
+        "height": 900,
+        "navHeight": 60,
+        "ctaBottom": 516,
+        "visibleNavButtons": 4,
+        "smallestTap": 50,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 768,
+        "height": 900,
+        "navHeight": 54,
+        "ctaBottom": 325,
+        "visibleNavButtons": 4,
+        "smallestTap": 44,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 900,
+        "navHeight": 54,
+        "ctaBottom": 325,
+        "visibleNavButtons": 4,
+        "smallestTap": 44,
+        "overflow": 0,
+        "navOverflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "navHeight": 54,
+        "ctaBottom": 304,
+        "visibleNavButtons": 4,
+        "smallestTap": 44,
+        "overflow": 0,
+        "navOverflow": 0
+      }
+    ],
+    "observations": [
+      "Metro Héroes: 1 de 27 registros",
+      "RED 211: 8 de 1982 registros",
+      "Metro Héroes: 1 de 27 registros",
+      "RED 211: 8 de 1982 registros",
+      "Metro Héroes: 1 de 27 registros",
+      "RED 211: 8 de 1982 registros",
+      "Teclado y ocho modos: aplicación",
+      "Teclado y ocho modos: respaldo sin app.js",
+      "Consulta restaurada: tablas RED y búsqueda 211"
+    ]
+  },
+  "unchangedDataSha256": {
+    "app.js": "3e5a4b3a76b68722439736f1ef028bc576e5b096b81d21f95727838558851c4d",
+    "data.json": "477c1a04acc8e55574c2e0aefefd75467350825f4861ef4a6ff44eb02c5dfb0c",
+    "redts-data.json.gz.b64": "d4d02fbac68d77291b41bf16ce768d33aca02f2d177c883d3f9b3c3c6dabff6e",
+    "gtfs-data.json": "65ef64ae0e7d9cd62a80a1735107d0306b6699b4a87d8b9ad9223f23ea275272",
+    "efe-trips.json": "2378e6e7452d8ad9856eaa8f844b8d6555287d49113101171a4dab39450fe7ba"
+  }
+}

@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs');
@@ -29,7 +30,7 @@ const getTime=(date,hour)=>new Date(date+'T'+hour+':00-03:00');
       await p.clock.install({time:getTime('2026-12-23','21:59')});
       await p.goto(origin,{waitUntil:'domcontentloaded'});
       const field=id=>p.locator('#'+id);
-      const panel=mode=>p.locator('.mode-button[data-mode="'+mode+'"]').click();
+      const panel=mode=>selectMode(p,mode);
       const arrival=field('arrivalResults');
       await field('arrivalMode').selectOption('metro');
       await p.waitForFunction(()=>document.querySelector('#gtfsSource')?.textContent.startsWith('GTFS '));

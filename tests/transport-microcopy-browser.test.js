@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const zlib=require('node:zlib');
@@ -43,7 +44,7 @@ async function snap(page,name,width){
   }
 }
 async function redTable(page){
-  await page.locator('.mode-button[data-mode=redts]').click();
+  await selectMode(page,'redts');
   await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
   const title=await page.locator('#redtsSheetTitle').innerText();
   const detail=await page.locator('#redtsPanel .footnote').innerText();

@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const url=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
@@ -16,7 +17,7 @@ const baseline=process.env.TEST_BASELINE==='1';
       page.on('pageerror',e=>errors.push(e.message));
       await page.clock.install({time:new Date('2026-12-18T22:27:00Z')});
       await page.goto(url,{waitUntil:'domcontentloaded'});
-      await page.locator('.mode-button[data-mode="po"]').click();
+      await selectMode(page,'po');
       const geo=page.locator('#locatePo'),list=page.locator('#locatePoNearby');
       assert.equal(await list.isVisible(),false);
       await geo.click();

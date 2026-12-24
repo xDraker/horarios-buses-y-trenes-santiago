@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium}=require('playwright');
@@ -19,7 +20,7 @@ const origin=process.env.PLANNER_TEST_ORIGIN||'http://127.0.0.1:4173';
       try{
         await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>document.querySelector('#gtfsSource')?.textContent.startsWith('GTFS '));
-        await page.locator('.mode-button[data-mode="planner"]').click();
+        await selectMode(page,'planner');
         await page.locator('#originInput').fill('Parque Bustamante');
         await page.locator('#destinationInput').fill('Protectora de la Infancia');
         await page.locator('#plannerDate').fill('2026-12-21');

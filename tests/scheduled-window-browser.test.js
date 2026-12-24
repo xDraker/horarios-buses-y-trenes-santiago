@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const url=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
@@ -15,7 +16,7 @@ const times=s=>Array.from(s.matchAll(/(\d{2}):(\d{2})(?::(\d{2}))?/g),m=>+m[1]*3
       await page.clock.install({time:new Date('2026-12-18T17:35:00Z')});
       await page.goto(url,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>document.querySelector('#gtfsSource')?.textContent.startsWith('GTFS '));
-      const panel=mode=>page.locator('.mode-button[data-mode="'+mode+'"]').click();
+      const panel=mode=>selectMode(page,mode);
       const cells=selector=>page.locator(selector).allTextContents().then(all=>all.flatMap(times));
       const check=(all,limited)=>{
         assert.ok(all.some(t=>t<START)&&all.some(t=>t>END));

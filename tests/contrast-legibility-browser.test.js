@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const crypto=require('node:crypto');
@@ -96,7 +97,7 @@ function check(s,minimumSizes={}){
       await snap(page,'#arrivalsPanel .method-note','home',width);
       // The navigation and forms remain intact at all seven CSS widths.
       for(const mode of modes){
-        await page.locator('.mode-button[data-mode="'+mode+'"]').click();
+        await selectMode(page,mode);
         assert.equal(await page.locator('#'+mode+'Panel').isVisible(),true);
         assert.equal(await page.locator('.mode-button[aria-pressed=true]').count(),1);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=1));
@@ -104,7 +105,7 @@ function check(s,minimumSizes={}){
       // Detailed data and contrast comparisons at the narrowest width,
       // a typical phone, and wide desktop; all queries use the same clock/data.
       if([320,390,1440].includes(width)){
-        const go=mode=>page.locator('.mode-button[data-mode="'+mode+'"]').click();
+        const go=mode=>selectMode(page,mode);
         await go('arrivals');await page.locator('#arrivalQuery').fill('PC7');await page.locator('#searchArrivals').click();
         await page.locator('#arrivalResults table').waitFor();
         results.redLive=await table(page,'#arrivalResults table');

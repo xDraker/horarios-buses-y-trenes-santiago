@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const fs=require('node:fs');
@@ -41,7 +42,7 @@ const today=new Date('2026-12-22T14:00:00Z');
       await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
       return {context,page,hits,errors,release};
     }
-    const mode=(p,m)=>p.locator('.mode-button[data-mode="'+m+'"]').click();
+    const mode=(p,m)=>selectMode(p,m);
     const ready=p=>p.waitForFunction(()=>!document.querySelector('#searchRoute').disabled);
     const rows=async p=>{
       await mode(p,'last');

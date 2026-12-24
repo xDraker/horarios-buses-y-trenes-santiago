@@ -7,18 +7,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261224-navigation">
+<link rel="manifest" href="manifest.json?v=20261224-counter-fallback">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261224-navigation">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261224-navigation">
-<link rel="stylesheet" href="styles.css?v=20261224-navigation">
+<link rel="icon" type="image/png" href="favicon.png?v=20261224-counter-fallback">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261224-counter-fallback">
+<link rel="stylesheet" href="styles.css?v=20261224-counter-fallback">
 </head>
 <body>
 <a class="skip-link" href="#inicio">Ir al contenido principal</a>
 <header class="top">
   <a class="brand" href="#inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261224-navigation" alt=""><div class="brand-copy"><h1 class="brand-title">Horarios de Buses y Trenes en Santiago</h1><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></div>
+    <img class="brand-icon" src="icon-192.png?v=20261224-counter-fallback" alt=""><div class="brand-copy"><h1 class="brand-title">Horarios de Buses y Trenes en Santiago</h1><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></div>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · PREDICCIONES RED</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -197,15 +197,15 @@
   </div>
   <section id="visitorStats" class="visitor-stats" data-goatcounter-site="draker" hidden aria-label="Visitas registradas">
     <div class="visitor-counts">
-      <div><strong id="visitorTotal">—</strong><div>Visitas totales</div></div>
-      <div><strong id="visitorToday">—</strong><div>Visitas hoy (UTC)</div></div>
+      <div><strong id="visitorTotal" data-visitor-state="loading">Cargando…</strong><div>Visitas totales</div></div>
+      <div><strong id="visitorToday" data-visitor-state="loading">Cargando…</strong><div>Visitas hoy (UTC)</div></div>
     </div>
     <small>GoatCounter · cifras agregadas, no personas únicas · actualización diferida</small>
   </section>
 </footer>
-<script defer src="visitor-counter.js?v=20261224-navigation"></script>
-<script src="transit-clock.js?v=20261224-navigation"></script>
-<script src="app.js?v=20261224-navigation"></script>
+<script defer src="visitor-counter.js?v=20261224-counter-fallback"></script>
+<script src="transit-clock.js?v=20261224-counter-fallback"></script>
+<script src="app.js?v=20261224-counter-fallback"></script>
 <script>
 // Navegación de respaldo: las ocho vistas conservan sus controles y eventos.
 (() => {

@@ -80,7 +80,7 @@ for(const [stop,route,liveLabel,liveDir,poLabel,poDir] of [
   assert.equal(match([L],[]).rows[0].destination,liveLabel);
   assert.equal(match([{...L,direction:poDir===0?'Regreso':'Ida'}],[P],false,verify).rows.length,2);
   assert.equal(match([L],[P,po(route,poLabel,1-poDir)],false,aliasProof(indexed,'desconocido')).rows.length,3);
-  assert.equal(match([L,{...L}],[P],false,verify).rows.length,3);
+  assert.equal(match([L,{...L}],[P],false,verify).rows.length,1); // Mismo código, destino, sentido y estado: duplicado RED.
 }
 const stationData={s:[['AB1','','',null,null,null,7]],poStopOffsets:{7:[[0],[1]]},poPatterns:[[0,0,null,0],[0,0,null,0]],r:[['Z99']],d:['(E) Central']};
 const station=po('Z99','(E) Central',0);
@@ -117,7 +117,7 @@ for(const [stop,route,liveLabel,poLabel,dir] of circuitCases){
   assert.equal(match([{...L,buses:[],status:'No hay buses que se dirijan al paradero'}],[P],false,verify).rows.length,1);
   assert.equal(match([L],[P],false,aliasProof(circuitIndex,'otro')).rows.length,2);
   assert.equal(match([{...L,direction:dir===0?'Retorno':'Ida'}],[P],false,verify).rows.length,2);
-  assert.equal(match([L,{...L}],[P],false,verify).rows.length,3);
+  assert.equal(match([L,{...L}],[P],false,verify).rows.length,1); // Mismo código, destino, sentido y estado: duplicado RED.
   assert.equal(match([L],[P,po(route,'Otro',1-dir)],false,verify).rows.length,route==='F03'?2:3);
   assert.equal(match([L],[po(route+'c',poLabel,dir)],false,verify).rows.length,2);
 }

@@ -42,7 +42,7 @@ echo "Regresiones históricas: aplicación candidata con datos congelados en $fi
 start_server "$lab"
 (
   cd "$lab"
-  for test in frontend-accessibility arrivals-accessibility-browser arrival-aliases-browser rail-geo-browser gtfs-startup-browser visitor-counter-browser browser-smoke redts-service-search-browser excel-table-semantics-browser planner-alternatives-browser transit-clock-browser metro-last-train-browser transport-microcopy-browser contrast-legibility-browser mobile-navigation-browser metro-christmas bus-christmas po-estimate-note-browser po-nearby-browser scheduled-window-browser; do
+  for test in frontend-accessibility arrivals-accessibility-browser arrival-aliases-browser arrival-circular-browser rail-geo-browser gtfs-startup-browser visitor-counter-browser browser-smoke redts-service-search-browser excel-table-semantics-browser planner-alternatives-browser transit-clock-browser metro-last-train-browser transport-microcopy-browser contrast-legibility-browser mobile-navigation-browser metro-christmas bus-christmas po-estimate-note-browser po-nearby-browser scheduled-window-browser; do
     node "tests/$test.test.js"
   done
 )

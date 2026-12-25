@@ -1,0 +1,15 @@
+{
+  "version": "V173.20261226",
+  "feedStart": "2026-12-26",
+  "feedEnd": "2027-01-31",
+  "agencies": [
+    "BAA",
+    "M",
+    "MT",
+    "RM"
+  ],
+  "metroRoutes": 9,
+  "busRoutes": 416,
+  "trips": 26137,
+  "stops": 18486
+}

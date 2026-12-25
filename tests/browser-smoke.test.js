@@ -6,6 +6,8 @@ const assert = require('node:assert/strict');
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   const pageErrors = [];
+  // The historical fixture is fixed to December 2026; do not use the runner's current date.
+  await page.clock.setFixedTime(new Date('2026-12-18T17:35:00Z'));
   await page.addInitScript(() => {
     window.__intervalDelays = [];
     const originalSetInterval = window.setInterval.bind(window);
@@ -15,6 +17,7 @@ const assert = require('node:assert/strict');
     };
   });
   page.on('pageerror', error => pageErrors.push(error.message));
+  await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4173'?route.continue():route.abort());
 
   try {
     await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });

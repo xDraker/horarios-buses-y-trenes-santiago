@@ -81,10 +81,10 @@ jobs:
           node tests/po-ts.test.js
           node tests/scheduled-window.test.js
           node --test tests/visitor-counter.test.js
-      - name: Install Playwright and Chromium
+      - name: Install Playwright and browsers
         run: |
           npm install --no-save eslint@9 globals@15 playwright@1.57.0
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
       - name: Run browser smoke tests
         run: |
           python -m http.server 4173 > /tmp/horarios-http.log 2>&1 &
@@ -110,6 +110,17 @@ jobs:
           node tests/mobile-navigation-browser.test.js
           node tests/metro-christmas.test.js
           node tests/bus-christmas.test.js
+          for engine in chromium firefox webkit; do
+            TEST_ENGINE="$engine" EVIDENCE_DIR=/tmp/frontend-audit-evidence node tests/frontend-audit-regression.test.js
+          done
+      - name: Upload browser audit screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-audit-screenshots
+          path: /tmp/frontend-audit-evidence
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Compare initial GTFS requests against eager baseline
         if: github.event_name == 'pull_request'
         run: |

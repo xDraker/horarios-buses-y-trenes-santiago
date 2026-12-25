@@ -192,3 +192,7 @@ A 390 px el CTA sube 235 px (25,2% de la distancia original desde arriba). En 32
 ### Estado posterior
 
 PR 1 #106 fue fusionado y desplegado, CI main 51489692929 y Pages 51489690035 aprobados; se verificaron los cinco recursos publicados. Véase [seguimiento consolidado de las dos auditorías](frontend-audit-consolidated.md) para el nuevo orden autorizado y hallazgos H01–H11 del informe complementario. Los identificadores A/H01–A/H13 de este informe permanecen históricos.
+
+## Validación final
+
+El saneamiento posterior completó H01–H11 del informe B. Consulte [el seguimiento consolidado](frontend-audit-consolidated.md) y [la repetición integral de los detectores, pruebas y resultados](frontend-audit-final.md), que preservan los hallazgos adicionales A/H12–H13 y los detalles residuales de esta auditoría.

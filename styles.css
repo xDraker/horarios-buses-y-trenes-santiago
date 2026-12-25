@@ -247,7 +247,7 @@ footer .creator-copyright{color:#5c6b7e}
 @media(max-width:375px){.top{gap:4px}}
 
 /* H07/H10: navegación por categoría, sin cambiar las ocho vistas. */
-.mode-switch .mode-icon{flex:none;max-width:18px;max-height:18px}
+.mode-switch .mode-icon{flex:none;width:22px;height:22px}
 .mode-switch .mode-label{min-width:0;overflow-wrap:normal}
 .mode-switch .group-button:focus-visible{outline:3px solid #164984;outline-offset:-3px}
 .mode-switch .category-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}

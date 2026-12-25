@@ -142,10 +142,13 @@ async function assertData(page) {
         const header=el.closest('.top').getBoundingClientRect();
         return [...el.querySelectorAll('button')].filter(b=>!b.hidden).map(b=>{
           const r=b.getBoundingClientRect();
-          return {id:b.id,inside:r.left>=header.left&&r.right<=header.right&&r.top>=header.top&&r.bottom<=header.bottom};
+          const style=getComputedStyle(b);
+          return {id:b.id,height:r.height,fontSize:style.fontSize,padding:style.padding,inside:r.left>=header.left&&r.right<=header.right&&r.top>=header.top&&r.bottom<=header.bottom};
         });
       });
       assert.ok(bounds.every(b=>b.inside),JSON.stringify({width,bounds}));
+      assert.equal(bounds.length,3);
+      assert.ok(bounds.every(b=>b.height>=44&&b.height===bounds[0].height&&b.fontSize===bounds[0].fontSize&&b.padding===bounds[0].padding),JSON.stringify({width,bounds}));
     }
     await page.locator('#installPwa').evaluate(button=>{button.hidden=true;});
     await page.setViewportSize({width:390,height:844});

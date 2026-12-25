@@ -68,3 +68,28 @@ for(const [route,live,po] of [['Z99','Metro Carlos Valdovinos','(M) Carlos Valdo
  assert.equal(match([service(route,live)],tuples.map(group),false,proof(makeData('t1',tuples),'t1')).rows.length,2);
 }
 console.log('19 paraderos, 205 pares ambiguos; duplicados, buses, alias y destinos no verificados aprobados.');
+
+// 25 Dec 00:40, PA88: one genuine predictive response plus one confirmed
+// empty response for the same service, destination and RED direction.
+const followup=require('./fixtures/red-b02n-pa88-20261225.json');
+const b02groups=[group(['b02n',0,'© El Barrero - Plaza Italia'])];
+const b02proof=proof(makeData('pa88',[['b02n',0,'© El Barrero - Plaza Italia']]),'pa88');
+for(const records of [followup.services,followup.services.slice().reverse()]){
+ const response=match(records,b02groups,false,b02proof);
+ assert.equal(response.rows.length,1);
+ assert.equal(response.rows[0].po.destination,'© El Barrero - Plaza Italia');
+ assert.deepEqual(response.rows[0].live.buses,followup.services.find(s=>s.code==='01').buses);
+ assert.equal(response.rows[0].live.code,'01');
+}
+const positive=followup.services.find(s=>s.code==='01'),empty=followup.services.find(s=>s.code==='10');
+const twoBuses={...positive,code:'00',status:'Información de tiempos de los próximos 2 buses',buses:[...positive.buses,{eta:'Mas de 55 min',distance:'12345'}]};
+assert.deepEqual(dedup([empty,twoBuses])[0].buses,twoBuses.buses);
+assert.equal(dedup([positive,empty,{...empty}]).length,1);
+for(const other of [
+ {...empty,direction:'2'},{...empty,destination:'Otro destino'},{...empty,service:'B02'},
+ {...empty,status:'Error no reconocido'},{...empty,code:'20'},{...empty,buses:[{eta:'4 min'}]}
+])assert.equal(dedup([positive,other]).length,2);
+assert.equal(dedup([{...positive,buses:[]},empty]).length,2);
+assert.equal(dedup([positive,twoBuses,empty]).length,3);
+assert.equal(dedup([positive,empty,{...empty,code:'20'}]).length,3);
+console.log('PA88 B02n/B02N: predicción positiva prevalece sobre respuesta vacía conocida; conflictos restantes preservados.');

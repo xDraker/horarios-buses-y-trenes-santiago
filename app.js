@@ -2226,17 +2226,22 @@ function redStopDestinationAliasProof(data,stop){
   };
 }
 function mergeDuplicateRedServices(services){
-  const positions=new Map(),result=[];
+  const positions=new Map(),result=[],byIdentity=new Map();
   for(const service of services){
     const route=String(service.service??'').trim().toUpperCase();
     const destination=redDestinationKey(service.destination);
     const direction=String(service.direction??'').trim().toLowerCase();
-    // Sin destino o sentido no existe identidad suficiente. Nunca juntar
-    // variantes de código distintas ni estados/respuestas contradictorios.
-    const key=/^[A-Z0-9]+$/.test(route)&&destination&&direction?
-      JSON.stringify([route,destination,direction,service.status??null,service.code??null]):'';
+    // Sin destino/sentido no hay identidad suficiente. No juntar variantes
+    // distintas ni eliminar estados contradictorios por defecto.
+    const identityKey=/^[A-Z0-9]+$/.test(route)&&destination&&direction?
+      JSON.stringify([route,destination,direction]):'';
+    const key=identityKey?JSON.stringify([identityKey,service.status??null,service.code??null]):'';
     if(!key||!positions.has(key)){
-      if(key)positions.set(key,result.length);
+      if(key){
+        positions.set(key,result.length);
+        if(!byIdentity.has(identityKey))byIdentity.set(identityKey,[]);
+        byIdentity.get(identityKey).push(result.length);
+      }
       result.push(service);continue;
     }
     const i=positions.get(key),previous=result[i];
@@ -2250,7 +2255,24 @@ function mergeDuplicateRedServices(services){
     }
     result[i]={...previous,buses};
   }
-  return result;
+  // RED puede devolver el mismo recorrido (incluidas diferencias de caja)
+  // con código 00/01 y predicción, más una fila 10 inequívocamente vacía.
+  // Preferir la respuesta positiva solo si es la única y las demás son
+  // exclusivamente «sin buses». No resolver otros conflictos de estados.
+  const hasPrediction=row=>['00','01'].includes(String(row.code))&&
+    (row.buses||[]).some(bus=>typeof bus.eta==='string'&&bus.eta.trim());
+  const hasNoBuses=row=>String(row.code)==='10'&&!(row.buses||[]).length&&
+    String(row.status||'').trim()==='No hay buses que se dirijan al paradero';
+  const omit=new Set();
+  for(const indices of byIdentity.values()){
+    if(indices.length<2)continue;
+    const positives=indices.filter(i=>hasPrediction(result[i]));
+    if(positives.length!==1||!indices.every(i=>i===positives[0]||hasNoBuses(result[i])))continue;
+    const first=indices[0];
+    result[first]=result[positives[0]];
+    for(const i of indices)if(i!==first)omit.add(i);
+  }
+  return result.filter((_,i)=>!omit.has(i));
 }
 function matchRedArrivalRows(services,groups,pc7Route103Proof=false,aliasProof=()=>false){
   const rows=mergeDuplicateRedServices(services).map(service=>({service:service.service||'',destination:service.destination||'',live:service,po:null}));

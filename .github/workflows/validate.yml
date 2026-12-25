@@ -66,10 +66,11 @@ jobs:
           node --check transit-clock.js
           node --check service-worker.js
           node --check visitor-counter.js
+          node --check offline-download.js
       - name: Detect undefined identifiers (ESLint)
         run: |
           npm install --no-save eslint@9 globals@15
-          npx eslint app.js transit-clock.js service-worker.js
+          npx eslint app.js transit-clock.js service-worker.js offline-download.js
       - name: Run application logic regression tests
         run: |
           node tests/app-logic.test.js

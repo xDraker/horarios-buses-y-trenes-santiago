@@ -54,5 +54,6 @@ echo 'Regresiones con fuentes actuales, sin reemplazar archivos del checkout'
 start_server "$root"
 node tests/current-gtfs-browser.test.js
 for engine in chromium firefox webkit; do
+  TEST_ENGINE="$engine" EVIDENCE_DIR=/tmp/frontend-audit-evidence node tests/offline-download-browser.test.js
   TEST_ENGINE="$engine" EVIDENCE_DIR=/tmp/frontend-audit-evidence node tests/frontend-audit-regression.test.js
 done

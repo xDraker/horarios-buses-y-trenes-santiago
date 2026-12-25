@@ -262,3 +262,14 @@ footer .creator-copyright{color:#5c6b7e}
 @media(min-width:701px){
   .mode-switch .category-row,#nav-horarios{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Descarga manual: no aumenta la altura de la portada hasta que se consulta el estado. */
+.offline-button[hidden],.offline-panel[hidden],.offline-panel [hidden]{display:none!important}
+.offline-button{min-height:44px}
+.offline-panel{margin:0 0 12px;padding:12px 14px;background:#fff;border:1px solid #dce4ed;border-left:3px solid #174d7a;color:#182536;font-size:var(--type-note);line-height:1.45}
+.offline-panel p{margin:0 0 5px;font-weight:600}
+.offline-panel small{color:var(--text-muted);font-size:var(--type-note)}
+.offline-panel progress{display:block;width:100%;height:12px;margin:6px 0;accent-color:#174d7a}
+#offlineProgressText{display:block;color:var(--text-muted);margin-bottom:5px;font-variant-numeric:tabular-nums}
+@media(max-width:650px){.top-actions{flex-wrap:wrap}.offline-button{font-size:12px}}
+@media(min-width:651px) and (max-width:920px){.top-actions .source{display:none}}

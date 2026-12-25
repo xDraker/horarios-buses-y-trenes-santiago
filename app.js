@@ -557,6 +557,68 @@ function findLatestJourneys(originValue,destinationValue,dateValue,transferMinut
   return {journeys:unique,dateValue,transferMinutes,latestDeparture:true};
 }
 
+// A different transfer path can be useful even when its first and last lines
+// match an existing itinerary. Explore simple Metro paths against the same
+// timetable index, keeping the established results and limiting detours.
+function findMetroTransferAlternatives(index,origin,destination,departureSeconds,transferMinutes,journeys){
+  if(journeys.length>=3||!journeys.length)return [];
+  const metro=journeys.filter(j=>j.legs.every(l=>isMetroRoute(l.routeId)));
+  if(!metro.length||!origin.routes.some(isMetroRoute)||!destination.routes.some(isMetroRoute))return [];
+  const fastest=metro.reduce((a,b)=>a.time<=b.time?a:b);
+  const maxTransfers=Math.min(3,fastest.transfers),latest=fastest.time+15*60;
+  if(maxTransfers===0)return [];
+  const interchanges=gtfs.stations.filter(s=>s.routes.filter(isMetroRoute).length>1);
+  const candidates=new Map(),existing=new Set(journeys.map(journeySignature));
+  function bestLeg(state,routeId,toKey){
+    const minDeparture=state.time+(state.legs.length?transferMinutes*60:0);
+    let best=null;
+    for(const o of index.byStation.get(state.station)||[]){
+      if(o.departure<minDeparture)continue;
+      if(o.departure>latest||(best&&o.departure>=best.leg.arrival))break;
+      const trip=gtfs.trips[o.tripIndex];if(trip[0]!==routeId)continue;
+      const seen=new Set(state.seen);
+      for(let i=o.pos+1;i<trip[4].length;i++){
+        const row=trip[4][i],key=gtfs.stops[row[0]][1];
+        if(seen.has(key)||row[1]>latest)break;
+        seen.add(key);
+        if(key!==toKey||row[4]!==1)continue;
+        if(!best||row[1]<best.leg.arrival){
+          const meta=routeMeta(routeId);
+          best={seen,leg:{routeId,source:'GTFS',tripIndex:o.tripIndex,routeName:meta.name,color:meta.color,direction:trip[2],express:trip[7]===1,fromKey:state.station,toKey,from:stationName(state.station),to:stationName(toKey),departure:o.departure,arrival:row[1],wait:o.departure-state.time,transfer:state.legs.length?o.departure-state.time:null,approximate:trip[5]===1,headway:trip[6]||0}};
+        }
+        break;
+      }
+    }
+    return best;
+  }
+  function visit(state,routeId){
+    const used=new Set(state.used);used.add(routeId);
+    const targets=[];
+    if(destination.routes.includes(routeId))targets.push(destination);
+    if(state.legs.length<maxTransfers){
+      for(const station of interchanges){
+        if(station.key===destination.key||state.seen.has(station.key)||!station.routes.includes(routeId))continue;
+        if(station.routes.some(r=>isMetroRoute(r)&&!used.has(r)))targets.push(station);
+      }
+    }
+    for(const target of targets){
+      const next=bestLeg(state,routeId,target.key);if(!next)continue;
+      const legs=[...state.legs,next.leg];
+      if(target.key===destination.key){
+        const itinerary={station:target.key,time:next.leg.arrival,lastRoute:routeId,transfers:legs.length-1,legs};
+        const signature=journeySignature(itinerary);if(existing.has(signature))continue;
+        const prev=candidates.get(signature);
+        if(!prev||itinerary.time<prev.time)candidates.set(signature,itinerary);
+        continue;
+      }
+      // Paths may not repeat a line or a traversed station, even when an
+      // intermediate station permits another transfer.
+      for(const route of target.routes)if(isMetroRoute(route)&&!used.has(route))visit({station:target.key,time:next.leg.arrival,legs,seen:next.seen,used},route);
+    }
+  }
+  for(const route of origin.routes.filter(isMetroRoute))visit({station:origin.key,time:departureSeconds,legs:[],seen:new Set([origin.key]),used:new Set()},route);
+  return [...candidates.values()].sort((a,b)=>a.time-b.time||a.transfers-b.transfers||a.legs[0].departure-b.legs[0].departure).slice(0,3-journeys.length);
+}
 function findJourneysByLine(originValue,destinationValue,dateValue,departureSeconds,transferMinutes){
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
@@ -600,6 +662,7 @@ function findJourneysByLine(originValue,destinationValue,dateValue,departureSeco
     journeys.push(journey);
     represented.add(routeId);
   }
+  journeys.push(...findMetroTransferAlternatives(index,origin,destination,departureSeconds,transferMinutes,journeys));
   journeys.sort((a,b)=>a.legs[0].departure-b.legs[0].departure||a.time-b.time);
   return {journeys,dateValue,transferMinutes};
 }

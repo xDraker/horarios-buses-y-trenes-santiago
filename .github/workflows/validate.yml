@@ -9,24 +9,30 @@ on:
       - "*.html"
       - "*.css"
       - "*.json"
+      - "*.json.gz"
+      - "*.json.gz.b64"
       - "backend/**"
       - "scripts/**"
       - ".github/workflows/**"
       - "*.png"
       - "tests/**"
       - "tools/**/*.py"
+      - "tools/**/*.sh"
   pull_request:
     paths:
       - "*.js"
       - "*.html"
       - "*.css"
       - "*.json"
+      - "*.json.gz"
+      - "*.json.gz.b64"
       - "backend/**"
       - "scripts/**"
       - ".github/workflows/**"
       - "*.png"
       - "tests/**"
       - "tools/**/*.py"
+      - "tools/**/*.sh"
   workflow_dispatch:
 
 concurrency:
@@ -80,39 +86,14 @@ jobs:
           node tests/po-nearby.test.js
           node tests/po-ts.test.js
           node tests/scheduled-window.test.js
+          node tests/bus-holidays.test.js
           node --test tests/visitor-counter.test.js
       - name: Install Playwright and browsers
         run: |
           npm install --no-save eslint@9 globals@15 playwright@1.57.0
           npx playwright install --with-deps chromium firefox webkit
-      - name: Run browser smoke tests
-        run: |
-          python -m http.server 4173 > /tmp/horarios-http.log 2>&1 &
-          SERVER_PID=$!
-          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then break; fi
-            sleep 1
-          done
-          node tests/frontend-accessibility.test.js
-          node tests/arrivals-accessibility-browser.test.js
-          node tests/rail-geo-browser.test.js
-          node tests/gtfs-startup-browser.test.js
-          node tests/visitor-counter-browser.test.js
-          node tests/browser-smoke.test.js
-          node tests/redts-service-search-browser.test.js
-          node tests/excel-table-semantics-browser.test.js
-          node tests/planner-alternatives-browser.test.js
-          node tests/transit-clock-browser.test.js
-          node tests/metro-last-train-browser.test.js
-          node tests/transport-microcopy-browser.test.js
-          node tests/contrast-legibility-browser.test.js
-          node tests/mobile-navigation-browser.test.js
-          node tests/metro-christmas.test.js
-          node tests/bus-christmas.test.js
-          for engine in chromium firefox webkit; do
-            TEST_ENGINE="$engine" EVIDENCE_DIR=/tmp/frontend-audit-evidence node tests/frontend-audit-regression.test.js
-          done
+      - name: Run historical and current-feed browser regressions
+        run: bash tools/run_frontend_browser_tests.sh
       - name: Upload browser audit screenshots
         if: always()
         uses: actions/upload-artifact@v4

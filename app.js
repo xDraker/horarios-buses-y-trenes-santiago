@@ -974,12 +974,15 @@ function busDepartureField(dateValue){
   return [4,7,8][dayType];
 }
 function busDepartureLabel(){return document.getElementById('busDepartureMode').value==='first'?'Primera salida':'Última salida'}
-// Navidad 2026 usa las ventanas de domingo/festivo del Anexo 1.
-const BUS_CHRISTMAS_DATE='2026-12-25';
+// Anexo 1 distingue Laboral, Sábado y Domingo/Festivos, igual que el PO.
 function busDayTypeIndex(dateValue){
-  if(dateValue===BUS_CHRISTMAS_DATE)return 2;
-  const day=new Date(dateValue+'T12:00:00').getDay();
-  return day===6?1:day===0?2:0;
+  const day=poDayInfo(dateValue).day;
+  return day==='Sábado'?1:day==='Domingo y Festivos'?2:0;
+}
+function busHolidayNote(dateValue){
+  const holiday=poHoliday(dateValue);
+  if(!holiday)return '';
+  return ' '+holiday+': se usan horarios estimados de domingo y festivos, no un horario especial confirmado.';
 }
 function busTimeForStop(stop,active,dateValue){
   const grouped=new Map(),field=busDepartureField(dateValue),first=document.getElementById('busDepartureMode').value==='first';
@@ -1019,7 +1022,7 @@ function renderBus(){
     target.textContent='No hay horarios programados vigentes de buses RED para '+date+'. '+(/^\d{8}$/.test(start)&&/^\d{8}$/.test(end)&&start<=end?'El GTFS de buses cubre del '+start.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3')+' al '+end.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3')+'. ':'')+'Las predicciones RED en vivo se consultan por separado en Próximas Llegadas.';
     return;
   }
-  document.getElementById('busCalendarNote').textContent='Calendario aplicado: '+busDayLabel(date)+' '+date.split('-').reverse().join('-')+'. RED (Anexo 1, basado en itinerarios del Anexo 8) define la primera y última salida desde el primer paradero de cada sentido. Los horarios de los paraderos siguientes se calculan sumando los tiempos de recorrido del GTFS; las frecuencias intermedias siguen siendo estimadas.'+(date===BUS_CHRISTMAS_DATE?' Navidad: se usan horarios estimados de domingo y festivos, no un horario especial confirmado.':'');
+  document.getElementById('busCalendarNote').textContent='Calendario aplicado: '+busDayLabel(date)+' '+date.split('-').reverse().join('-')+'. RED (Anexo 1, basado en itinerarios del Anexo 8) define la primera y última salida desde el primer paradero de cada sentido. Los horarios de los paraderos siguientes se calculan sumando los tiempos de recorrido del GTFS; las frecuencias intermedias siguen siendo estimadas.'+busHolidayNote(date);
   const active=busActive(date),rows=[],stopMatches=[];
   const stopFilter=document.getElementById('busStopFilterInput')?.value.trim()||'',stopFilterKey=busNorm(stopFilter);
   const routeMatches=busData.r.map((r,i)=>({r,i})).filter(x=>busNorm(x.r[0]+' '+x.r[1]).includes(q));

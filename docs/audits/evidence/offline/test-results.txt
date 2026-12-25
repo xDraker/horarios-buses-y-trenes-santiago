@@ -1,0 +1,9 @@
+chromium 158.0.8127.0: paquete íntegro 25 archivos, 20777103 bytes, 8 modos, EFE, Metro, RED, PO, planificador, legal; fallo inicial y actualización fallida seguros; aviso de vigencia; 0 intentos de red sin respuesta satisfactoria.
+firefox 144.0.2: paquete íntegro 25 archivos, 20777103 bytes, 8 modos, EFE, Metro, RED, PO, planificador, legal; fallo inicial y actualización fallida seguros; aviso de vigencia; 22 intentos de red sin respuesta satisfactoria.
+webkit 26.0: paquete íntegro 25 archivos, 20777103 bytes, 8 modos, EFE, Metro, RED, PO, planificador, legal; fallo inicial y actualización fallida seguros; aviso de vigencia; 21 intentos de red sin respuesta satisfactoria.
+V173.20261226, copia aislada, mismo código:
+chromium 158.0.8127.0: paquete íntegro 25 archivos, 20777019 bytes, 8 modos, EFE, Metro, RED, PO, planificador, legal; fallo inicial y actualización fallida seguros; aviso de vigencia; 0 intentos de red sin respuesta satisfactoria.
+38 suites JS preexistentes aprobadas; frontend-accessibility se repitió después de renombrar la región informativa sin modificar el test. 37 pruebas Python, ESLint y sintaxis aprobados.
+Matriz chromium: 9 anchos, ocho modos por ancho.
+Matriz firefox: 9 anchos, ocho modos por ancho.
+Matriz webkit: 9 anchos, ocho modos por ancho.

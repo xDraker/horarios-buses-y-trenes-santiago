@@ -42,6 +42,10 @@ Web independiente, instalable como PWA, para consultar transporte público de Sa
 - **Primeras y últimas salidas:** trenes por estación, línea y sentido; buses por parada o recorrido.
 - **Tablas Excel:** 15 hojas del libro de Metro y tabla RED-TS de referencia.
 
+## Uso sin conexión
+
+En la cabecera, pulsa **Descargar offline** con conexión, desde Safari o desde la PWA instalada, y espera el mensaje de descarga completa (aprox. 20 MB, según las fuentes vigentes). Guarda la aplicación, las tablas, GTFS ferroviario y RED, PO y EFE. Puedes consultar horarios programados y estimados, primeras/últimas salidas y el planificador sin red. Predicciones RED en vivo, estadísticas y enlaces externos requieren conexión. Comprueba las fechas guardadas, no confundas datos cacheados con información actual y utiliza **Actualizar offline** al renovarse los datos. El navegador puede liberar el almacenamiento; si hay una versión nueva de la aplicación, prepara nuevamente la descarga. [Guía y pruebas offline](docs/offline-download.md).
+
 ## Contador de visitas
 
 El pie de la [web de horarios](https://horariosbustrenmetrostgo.runs-on.dev/) muestra **Visitas totales** y **Visitas hoy** cuando GoatCounter devuelve cifras para la portada. Son visitas agregadas, no personas únicas. El día del contador corresponde a UTC, independientemente de la zona horaria de las consultas de transporte. Si una cifra no está disponible, aparece «Sin datos»; un cero solo indica que GoatCounter devolvió un cero. Si ninguna cifra está disponible, el panel no aparece. GitHub y los previews no registran visitas. Consulta la [guía del contador](docs/contador-visitas.md) y el [aviso legal de la web](https://horariosbustrenmetrostgo.runs-on.dev/aviso-legal.html).

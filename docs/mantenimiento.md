@@ -28,6 +28,10 @@ En todas las comprobaciones operacionales, usar `America/Santiago`. Un día de E
 4. **Metro y REDTS:** [Metro](../.github/workflows/update-metro.yml) y [REDTS](../.github/workflows/update-redts.yml) usan `tools/update_excel.py`. Probar con una copia de la entrada y comparar hojas previstas, filas, encabezados y tiempos con el origen. Los flujos con `--remove-source` retiran el Excel de entrada del árbol tras importar; conservar el original por separado.
 5. Para validar localmente, revisar [CI](../.github/workflows/validate.yml) y los tests `tests/app-logic.test.js`, `tests/browser-smoke.test.js` y `tools/test_*.py`. Usar una copia o fixtures y evitar tráfico externo intensivo. El [probe RED](../.github/workflows/red-predictor-probe.yml) existente contacta al proveedor; no repetirlo como prueba de carga.
 
+## Descarga manual offline
+
+El botón de la cabecera descarga un paquete completo solo por acción explícita. El service worker usa una lista cerrada de archivos del mismo origen y dos espacios alternos de caché; publica la confirmación solo al validar todos los archivos. Si falla una descarga o la fuente cambia durante ella, no reemplaza el paquete completo anterior. El acceso conectado permanece red primero para datos y páginas. Ver [guía y prueba reproducible](offline-download.md). Ante un cambio de versión se debe preparar un nuevo paquete; la caché anterior no se considera válida en el nuevo código.
+
 ## Privacidad y recuperación
 
 - Para validar un cambio, no registrar credenciales, tokens, coordenadas, direcciones IP ni consultas individuales. Revisar la red del navegador si se cambia la geolocalización, analítica o terceros. Configurar analítica y documentar su comportamiento solo después de aprobarla; este manual no declara aprobado un contador ni una política nueva.

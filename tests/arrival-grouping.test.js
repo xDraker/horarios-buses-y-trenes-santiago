@@ -92,3 +92,36 @@ assert.equal(match([live('Z99','Estación Central','Ida')],[po('Z99','(E) Centra
 const opposite=aliasProof({...stationData,poPatterns:[[0,0,null,0],[0,1,null,0]]},'ab1');
 assert.equal(match([live('Z99','Estación Central','1')],[station],false,opposite).rows.length,2);
 console.log('RED source matching: PC7, PC495, PC467, station prefixes and ambiguous directions passed.');
+
+// PG1780/PG1202/PG2063/PG1200: todos los patrones del servicio en el
+// paradero comparten sentido y headsign en V171 y V173. RED usa sectores.
+const circuitIndex={
+  s:[['PG1780','','',null,null,null,1],['PG1202','','',null,null,null,2],['PG2063','','',null,null,null,3],['PG1200','','',null,null,null,4]],
+  poStopOffsets:{1:[[0]],2:[[0],[2]],3:[[1]],4:[[0],[1]]},
+  poPatterns:[[0,0,null,0],[1,0,null,1],[2,1,null,2]],
+  r:[['G09'],['G39'],['F03']],d:['© Santa Margarita - Lo Blanco','© Lo Espejo - Santa Mercedes','(M) Plaza Puente Alto']
+};
+const circuitCases=[
+  ['pg1780','G09','Santa Margarita','© Santa Margarita - Lo Blanco',0],
+  ['pg2063','G39','Santa Margarita','© Lo Espejo - Santa Mercedes',0],
+  ['pg1200','G39','Villa Cordillera','© Lo Espejo - Santa Mercedes',0],
+  ['pg1202','F03','Metro Pza. Puente Alto','(M) Plaza Puente Alto',1]
+];
+for(const [stop,route,liveLabel,poLabel,dir] of circuitCases){
+  const L=live(route,liveLabel,dir===0?'1':'2'), P=po(route,poLabel,dir);
+  const verify=aliasProof(circuitIndex,stop);
+  const matched=match([L],[P],false,verify);
+  assert.equal(matched.rows.length,1,stop);
+  assert.deepEqual(labels(matched.rows[0]),{primary:poLabel,redAlias:route==='F03'?'':liveLabel});
+  assert.equal(matched.rows[0].live,L);assert.equal(matched.rows[0].po,P);
+  assert.equal(match([{...L,buses:[],status:'No hay buses que se dirijan al paradero'}],[P],false,verify).rows.length,1);
+  assert.equal(match([L],[P],false,aliasProof(circuitIndex,'otro')).rows.length,2);
+  assert.equal(match([{...L,direction:dir===0?'Retorno':'Ida'}],[P],false,verify).rows.length,2);
+  assert.equal(match([L,{...L}],[P],false,verify).rows.length,3);
+  assert.equal(match([L],[P,po(route,'Otro',1-dir)],false,verify).rows.length,route==='F03'?2:3);
+  assert.equal(match([L],[po(route+'c',poLabel,dir)],false,verify).rows.length,2);
+}
+const ambiguousCircuit=aliasProof({...circuitIndex,poPatterns:[...circuitIndex.poPatterns,[0,1,null,0]],poStopOffsets:{...circuitIndex.poStopOffsets,1:[[0],[3]]}},'pg1780');
+assert.equal(match([live('G09','Santa Margarita','1')],[po('G09','© Santa Margarita - Lo Blanco')],false,ambiguousCircuit).rows.length,2);
+assert.equal(match([live('G09','Santa Margarita','1')],[po('G09','© Santa Margarita - Lo Blanco / Otro')],false,aliasProof(circuitIndex,'pg1780')).rows.length,2);
+console.log('Circuitos y Plaza: cinco criterios de exclusión y cuatro agrupaciones verificadas.');

@@ -2189,7 +2189,7 @@ function redDestinationAliasKey(destination){
   const label=String(destination||'').trim()
     .replace(/^\(m\)\s*/i,'Metro ')
     .replace(/^\(e\)\s*/i,'Estación ');
-  return redDestinationKey(label,true).split(' ').map(word=>word==='pque'?'parque':word==='hosp'?'hospital':word).join(' ');
+  return redDestinationKey(label,true).split(' ').map(word=>word==='pque'?'parque':word==='hosp'?'hospital':word==='pza'?'plaza':word).join(' ');
 }
 function redIndexedStopPatterns(data,stop){
   if(!data?.poPatterns||!data?.poStopOffsets)return [];
@@ -2234,7 +2234,15 @@ function matchRedArrivalRows(services,groups,pc7Route103Proof=false,aliasProof=(
       liveKey==='san joaquin'&&poKey==='san luis de macul'&&
       rows.filter(other=>busNorm(other.service)==='103').length===1&&
       groups.filter(other=>busNorm(other.route)==='103').length===1;
-    return exact||abbr||verifiedAlias||historical?[index]:[];
+    // Los circuitos tienen una etiqueta GTFS de recorrido completo (©), mientras
+    // RED puede nombrar un sector intermedio distinto. Solo asociar si el índice
+    // del paradero demuestra un único sentido y destino del servicio completo,
+    // y hay exactamente una fila por fuente para ese código (incluidas variantes).
+    const circular=String(group.destination||'').trim().startsWith('©')&&
+      aliasProof(route,group.direction,redDestinationAliasKey(group.destination))&&
+      rows.filter(other=>busNorm(other.service)===route).length===1&&
+      groups.filter(other=>busNorm(other.route)===route).length===1;
+    return exact||abbr||verifiedAlias||historical||circular?[index]:[];
   }));
   const degree=new Map();
   for(const set of candidates)for(const index of set)degree.set(index,(degree.get(index)||0)+1);

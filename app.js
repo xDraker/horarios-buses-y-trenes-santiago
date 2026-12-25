@@ -2185,11 +2185,17 @@ function redNamedDirection(value){
   return null; // No equiparar las numeraciones de las dos fuentes.
 }
 // Expandir solo abreviaturas explícitas; nunca eliminar Metro/Estación.
-function redDestinationAliasKey(destination){
+function redDestinationAliasKey(destination,route=''){
   const label=String(destination||'').trim()
     .replace(/^\(m\)\s*/i,'Metro ')
     .replace(/^\(e\)\s*/i,'Estación ');
-  return redDestinationKey(label,true).split(' ').map(word=>word==='pque'?'parque':word==='hosp'?'hospital':word==='pza'?'plaza':word).join(' ');
+  const key=redDestinationKey(label,true).split(' ').map(word=>word==='pque'?'parque':word==='hosp'?'hospital':word==='pza'?'plaza':word==='sn'?'san':word).join(' ');
+  // Equivalencias documentadas en la auditoría, no coincidencias por prefijo
+  // ni una regla general de plurales. Se comprueban contra GTFS del paradero.
+  if(key==='metro b de la florida'||key==='metro bellavista la florida')return 'metro bellavista de la florida';
+  if(route==='d10'&&key==='metro carlos valdovino')return 'metro carlos valdovinos';
+  if(route==='i12'&&key==='pueblito la farfan')return 'pueblito la farfana';
+  return key;
 }
 function redIndexedStopPatterns(data,stop){
   if(!data?.poPatterns||!data?.poStopOffsets)return [];
@@ -2208,15 +2214,46 @@ function hasPc7Route103Proof(data,stop){
 }
 function redStopDestinationAliasProof(data,stop){
   let patterns;
-  return (route,direction,destination)=>{
-    if(direction!==0&&direction!==1)return false;
+  return (route,direction,destination,wholeRoute=false)=>{
+    if((direction!==0&&direction!==1)||!destination)return false;
     patterns??=redIndexedStopPatterns(data,stop);
     const routePatterns=patterns.filter(p=>busNorm(data.r[p[0]]?.[0])===route);
-    return routePatterns.length>0&&routePatterns.every(p=>p[1]===direction&&redDestinationAliasKey(data.d[p[3]])===destination);
+    const matching=routePatterns.filter(p=>redDestinationAliasKey(data.d[p[3]],route)===destination);
+    // Un alias puede identificar un solo destino aun si el paradero recibe
+    // ambos sentidos. Para el circuito con etiquetas distintas se exige la
+    // prueba más estricta de todos los patrones del servicio.
+    return matching.length>0&&matching.every(p=>p[1]===direction)&&(!wholeRoute||matching.length===routePatterns.length);
   };
 }
+function mergeDuplicateRedServices(services){
+  const positions=new Map(),result=[];
+  for(const service of services){
+    const route=String(service.service??'').trim().toUpperCase();
+    const destination=redDestinationKey(service.destination);
+    const direction=String(service.direction??'').trim().toLowerCase();
+    // Sin destino o sentido no existe identidad suficiente. Nunca juntar
+    // variantes de código distintas ni estados/respuestas contradictorios.
+    const key=/^[A-Z0-9]+$/.test(route)&&destination&&direction?
+      JSON.stringify([route,destination,direction,service.status??null,service.code??null]):'';
+    if(!key||!positions.has(key)){
+      if(key)positions.set(key,result.length);
+      result.push(service);continue;
+    }
+    const i=positions.get(key),previous=result[i];
+    const buses=[...(previous.buses||[])];
+    const identity=bus=>bus.plate?JSON.stringify([bus.plate,bus.eta,bus.distance]):null;
+    const seen=new Set(buses.map(identity).filter(Boolean));
+    for(const bus of service.buses||[]){
+      const id=identity(bus);
+      if(!id||!seen.has(id))buses.push(bus);
+      if(id)seen.add(id);
+    }
+    result[i]={...previous,buses};
+  }
+  return result;
+}
 function matchRedArrivalRows(services,groups,pc7Route103Proof=false,aliasProof=()=>false){
-  const rows=services.map(service=>({service:service.service||'',destination:service.destination||'',live:service,po:null}));
+  const rows=mergeDuplicateRedServices(services).map(service=>({service:service.service||'',destination:service.destination||'',live:service,po:null}));
   const candidates=groups.map(group=>rows.flatMap((row,index)=>{
     const live=row.live, route=busNorm(row.service);
     if(!route||route!==busNorm(group.route))return [];
@@ -2226,8 +2263,8 @@ function matchRedArrivalRows(services,groups,pc7Route103Proof=false,aliasProof=(
     if(!liveKey||!poKey)return [];
     const exact=liveKey===poKey;
     const abbr=(group.direction===0||group.direction===1)&&redDestinationKey(row.destination,true)===redDestinationKey(group.destination,true);
-    const aliasKey=!exact&&!abbr?redDestinationAliasKey(group.destination):'';
-    const verifiedAlias=aliasKey&&redDestinationAliasKey(row.destination)===aliasKey&&aliasProof(route,group.direction,aliasKey);
+    const aliasKey=!exact&&!abbr?redDestinationAliasKey(group.destination,route):'';
+    const verifiedAlias=aliasKey&&redDestinationAliasKey(row.destination,route)===aliasKey&&aliasProof(route,group.direction,aliasKey);
     // No confundir la etiqueta histórica en PC7 con un terminal equivalente.
     const pc7ObservedIda=direction===0||String(live.direction??'').trim()==='1';
     const historical=pc7Route103Proof&&pc7ObservedIda&&route==='103'&&group.direction===0&&
@@ -2239,7 +2276,7 @@ function matchRedArrivalRows(services,groups,pc7Route103Proof=false,aliasProof=(
     // del paradero demuestra un único sentido y destino del servicio completo,
     // y hay exactamente una fila por fuente para ese código (incluidas variantes).
     const circular=String(group.destination||'').trim().startsWith('©')&&
-      aliasProof(route,group.direction,redDestinationAliasKey(group.destination))&&
+      aliasProof(route,group.direction,redDestinationAliasKey(group.destination,route),true)&&
       rows.filter(other=>busNorm(other.service)===route).length===1&&
       groups.filter(other=>busNorm(other.route)===route).length===1;
     return exact||abbr||verifiedAlias||historical||circular?[index]:[];

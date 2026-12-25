@@ -80,7 +80,9 @@ jobs:
       - name: Verify RED arrival request lifecycle
         run: node tests/arrival-refresh.test.js
       - name: Verify RED live and programmed grouping
-        run: node tests/arrival-grouping.test.js
+        run: |
+          node tests/arrival-grouping.test.js
+          node tests/red-destination-audit.test.js
       - name: Check source hygiene (escaped newlines)
         run: |
           node tests/source-hygiene.test.js

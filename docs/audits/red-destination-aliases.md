@@ -1,0 +1,34 @@
+# Correcciones derivadas de la auditoría de destinos RED del 24-12-2026
+
+Base: `5986b23fcbd6e3d449eb19fda99617debb1ee92d`. Se conserva #117 y el comportamiento de descargas offline de #116. Sin cambios a GTFS, PO, backend, proveedores ni horarios.
+
+## Alcance
+
+* Consolidar registros RED únicamente si coinciden código completo (sin distinguir mayúsculas), destino textual, sentido explícito de origen y estado/código de respuesta. Sin destino o sentido, con estado incompatible o variantes distintas, se conservan filas separadas. Se conservan todas las predicciones diferentes y solo se colapsan las identificadas por placa con ETA y distancia iguales. Sin identificación suficiente, no se descartan buses.
+* Permitir asociaciones de alias si el índice del paradero acredita **un solo sentido para ese destino normalizado**, incluso si hay otros destinos/sentidos del mismo servicio en el paradero. La asociación de una fila con varias candidatas sigue prohibida; cuando el destino RED del circuito no coincide con el nombre completo ©, se conserva la prueba estricta de todos los patrones y la fila única por fuente.
+* Abreviaturas/aumentos de nomenclatura comprobados: Sn. → San, únicamente como palabra completa; Metro B. de La Florida → Metro Bellavista de La Florida. Alias localizado D10 (Carlos Valdovinos / Carlos Valdovino) y I12 (Pueblito La Farfana / La Farfan), no coincidencias generales de plurales o truncamientos. El destino GTFS/PO sigue siendo la etiqueta principal.
+* F03 hacia San Bernardo frente a Plaza San Bernardo, 228 Angelmó frente a Estación San Bernardo y G12 Cementerio Metropolitano frente a Av. Lo Espejo permanecen separados hasta verificar equivalencia de terminales y trazados. No se cambian códigos X/Y ni servicios sin GTFS.
+
+## Evidencia reproducible
+
+La muestra se tomó el 24-12-2026 (23:56–23:58 America/Santiago): 19 consultas RED, 245 filas; la fixture conserva exclusivamente etiquetas, sentido, código y estado (no guarda placas ni datos de vehículos). Los destinos se extrajeron del índice V171, cuyas 39.995 combinaciones servicio/paradero coincidían con V173. Las 205 combinaciones ambiguas (varios sentidos) están incluidas. Se verificaron las fichas oficiales RED de los alias localizados. Referencias: [RED catálogo](https://www.red.cl/jsonPO/servicios_todos.json?v=20261225_1), [D10](https://www.red.cl/jsonPO/servicio_D10.json?v=20261225_1), [I12](https://www.red.cl/jsonPO/servicio_I12.json?v=20261225_1), [421](https://www.red.cl/jsonPO/servicio_421.json?v=20261225_1), [V171](https://www.dtpm.cl/descargas/gtfs/GTFS_20261114_v2.zip), [V173](https://www.dtpm.cl/descargas/gtfs/GTFS_20261226.zip).
+
+| Indicador sobre muestra | Base #117 | Candidato |
+|---|---:|---:|
+| Filas RED originales | 245 | 245 |
+| Filas RED tras deduplicación | 245 | 243 |
+| Asociaciones compatibles | 195 | 224 |
+| Filas comparables sin asociación | 34 | 3 |
+| Filas sin patrón/código GTFS/PO | 16 | 16 |
+
+Las 195 asociaciones previas están comprobadas individualmente; todos los grupos programados conservan sus referencias y no se inventa una sola hora. La mejora no equivale a certificar todos los destinos en vivo: la muestra no es exhaustiva del predictor. Se ejecuta sin tráfico externo.
+
+
+## Validación local
+
+- Prueba de auditoría: 19 paraderos / 245 filas / 205 combinaciones ambiguas, preservación de 195 asociaciones anteriores, 224 asociaciones finales. Casos de buses diferentes, mismo bus/ETA/distancia, falta de identidad, sentido y estado opuestos.
+- Chromium 158 en V171 (24/12) y V173 aislado (26/12), 390 y 1280 px: 14/14 escenarios por feed, 28/28 totales, incluyendo los tres destinos que deben permanecer separados.
+- Regresiones #117: 8/8 casos de circuitos, 4/4 de alias anteriores; 103/117 PC7 en prueba de lógica. 
+- Pruebas de lógica de aplicación, arribo RED, GTFS, planificador, PO/TS, festivos, contador y ventanas de horarios, sintaxis, ESLint: aprobadas.
+- #116, descarga offline Chromium: 25 archivos, 20.779.837 bytes, ocho modos, fallos y vigencia comprobados, cero respuestas de red. 
+- GitHub Actions ejecutará pruebas históricas con fixture congelada y pruebas contra el feed actual. iPhone físico no probado por esta auditoría.

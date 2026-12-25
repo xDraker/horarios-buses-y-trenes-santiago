@@ -36,7 +36,7 @@ Web independiente, instalable como PWA, para consultar transporte público de Sa
 
 ## Secciones
 
-- **Próximas llegadas:** consulta buses RED por paradero, con predicciones en vivo y la opción de ver también los horarios programados (PO + GTFS). Ambas fuentes comparten fila cuando se confirma que corresponden al mismo recorrido, destino y sentido. Metro y trenes muestran salidas programadas, no posiciones en tiempo real.
+- **Próximas llegadas:** consulta buses RED por paradero, con predicciones en vivo y la opción de ver también los horarios programados (PO + GTFS). Si falla una actualización de RED, las predicciones anteriores se identifican como guardadas junto con la hora de la última respuesta. Ambas fuentes comparten fila cuando se confirma que corresponden al mismo recorrido, destino y sentido. Metro y trenes muestran salidas programadas, no posiciones en tiempo real.
 - **Salidas programadas del día:** consulta Metro y trenes por estación, y buses RED por recorrido o paradero. La búsqueda por ubicación muestra paraderos cercanos si se concede permiso.
 - **Planificador:** itinerarios de Metro y trenes por fecha y hora, con margen de transbordo configurable.
 - **Primeras y últimas salidas:** trenes por estación, línea y sentido; buses por parada o recorrido.
@@ -44,7 +44,7 @@ Web independiente, instalable como PWA, para consultar transporte público de Sa
 
 ## Contador de visitas
 
-El pie de la [web de horarios](https://horariosbustrenmetrostgo.runs-on.dev/) muestra **Visitas totales** y **Visitas hoy** cuando GoatCounter devuelve cifras para la portada. Son visitas agregadas, no personas únicas. El día se calcula en hora de Santiago. GitHub y los previews no registran visitas. Consulta la [guía del contador](docs/contador-visitas.md) y el [aviso legal de la web](https://horariosbustrenmetrostgo.runs-on.dev/aviso-legal.html).
+El pie de la [web de horarios](https://horariosbustrenmetrostgo.runs-on.dev/) muestra **Visitas totales** y **Visitas hoy** cuando GoatCounter devuelve cifras para la portada. Son visitas agregadas, no personas únicas. El día del contador corresponde a UTC, independientemente de la zona horaria de las consultas de transporte. Si una cifra no está disponible, aparece «Sin datos»; un cero solo indica que GoatCounter devolvió un cero. Si ninguna cifra está disponible, el panel no aparece. GitHub y los previews no registran visitas. Consulta la [guía del contador](docs/contador-visitas.md) y el [aviso legal de la web](https://horariosbustrenmetrostgo.runs-on.dev/aviso-legal.html).
 
 ## Datos
 - `data.json`: libro Excel Metro.

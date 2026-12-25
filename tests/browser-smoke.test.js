@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
@@ -22,6 +23,38 @@ const assert = require('node:assert/strict');
       return source && source.textContent.startsWith('GTFS ');
     }, undefined, { timeout: 90000 });
 
+    // El nombre accesible debe coincidir con el nombre de marca visible.
+    const brand = page.getByRole('link', {name: /Horarios de Buses y Trenes en Santiago RED Movilidad/});
+    assert.equal(await brand.getAttribute('href'), '#inicio');
+    const contrasts = await page.evaluate(() => {
+      const selectors = [
+        '.top > .brand small', '.top .brand-title', '#arrivalSourceNote',
+        '#arrivalResults .empty-state > span', '#arrivalsPanel > .method-note > p',
+        'main > .footnote', 'body > footer > div:first-child',
+        'footer .creator-copyright', 'footer .creator-copyright a'
+      ];
+      const luminance = color => color.match(/\d+(?:\.\d+)?/g).slice(0, 3)
+        .map(value => Number(value) / 255)
+        .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+      return selectors.flatMap(selector => {
+        const elements = [...document.querySelectorAll(selector)];
+        if (!elements.length) return [{selector, ratio: 0}];
+        return elements.map(element => {
+          let background = element;
+          while (background && getComputedStyle(background).backgroundColor === 'rgba(0, 0, 0, 0)') {
+            background = background.parentElement;
+          }
+          const values = [luminance(getComputedStyle(element).color),
+            luminance(background ? getComputedStyle(background).backgroundColor : 'rgb(255, 255, 255)')];
+          return {selector, ratio: (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05)};
+        });
+      });
+    });
+    for (const {selector, ratio} of contrasts) {
+      assert.ok(ratio >= 4.5, `${selector}: contraste ${ratio.toFixed(2)} < 4,5:1`);
+    }
+
     // La página debe abrir directamente en Próximas Llegadas.
     assert.equal(await page.locator('#arrivalsPanel').isVisible(), true,
       'Próximas Llegadas debe ser la pestaña inicial');
@@ -43,7 +76,7 @@ const assert = require('node:assert/strict');
     ];
 
     for (const [mode, panelId] of modes) {
-      await page.locator('.mode-button[data-mode="' + mode + '"]').click();
+      await selectMode(page,mode);
       await page.waitForFunction(id => !document.getElementById(id).hidden, panelId);
       for (const [, otherId] of modes) {
         if (otherId !== panelId) {
@@ -54,7 +87,7 @@ const assert = require('node:assert/strict');
     }
 
     // PO: listado de recorridos disponible mediante el Excel procesado.
-    await page.locator('.mode-button[data-mode="po"]').click();
+    await selectMode(page,'po');
     await page.waitForFunction(() => document.querySelectorAll('#poOptions option').length > 0,{},{timeout:30000});
     const poCode=await page.locator('#poOptions option').first().getAttribute('value');
     await page.locator('#poRoute').fill(poCode);
@@ -101,7 +134,7 @@ const assert = require('node:assert/strict');
     await page.locator('#poRoute').fill('TS 999999999999');
     assert.match(await result.textContent(),/Recorrido o Código TS no encontrado/);
     // Próximas Llegadas: consulta real contra el GTFS integrado.
-    await page.locator('.mode-button[data-mode="arrivals"]').click();
+    await selectMode(page,'arrivals');
     await page.locator('#arrivalMode').selectOption('metro');
     await page.locator('#arrivalQuery').fill('Inés de Suárez');
     await page.locator('#searchArrivals').click();
@@ -123,7 +156,10 @@ const assert = require('node:assert/strict');
     // En móvil, Próximas Llegadas debe caber sin desplazamiento horizontal.
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.locator('#arrivalsPanel .panel-heading').evaluate(el=>el.scrollWidth<=el.clientWidth),'Mobile heading must fit');
-    assert.ok(await page.locator('#arrivalsPanel .panel-heading .source-chip').evaluate(el=>el.getBoundingClientRect().right<=el.closest('.panel-heading').getBoundingClientRect().right+1),'Source chip must fit');
+    // La etiqueta redundante fue retirada; la explicación de fuentes sigue visible.
+    assert.equal(await page.locator('#arrivalsPanel .panel-heading .source-chip').count(), 0);
+    assert.match(await page.locator('#arrivalsPanel .method-note').innerText(), /RED.*GTFS.*EFE/s);
+    assert.match(await page.locator('#arrivalsPanel .method-note').innerText(), /no representan la ubicación ni el retraso real/);
     const arrivalsTable = page.locator('#arrivalResults .arrivals-table');
     // Fuera del horario operativo es correcto mostrar "No quedan salidas" sin tabla.
     const tableCount=await arrivalsTable.count();
@@ -146,21 +182,22 @@ const assert = require('node:assert/strict');
       'La página completa no debe desbordarse horizontalmente en móvil');
     await page.setViewportSize({ width: 1280, height: 900 });
 
-    await page.locator('.mode-button[data-mode="planner"]').click();
+    await selectMode(page,'planner');
     const plannerLabel = await page.locator('.mode-button[data-mode="planner"]').evaluate(button =>
-      [...button.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim());
-    assert.equal(plannerLabel,'Planificador Metro y Trenes');
+      button.querySelector('.mode-label').textContent.trim());
+    assert.equal(plannerLabel,'Planificador');
+    assert.equal(await page.getByRole('button',{name:'Planificador Metro y Trenes'}).count(),1);
     assert.ok(await page.evaluate(()=>{
       const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
       const now=Date.now(),value=document.getElementById('plannerTime').value;
       return [fmt.format(new Date(now)),fmt.format(new Date(now-60000))].includes(value);
     }));
     await page.locator('#plannerTime').fill('12:34');
-    await page.locator('.mode-button[data-mode="arrivals"]').click();
-    await page.locator('.mode-button[data-mode="planner"]').click();
+    await selectMode(page,'arrivals');
+    await selectMode(page,'planner');
     assert.equal(await page.locator('#plannerTime').inputValue(),'12:34');
     // Planificador: calcula una ruta entre dos estaciones conocidas.
-    await page.locator('.mode-button[data-mode="planner"]').click();
+    await selectMode(page,'planner');
     await page.locator('#originInput').fill('Los Héroes');
     await page.locator('#destinationInput').fill('Inés de Suárez');
     await page.locator('#plannerTime').fill('12:00');
@@ -171,7 +208,7 @@ const assert = require('node:assert/strict');
     }, undefined, { timeout: 30000 });
 
     // Primeros/últimos trenes: solicita servicios desde una estación real.
-    await page.locator('.mode-button[data-mode="last"]').click();
+    await selectMode(page,'last');
     await page.locator('#lastStationInput').fill('Los Héroes');
     await page.locator('#trainDepartureMode').selectOption('first');
     await page.locator('#showLastTrains').click();
@@ -181,7 +218,7 @@ const assert = require('node:assert/strict');
     }, undefined, { timeout: 20000 });
 
     // Buses: espera la carga de datos comprimidos y filtra un servicio.
-    await page.locator('.mode-button[data-mode="bus"]').click();
+    await selectMode(page,'bus');
     await page.waitForFunction(() => {
       const text = document.getElementById('busResults').textContent;
       return text && !text.includes('Cargando horarios de buses');
@@ -215,14 +252,14 @@ const assert = require('node:assert/strict');
     }
     for (const width of [360,390,412]) {
       await page.setViewportSize({width,height:844});
-      await page.locator('.mode-button[data-mode="sheets"]').click();
+      await selectMode(page,'sheets');
       await page.locator('#tableWrap > table').waitFor({state:'visible',timeout:90000});
       const sheets = await page.locator('#sheetSelect option').evaluateAll(options => options.map(o=>o.value));
       for (const sheet of sheets) {
         await page.locator('#sheetSelect').selectOption(sheet);
         await assertExcelFits('#tableWrap','Excel Metro hoja '+sheet);
       }
-      await page.locator('.mode-button[data-mode="redts"]').click();
+      await selectMode(page,'redts');
       await page.locator('#redtsTableWrap > table').waitFor({state:'visible',timeout:90000});
       for (const day of ['todos','laboral','sabado','domingo']) {
         await page.locator('#redtsDaySelect').selectOption(day);
@@ -230,6 +267,56 @@ const assert = require('node:assert/strict');
       }
     }
     await page.setViewportSize({width:1280,height:900});
+
+    // La cabecera es la única h1. Mantener todas las consultas, incluso a
+    // 320 px, y acercar el formulario principal al primer viewport.
+    for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
+      const context = await browser.newContext({
+        viewport: { width, height: width <= 430 ? 844 : 900 },
+        timezoneId: 'America/Santiago', serviceWorkers: 'block'
+      });
+      try {
+        await context.route('**/*', route =>
+          route.request().url().startsWith('http://127.0.0.1:4173/') ? route.continue() : route.abort());
+        const layout = await context.newPage();
+        await layout.clock.install({time: new Date('2026-12-18T17:35:00Z')});
+        await layout.goto('http://127.0.0.1:4173/', {waitUntil:'domcontentloaded'});
+        assert.equal(await layout.getByRole('heading', {level:1}).count(), 1);
+        assert.equal(await layout.locator('h1').innerText(), 'Horarios de Buses y Trenes en Santiago');
+        assert.equal(await layout.locator('.mode-switch .mode-button').count(), 8);
+        assert.equal(await layout.locator('.panel-heading .eyebrow').count(), 0);
+        const dimensions = await layout.evaluate(() => {
+          const query = document.getElementById('searchArrivals').getBoundingClientRect();
+          return {top:query.top,bottom:query.bottom,viewport:innerHeight,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+        });
+        assert.ok(dimensions.overflow <= 1, 'Desbordamiento del documento: '+width);
+        assert.ok(dimensions.bottom <= dimensions.viewport + (width===320 ? 8 : 0),
+          'La consulta RED debe quedar visible en el viewport: '+JSON.stringify({width,...dimensions}));
+        for (const mode of ['arrivals','daily','po','planner','last','bus','sheets','redts']) {
+          await selectMode(layout,mode);
+          assert.equal(await layout.locator('#'+mode+'Panel').isVisible(), true);
+          assert.equal(await layout.locator('.mode-button[aria-pressed="true"]').count(), 1);
+          for (const chip of await layout.locator('#'+mode+'Panel .panel-heading .source-chip:visible').all()) {
+            assert.ok(await chip.evaluate(el=>el.getBoundingClientRect().right<=el.closest('.panel-heading').getBoundingClientRect().right+1),
+              'La etiqueta de fuente continúa dentro de su panel: '+mode+' '+width);
+          }
+          if (mode==='planner' && width<=430) {
+            const form=await layout.evaluate(()=>({
+              origin:document.querySelector('#originInput').getBoundingClientRect().toJSON(),
+              destination:document.querySelector('#destinationInput').getBoundingClientRect().toJSON(),
+              geo:document.querySelector('#locatePlanner').getBoundingClientRect().toJSON(),
+              geoOverflow:document.querySelector('#locatePlanner').scrollWidth-document.querySelector('#locatePlanner').clientWidth
+            }));
+            assert.ok(form.geoOverflow<=1,'El botón de ubicación no debe recortarse');
+            if(width<=375) assert.ok(form.destination.top>form.origin.bottom,'El destino se apila en pantallas muy angostas');
+            else assert.ok(Math.abs(form.destination.top-form.origin.top)<=1,'Origen y destino quedan alineados');
+          }
+        }
+        console.log('Jerarquía '+width+'px: '+JSON.stringify(dimensions));
+      } finally {
+        await context.close();
+      }
+    }
 
     // Próximas Llegadas debe programar su actualización automática cada 60 segundos.
     assert.ok(await page.evaluate(() => window.__intervalDelays.includes(60 * 1000)),

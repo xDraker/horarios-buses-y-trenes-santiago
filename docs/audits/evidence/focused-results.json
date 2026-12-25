@@ -1,0 +1,596 @@
+{
+  "queries": [
+    {
+      "width": 320,
+      "name": "bus",
+      "text": "SERVICIO\tDESTINO\tPRIMERA SALIDA\tCÓDIGO PARADA\tPARADA\n506\nMaipu - Peñalolen\n\tPeñalolen\t\n00:00:00\nPrimera salida estimada\n\tPI369\tAvenida Portales / esq. La Galaxia\n506\nMaipu - Peñalolen\n\tMaipu\t\n00:00:00\nPrimera salida estimada\n\tPD1429\tAv. Diagonal Las Torres / esq. Álvaro Casanova\n506\nMaipu - Peñalolen\n\tPeñalolen\t\n00:00:45\nPrimera salida estimada\n\tPI459\tParada 1 / Liceo Nacional Maipú\n506\nMaipu - Peñalolen\n\tMaipu\t\n00:01:09\nPrimera salida estimada\n\tPD544\tAvenida Grecia / esq. Qda. de Sn. Pedro\n506\nMaipu - Peñalolen\n\tMaipu\t\n00:02:02\nPrimera salida estimada\n\tPD545\tAvenida Grecia / esq. Los Picachos",
+      "pageOverflow": 0
+    },
+    {
+      "width": 320,
+      "name": "rail-daily",
+      "text": "LÍNEA\tDIRECCIÓN\tSALIDA PROGRAMADA\nLínea 1\tLos Dominicos\t05:37\nLínea 2\tHospital El Pino\t05:37\nLínea 1\tLos Dominicos\t05:40\nLínea 1\tLos Dominicos\t05:43\nLínea 2\tHospital El Pino\t05:43\nLínea 1\tSan Pablo\t05:46\nLínea 1\tLos Dominicos\t05:46\nLínea 2\tVespucio Norte\t05:47\nLínea 1\tLos Dominicos\t05:48\nLínea 2\tHospital El Pino\t05:49\nLínea 1\tSan Pablo\t05:50\nLínea 1\tLos Dominicos\t05:51\nLínea 2\tVespucio Norte\t05:52\nLínea 1\tLos Dominicos\t05:53\nLínea 1\tSan Pablo\t05:54\nLínea 2\tHospital El Pino\t05:55\nLínea 1\tLos Dominicos\t05:56\nLínea 2\tVespucio Norte\t05:57\nLínea 1\tSan Pablo\t05:58\nLínea 1\tLos Dominicos\t05:58\nLínea 1",
+      "pageOverflow": 0
+    },
+    {
+      "width": 320,
+      "name": "last",
+      "text": "LÍNEA / SERVICIO\tDIRECCIÓN\tÚLTIMAS SALIDAS\nLínea 2\nGTFS\n\tVespucio Norte · Regular\t23:26\nLínea 1\nGTFS\n\tNeptuno · Regular\t23:23\nLínea 2\nGTFS\n\tHospital El Pino · Regular\t23:12\nLínea 1\nGTFS\n\tLos Dominicos · Regular\t23:12\nLínea 1\nGTFS\n\tSan Pablo · Regular\t22:43\nLínea 2\nGTFS\n\tVespucio Norte Ruta roja\t21:09\nLínea 2\nGTFS\n\tVespucio Norte Ruta verde\t21:06\nLínea 2\nGTFS\n\tHospital El Pino Ruta verde\t20:52\nLínea 2\nGTFS\n\tHospital El Pino Ruta roja\t20:48\nLínea 1\nGTFS\n\tPajaritos · Regular\t20:46\nLínea 1\nGTFS\n\tManquehue · Regular\t19:32",
+      "pageOverflow": 0
+    },
+    {
+      "width": 320,
+      "name": "planner",
+      "text": "1\n2 transbordo(s)\n3 tramo(s) · Última salida disponible · horario programado GTFS\nSalida\n22:44\nLlegada\n23:34\nLínea 5\nDirección Plaza de Maipú · GTFS\nParque Bustamante → Baquedano\n22:44\n22:44\n↳ Transbordo en Baquedano\nEspera disponible: 2 min 21 s · mínimo configurado: 2 min\nLínea 1\nDirección Los Dominicos · GTFS\nBaquedano → Tobalaba\n22:47\n22:53\n↳ Transbordo en Tobalaba\nEspera disponible: 5 min 21 s · mínimo configurado: 2 min\nLínea 4\nDirección Plaza de Puente Alto · GTFS\nTobalaba → Protectora de La Infancia\n22:59\n23:34",
+      "pageOverflow": 0
+    },
+    {
+      "width": 320,
+      "name": "po",
+      "error": "Locator.wait_for: Timeout 22000ms exceeded.\nCall log:\n  - waiting for locator(\"#poResults table\").first to be visible\n    47 × locator resolved to hidden <table class=\"last-table\">…</table>\n"
+    },
+    {
+      "width": 390,
+      "name": "bus",
+      "text": "SERVICIO\tDESTINO\tPRIMERA SALIDA\tCÓDIGO PARADA\tPARADA\n506\nMaipu - Peñalolen\n\tPeñalolen\t\n00:00:00\nPrimera salida estimada\n\tPI369\tAvenida Portales / esq. La Galaxia\n506\nMaipu - Peñalolen\n\tMaipu\t\n00:00:00\nPrimera salida estimada\n\tPD1429\tAv. Diagonal Las Torres / esq. Álvaro Casanova\n506\nMaipu - Peñalolen\n\tPeñalolen\t\n00:00:45\nPrimera salida estimada\n\tPI459\tParada 1 / Liceo Nacional Maipú\n506\nMaipu - Peñalolen\n\tMaipu\t\n00:01:09\nPrimera salida estimada\n\tPD544\tAvenida Grecia / esq. Qda. de Sn. Pedro\n506\nMaipu - Peñalolen\n\tMaipu\t\n00:02:02\nPrimera salida estimada\n\tPD545\tAvenida Grecia / esq. Los Picachos",
+      "pageOverflow": 0
+    },
+    {
+      "width": 390,
+      "name": "rail-daily",
+      "text": "LÍNEA\tDIRECCIÓN\tSALIDA PROGRAMADA\nLínea 1\tLos Dominicos\t05:37\nLínea 2\tHospital El Pino\t05:37\nLínea 1\tLos Dominicos\t05:40\nLínea 1\tLos Dominicos\t05:43\nLínea 2\tHospital El Pino\t05:43\nLínea 1\tSan Pablo\t05:46\nLínea 1\tLos Dominicos\t05:46\nLínea 2\tVespucio Norte\t05:47\nLínea 1\tLos Dominicos\t05:48\nLínea 2\tHospital El Pino\t05:49\nLínea 1\tSan Pablo\t05:50\nLínea 1\tLos Dominicos\t05:51\nLínea 2\tVespucio Norte\t05:52\nLínea 1\tLos Dominicos\t05:53\nLínea 1\tSan Pablo\t05:54\nLínea 2\tHospital El Pino\t05:55\nLínea 1\tLos Dominicos\t05:56\nLínea 2\tVespucio Norte\t05:57\nLínea 1\tSan Pablo\t05:58\nLínea 1\tLos Dominicos\t05:58\nLínea 1",
+      "pageOverflow": 0
+    },
+    {
+      "width": 390,
+      "name": "last",
+      "text": "LÍNEA / SERVICIO\tDIRECCIÓN\tÚLTIMAS SALIDAS\nLínea 2\nGTFS\n\tVespucio Norte · Regular\t23:26\nLínea 1\nGTFS\n\tNeptuno · Regular\t23:23\nLínea 2\nGTFS\n\tHospital El Pino · Regular\t23:12\nLínea 1\nGTFS\n\tLos Dominicos · Regular\t23:12\nLínea 1\nGTFS\n\tSan Pablo · Regular\t22:43\nLínea 2\nGTFS\n\tVespucio Norte Ruta roja\t21:09\nLínea 2\nGTFS\n\tVespucio Norte Ruta verde\t21:06\nLínea 2\nGTFS\n\tHospital El Pino Ruta verde\t20:52\nLínea 2\nGTFS\n\tHospital El Pino Ruta roja\t20:48\nLínea 1\nGTFS\n\tPajaritos · Regular\t20:46\nLínea 1\nGTFS\n\tManquehue · Regular\t19:32",
+      "pageOverflow": 0
+    },
+    {
+      "width": 390,
+      "name": "planner",
+      "text": "1\n2 transbordo(s)\n3 tramo(s) · Última salida disponible · horario programado GTFS\nSalida\n22:44\nLlegada\n23:34\nLínea 5\nDirección Plaza de Maipú · GTFS\nParque Bustamante → Baquedano\n22:44\n22:44\n↳ Transbordo en Baquedano\nEspera disponible: 2 min 21 s · mínimo configurado: 2 min\nLínea 1\nDirección Los Dominicos · GTFS\nBaquedano → Tobalaba\n22:47\n22:53\n↳ Transbordo en Tobalaba\nEspera disponible: 5 min 21 s · mínimo configurado: 2 min\nLínea 4\nDirección Plaza de Puente Alto · GTFS\nTobalaba → Protectora de La Infancia\n22:59\n23:34",
+      "pageOverflow": 0
+    },
+    {
+      "width": 390,
+      "name": "po",
+      "error": "Locator.wait_for: Timeout 22000ms exceeded.\nCall log:\n  - waiting for locator(\"#poResults table\").first to be visible\n    47 × locator resolved to hidden <table class=\"last-table\">…</table>\n"
+    },
+    {
+      "width": 1440,
+      "name": "bus",
+      "text": "SERVICIO\tDESTINO\tPRIMERA SALIDA\tCÓDIGO PARADA\tPARADA\n506\nMaipu - Peñalolen\n\tPeñalolen\t\n00:00:00\nPrimera salida estimada\n\tPI369\tAvenida Portales / esq. La Galaxia\n506\nMaipu - Peñalolen\n\tMaipu\t\n00:00:00\nPrimera salida estimada\n\tPD1429\tAv. Diagonal Las Torres / esq. Álvaro Casanova\n506\nMaipu - Peñalolen\n\tPeñalolen\t\n00:00:45\nPrimera salida estimada\n\tPI459\tParada 1 / Liceo Nacional Maipú\n506\nMaipu - Peñalolen\n\tMaipu\t\n00:01:09\nPrimera salida estimada\n\tPD544\tAvenida Grecia / esq. Qda. de Sn. Pedro\n506\nMaipu - Peñalolen\n\tMaipu\t\n00:02:02\nPrimera salida estimada\n\tPD545\tAvenida Grecia / esq. Los Picachos",
+      "pageOverflow": 0
+    },
+    {
+      "width": 1440,
+      "name": "rail-daily",
+      "text": "LÍNEA\tDIRECCIÓN\tSALIDA PROGRAMADA\nLínea 1\tLos Dominicos\t05:37\nLínea 2\tHospital El Pino\t05:37\nLínea 1\tLos Dominicos\t05:40\nLínea 1\tLos Dominicos\t05:43\nLínea 2\tHospital El Pino\t05:43\nLínea 1\tSan Pablo\t05:46\nLínea 1\tLos Dominicos\t05:46\nLínea 2\tVespucio Norte\t05:47\nLínea 1\tLos Dominicos\t05:48\nLínea 2\tHospital El Pino\t05:49\nLínea 1\tSan Pablo\t05:50\nLínea 1\tLos Dominicos\t05:51\nLínea 2\tVespucio Norte\t05:52\nLínea 1\tLos Dominicos\t05:53\nLínea 1\tSan Pablo\t05:54\nLínea 2\tHospital El Pino\t05:55\nLínea 1\tLos Dominicos\t05:56\nLínea 2\tVespucio Norte\t05:57\nLínea 1\tSan Pablo\t05:58\nLínea 1\tLos Dominicos\t05:58\nLínea 1",
+      "pageOverflow": 0
+    },
+    {
+      "width": 1440,
+      "name": "last",
+      "text": "LÍNEA / SERVICIO\tDIRECCIÓN\tÚLTIMAS SALIDAS\nLínea 2\nGTFS\n\tVespucio Norte · Regular\t23:26\nLínea 1\nGTFS\n\tNeptuno · Regular\t23:23\nLínea 2\nGTFS\n\tHospital El Pino · Regular\t23:12\nLínea 1\nGTFS\n\tLos Dominicos · Regular\t23:12\nLínea 1\nGTFS\n\tSan Pablo · Regular\t22:43\nLínea 2\nGTFS\n\tVespucio Norte Ruta roja\t21:09\nLínea 2\nGTFS\n\tVespucio Norte Ruta verde\t21:06\nLínea 2\nGTFS\n\tHospital El Pino Ruta verde\t20:52\nLínea 2\nGTFS\n\tHospital El Pino Ruta roja\t20:48\nLínea 1\nGTFS\n\tPajaritos · Regular\t20:46\nLínea 1\nGTFS\n\tManquehue · Regular\t19:32",
+      "pageOverflow": 0
+    },
+    {
+      "width": 1440,
+      "name": "planner",
+      "text": "1\n2 transbordo(s)\n3 tramo(s) · Última salida disponible · horario programado GTFS\nSalida\n22:44\nLlegada\n23:34\nLínea 5\nDirección Plaza de Maipú · GTFS\nParque Bustamante → Baquedano\n22:44\n22:44\n↳ Transbordo en Baquedano\nEspera disponible: 2 min 21 s · mínimo configurado: 2 min\nLínea 1\nDirección Los Dominicos · GTFS\nBaquedano → Tobalaba\n22:47\n22:53\n↳ Transbordo en Tobalaba\nEspera disponible: 5 min 21 s · mínimo configurado: 2 min\nLínea 4\nDirección Plaza de Puente Alto · GTFS\nTobalaba → Protectora de La Infancia\n22:59\n23:34",
+      "pageOverflow": 0
+    },
+    {
+      "width": 1440,
+      "name": "po",
+      "error": "Locator.wait_for: Timeout 22000ms exceeded.\nCall log:\n  - waiting for locator(\"#poResults table\").first to be visible\n    47 × locator resolved to hidden <table class=\"last-table\">…</table>\n"
+    },
+    {
+      "width": 390,
+      "name": "loading-mock",
+      "text": "Consultando RED…"
+    }
+  ],
+  "axe": [
+    {
+      "width": 390,
+      "mode": "arrivals",
+      "violations": []
+    },
+    {
+      "width": 390,
+      "mode": "planner",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".planner-latest-option > span > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "#plannerStatus"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.02 (foreground color: #718095, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-top > .route-summary > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-top > .route-times > span:nth-child(1)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-top > .route-times > span:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-legs > .route-leg:nth-child(1) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-legs > .route-leg:nth-child(1) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-legs > .route-leg:nth-child(3) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-legs > .route-leg:nth-child(3) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".route-leg:nth-child(5) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".route-leg:nth-child(5) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-top > .route-summary > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-top > .route-times > span:nth-child(1)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-top > .route-times > span:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-legs > .route-leg:nth-child(1) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-legs > .route-leg:nth-child(1) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-legs > .route-leg:nth-child(3) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-legs > .route-leg:nth-child(3) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".other-routes:nth-child(5)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.02 (foreground color: #718095, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "#plannerPanel > aside > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.97 (foreground color: #6b7d90, background color: #f5f8fb, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "mode": "daily",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "#dailyResults > .other-routes"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.02 (foreground color: #718095, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".daily-table > thead > tr > th:nth-child(1)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64778d, background color: #f5f8fb, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".daily-table > thead > tr > th:nth-child(2)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64778d, background color: #f5f8fb, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".daily-table > thead > tr > th:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64778d, background color: #f5f8fb, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "#dailyPanel > aside > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.97 (foreground color: #6b7d90, background color: #f5f8fb, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "mode": "arrivals",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".source"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.25 (foreground color: #d7e1ee, background color: #c62828, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "mode": "planner",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".source"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.25 (foreground color: #d7e1ee, background color: #c62828, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".planner-latest-option > span > small"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "#plannerStatus"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.02 (foreground color: #718095, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-top > .route-summary > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-top > .route-times > span:nth-child(1)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-top > .route-times > span:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-legs > .route-leg:nth-child(1) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-legs > .route-leg:nth-child(1) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-legs > .route-leg:nth-child(3) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(3) > .route-legs > .route-leg:nth-child(3) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".route-leg:nth-child(5) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".route-leg:nth-child(5) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-top > .route-summary > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-top > .route-times > span:nth-child(1)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-top > .route-times > span:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.84 (foreground color: #718095, background color: #f8fafc, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-legs > .route-leg:nth-child(1) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-legs > .route-leg:nth-child(1) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-legs > .route-leg:nth-child(3) > .leg-copy > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #66798e, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "article:nth-child(4) > .route-legs > .route-leg:nth-child(3) > .leg-time > span"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.22 (foreground color: #6c7d90, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".other-routes:nth-child(5)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.02 (foreground color: #718095, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "#plannerPanel > aside > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.97 (foreground color: #6b7d90, background color: #f5f8fb, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "mode": "daily",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".source"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.25 (foreground color: #d7e1ee, background color: #c62828, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "#dailyResults > .other-routes"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.02 (foreground color: #718095, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".daily-table > thead > tr > th:nth-child(1)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64778d, background color: #f5f8fb, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".daily-table > thead > tr > th:nth-child(2)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64778d, background color: #f5f8fb, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".daily-table > thead > tr > th:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64778d, background color: #f5f8fb, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "#dailyPanel > aside > p"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.97 (foreground color: #6b7d90, background color: #f5f8fb, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "perf": [
+    {
+      "width": 390,
+      "sample": 1,
+      "lcp": 36,
+      "dcl": 46.10000000009313,
+      "load": 46.300000000046566,
+      "bytes": 1978601,
+      "requests": [
+        "styles.css?v=20261223-mobile-bus-table-fit",
+        "icon-192.png?v=20261223-mobile-bus-table-fit",
+        "ai-label-symbol-assisted.svg",
+        "visitor-counter.js?v=20261223-mobile-bus-table-fit",
+        "transit-clock.js?v=20261223-mobile-bus-table-fit",
+        "app.js?v=20261223-mobile-bus-table-fit",
+        "gtfs-source.json",
+        "po-data.json"
+      ]
+    },
+    {
+      "width": 390,
+      "sample": 2,
+      "lcp": 48,
+      "dcl": 44.20000000006985,
+      "load": 44.40000000002328,
+      "bytes": 1978601,
+      "requests": [
+        "styles.css?v=20261223-mobile-bus-table-fit",
+        "icon-192.png?v=20261223-mobile-bus-table-fit",
+        "ai-label-symbol-assisted.svg",
+        "visitor-counter.js?v=20261223-mobile-bus-table-fit",
+        "transit-clock.js?v=20261223-mobile-bus-table-fit",
+        "app.js?v=20261223-mobile-bus-table-fit",
+        "gtfs-source.json",
+        "po-data.json"
+      ]
+    },
+    {
+      "width": 390,
+      "sample": 3,
+      "lcp": 36,
+      "dcl": 48.70000000006985,
+      "load": 48.800000000046566,
+      "bytes": 1978601,
+      "requests": [
+        "styles.css?v=20261223-mobile-bus-table-fit",
+        "icon-192.png?v=20261223-mobile-bus-table-fit",
+        "ai-label-symbol-assisted.svg",
+        "transit-clock.js?v=20261223-mobile-bus-table-fit",
+        "visitor-counter.js?v=20261223-mobile-bus-table-fit",
+        "app.js?v=20261223-mobile-bus-table-fit",
+        "gtfs-source.json",
+        "po-data.json"
+      ]
+    },
+    {
+      "width": 1440,
+      "sample": 1,
+      "lcp": 40,
+      "dcl": 44.5,
+      "load": 44.699999999953434,
+      "bytes": 1978601,
+      "requests": [
+        "styles.css?v=20261223-mobile-bus-table-fit",
+        "icon-192.png?v=20261223-mobile-bus-table-fit",
+        "ai-label-symbol-assisted.svg",
+        "transit-clock.js?v=20261223-mobile-bus-table-fit",
+        "visitor-counter.js?v=20261223-mobile-bus-table-fit",
+        "app.js?v=20261223-mobile-bus-table-fit",
+        "gtfs-source.json",
+        "po-data.json"
+      ]
+    },
+    {
+      "width": 1440,
+      "sample": 2,
+      "lcp": 40,
+      "dcl": 43.89999999990687,
+      "load": 44,
+      "bytes": 1978601,
+      "requests": [
+        "styles.css?v=20261223-mobile-bus-table-fit",
+        "icon-192.png?v=20261223-mobile-bus-table-fit",
+        "ai-label-symbol-assisted.svg",
+        "transit-clock.js?v=20261223-mobile-bus-table-fit",
+        "visitor-counter.js?v=20261223-mobile-bus-table-fit",
+        "app.js?v=20261223-mobile-bus-table-fit",
+        "gtfs-source.json",
+        "po-data.json"
+      ]
+    },
+    {
+      "width": 1440,
+      "sample": 3,
+      "lcp": 48,
+      "dcl": 59.5,
+      "load": 59.70000000006985,
+      "bytes": 1978601,
+      "requests": [
+        "styles.css?v=20261223-mobile-bus-table-fit",
+        "icon-192.png?v=20261223-mobile-bus-table-fit",
+        "ai-label-symbol-assisted.svg",
+        "transit-clock.js?v=20261223-mobile-bus-table-fit",
+        "visitor-counter.js?v=20261223-mobile-bus-table-fit",
+        "app.js?v=20261223-mobile-bus-table-fit",
+        "gtfs-source.json",
+        "po-data.json"
+      ]
+    }
+  ]
+}

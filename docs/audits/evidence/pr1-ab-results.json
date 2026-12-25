@@ -1,0 +1,1878 @@
+[
+  {
+    "ctaTop": 1054,
+    "ctaBottom": 1098,
+    "navHeight": 320,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 320,
+    "height": 844,
+    "variant": "before",
+    "planner": {
+      "origin": {
+        "x": 27,
+        "y": 783.59375,
+        "width": 109,
+        "height": 38,
+        "top": 783.59375,
+        "right": 136,
+        "bottom": 821.59375,
+        "left": 27
+      },
+      "destination": {
+        "x": 184,
+        "y": 828.59375,
+        "width": 109,
+        "height": 38,
+        "top": 828.59375,
+        "right": 293,
+        "bottom": 866.59375,
+        "left": 184
+      },
+      "geo": {
+        "x": 27,
+        "y": 828.59375,
+        "width": 109,
+        "height": 38,
+        "top": 828.59375,
+        "right": 136,
+        "bottom": 866.59375,
+        "left": 27
+      },
+      "geoScroll": 141,
+      "geoClient": 107,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 798,
+    "ctaBottom": 842,
+    "navHeight": 320,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 320,
+    "height": 844,
+    "variant": "after",
+    "planner": {
+      "origin": {
+        "x": 27,
+        "y": 599.59375,
+        "width": 215,
+        "height": 38,
+        "top": 599.59375,
+        "right": 242,
+        "bottom": 637.59375,
+        "left": 27
+      },
+      "destination": {
+        "x": 27,
+        "y": 711.59375,
+        "width": 266,
+        "height": 38,
+        "top": 711.59375,
+        "right": 293,
+        "bottom": 749.59375,
+        "left": 27
+      },
+      "geo": {
+        "x": 27,
+        "y": 644.59375,
+        "width": 215,
+        "height": 38,
+        "top": 644.59375,
+        "right": 242,
+        "bottom": 682.59375,
+        "left": 27
+      },
+      "geoScroll": 213,
+      "geoClient": 213,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 1016,
+    "ctaBottom": 1060,
+    "navHeight": 320,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 375,
+    "height": 844,
+    "variant": "before",
+    "planner": {
+      "origin": {
+        "x": 27,
+        "y": 745.796875,
+        "width": 136.5,
+        "height": 38,
+        "top": 745.796875,
+        "right": 163.5,
+        "bottom": 783.796875,
+        "left": 27
+      },
+      "destination": {
+        "x": 211.5,
+        "y": 790.796875,
+        "width": 136.5,
+        "height": 38,
+        "top": 790.796875,
+        "right": 348,
+        "bottom": 828.796875,
+        "left": 211.5
+      },
+      "geo": {
+        "x": 27,
+        "y": 790.796875,
+        "width": 136.5,
+        "height": 38,
+        "top": 790.796875,
+        "right": 163.5,
+        "bottom": 828.796875,
+        "left": 27
+      },
+      "geoScroll": 141,
+      "geoClient": 135,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 781,
+    "ctaBottom": 825,
+    "navHeight": 320,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 375,
+    "height": 844,
+    "variant": "after",
+    "planner": {
+      "origin": {
+        "x": 27,
+        "y": 558.796875,
+        "width": 270,
+        "height": 38,
+        "top": 558.796875,
+        "right": 297,
+        "bottom": 596.796875,
+        "left": 27
+      },
+      "destination": {
+        "x": 27,
+        "y": 670.796875,
+        "width": 321,
+        "height": 38,
+        "top": 670.796875,
+        "right": 348,
+        "bottom": 708.796875,
+        "left": 27
+      },
+      "geo": {
+        "x": 27,
+        "y": 603.796875,
+        "width": 270,
+        "height": 38,
+        "top": 603.796875,
+        "right": 297,
+        "bottom": 641.796875,
+        "left": 27
+      },
+      "geoScroll": 268,
+      "geoClient": 268,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 934,
+    "ctaBottom": 978,
+    "navHeight": 241,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 390,
+    "height": 844,
+    "variant": "before",
+    "planner": {
+      "origin": {
+        "x": 27,
+        "y": 664,
+        "width": 144,
+        "height": 38,
+        "top": 664,
+        "right": 171,
+        "bottom": 702,
+        "left": 27
+      },
+      "destination": {
+        "x": 219,
+        "y": 709,
+        "width": 144,
+        "height": 38,
+        "top": 709,
+        "right": 363,
+        "bottom": 747,
+        "left": 219
+      },
+      "geo": {
+        "x": 27,
+        "y": 709,
+        "width": 144,
+        "height": 38,
+        "top": 709,
+        "right": 171,
+        "bottom": 747,
+        "left": 27
+      },
+      "geoScroll": 142,
+      "geoClient": 142,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 699,
+    "ctaBottom": 743,
+    "navHeight": 241,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 390,
+    "height": 844,
+    "variant": "after",
+    "planner": {
+      "origin": {
+        "x": 27,
+        "y": 477,
+        "width": 144,
+        "height": 38,
+        "top": 477,
+        "right": 171,
+        "bottom": 515,
+        "left": 27
+      },
+      "destination": {
+        "x": 219,
+        "y": 477,
+        "width": 144,
+        "height": 38,
+        "top": 477,
+        "right": 363,
+        "bottom": 515,
+        "left": 219
+      },
+      "geo": {
+        "x": 27,
+        "y": 522,
+        "width": 144,
+        "height": 40.59375,
+        "top": 522,
+        "right": 171,
+        "bottom": 562.59375,
+        "left": 27
+      },
+      "geoScroll": 142,
+      "geoClient": 142,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 902,
+    "ctaBottom": 946,
+    "navHeight": 241,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 430,
+    "height": 844,
+    "variant": "before",
+    "planner": {
+      "origin": {
+        "x": 27,
+        "y": 664,
+        "width": 164,
+        "height": 38,
+        "top": 664,
+        "right": 191,
+        "bottom": 702,
+        "left": 27
+      },
+      "destination": {
+        "x": 239,
+        "y": 709,
+        "width": 164,
+        "height": 38,
+        "top": 709,
+        "right": 403,
+        "bottom": 747,
+        "left": 239
+      },
+      "geo": {
+        "x": 27,
+        "y": 709,
+        "width": 164,
+        "height": 38,
+        "top": 709,
+        "right": 191,
+        "bottom": 747,
+        "left": 27
+      },
+      "geoScroll": 162,
+      "geoClient": 162,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 678,
+    "ctaBottom": 722,
+    "navHeight": 241,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 430,
+    "height": 844,
+    "variant": "after",
+    "planner": {
+      "origin": {
+        "x": 27,
+        "y": 477,
+        "width": 164,
+        "height": 38,
+        "top": 477,
+        "right": 191,
+        "bottom": 515,
+        "left": 27
+      },
+      "destination": {
+        "x": 239,
+        "y": 477,
+        "width": 164,
+        "height": 38,
+        "top": 477,
+        "right": 403,
+        "bottom": 515,
+        "left": 239
+      },
+      "geo": {
+        "x": 27,
+        "y": 522,
+        "width": 164,
+        "height": 38,
+        "top": 522,
+        "right": 191,
+        "bottom": 560,
+        "left": 27
+      },
+      "geoScroll": 162,
+      "geoClient": 162,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 610,
+    "ctaBottom": 652,
+    "navHeight": 219,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 768,
+    "height": 900,
+    "variant": "before",
+    "planner": {
+      "origin": {
+        "x": 43,
+        "y": 549.25,
+        "width": 149.359375,
+        "height": 42,
+        "top": 549.25,
+        "right": 192.359375,
+        "bottom": 591.25,
+        "left": 43
+      },
+      "destination": {
+        "x": 415,
+        "y": 549.25,
+        "width": 310,
+        "height": 42,
+        "top": 549.25,
+        "right": 725,
+        "bottom": 591.25,
+        "left": 415
+      },
+      "geo": {
+        "x": 199.359375,
+        "y": 549.25,
+        "width": 153.640625,
+        "height": 42,
+        "top": 549.25,
+        "right": 353,
+        "bottom": 591.25,
+        "left": 199.359375
+      },
+      "geoScroll": 152,
+      "geoClient": 152,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 452,
+    "ctaBottom": 494,
+    "navHeight": 219,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 768,
+    "height": 900,
+    "variant": "after",
+    "planner": {
+      "origin": {
+        "x": 43,
+        "y": 412.25,
+        "width": 149.359375,
+        "height": 42,
+        "top": 412.25,
+        "right": 192.359375,
+        "bottom": 454.25,
+        "left": 43
+      },
+      "destination": {
+        "x": 415,
+        "y": 412.25,
+        "width": 310,
+        "height": 42,
+        "top": 412.25,
+        "right": 725,
+        "bottom": 454.25,
+        "left": 415
+      },
+      "geo": {
+        "x": 199.359375,
+        "y": 412.25,
+        "width": 153.640625,
+        "height": 42,
+        "top": 412.25,
+        "right": 353,
+        "bottom": 454.25,
+        "left": 199.359375
+      },
+      "geoScroll": 152,
+      "geoClient": 152,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 506,
+    "ctaBottom": 548,
+    "navHeight": 133,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 1024,
+    "height": 900,
+    "variant": "before",
+    "planner": {
+      "origin": {
+        "x": 43,
+        "y": 465.75,
+        "width": 199.96875,
+        "height": 42,
+        "top": 465.75,
+        "right": 242.96875,
+        "bottom": 507.75,
+        "left": 43
+      },
+      "destination": {
+        "x": 465.609375,
+        "y": 465.75,
+        "width": 360.625,
+        "height": 42,
+        "top": 465.75,
+        "right": 826.234375,
+        "bottom": 507.75,
+        "left": 465.609375
+      },
+      "geo": {
+        "x": 249.96875,
+        "y": 465.75,
+        "width": 153.640625,
+        "height": 42,
+        "top": 465.75,
+        "right": 403.609375,
+        "bottom": 507.75,
+        "left": 249.96875
+      },
+      "geoScroll": 152,
+      "geoClient": 152,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 366,
+    "ctaBottom": 408,
+    "navHeight": 133,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 1024,
+    "height": 900,
+    "variant": "after",
+    "planner": {
+      "origin": {
+        "x": 43,
+        "y": 325.75,
+        "width": 199.96875,
+        "height": 42,
+        "top": 325.75,
+        "right": 242.96875,
+        "bottom": 367.75,
+        "left": 43
+      },
+      "destination": {
+        "x": 465.609375,
+        "y": 325.75,
+        "width": 360.625,
+        "height": 42,
+        "top": 325.75,
+        "right": 826.234375,
+        "bottom": 367.75,
+        "left": 465.609375
+      },
+      "geo": {
+        "x": 249.96875,
+        "y": 325.75,
+        "width": 153.640625,
+        "height": 42,
+        "top": 325.75,
+        "right": 403.609375,
+        "bottom": 367.75,
+        "left": 249.96875
+      },
+      "geoScroll": 152,
+      "geoClient": 152,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 463,
+    "ctaBottom": 505,
+    "navHeight": 90,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 1440,
+    "height": 900,
+    "variant": "before",
+    "planner": {
+      "origin": {
+        "x": 43,
+        "y": 422.5,
+        "width": 407.96875,
+        "height": 42,
+        "top": 422.5,
+        "right": 450.96875,
+        "bottom": 464.5,
+        "left": 43
+      },
+      "destination": {
+        "x": 673.609375,
+        "y": 422.5,
+        "width": 568.625,
+        "height": 42,
+        "top": 422.5,
+        "right": 1242.234375,
+        "bottom": 464.5,
+        "left": 673.609375
+      },
+      "geo": {
+        "x": 457.96875,
+        "y": 422.5,
+        "width": 153.640625,
+        "height": 42,
+        "top": 422.5,
+        "right": 611.609375,
+        "bottom": 464.5,
+        "left": 457.96875
+      },
+      "geoScroll": 152,
+      "geoClient": 152,
+      "overflow": 0
+    },
+    "errors": []
+  },
+  {
+    "ctaTop": 302,
+    "ctaBottom": 344,
+    "navHeight": 90,
+    "documentOverflow": 0,
+    "headingCount": 1,
+    "modes": [
+      {
+        "mode": "arrivals",
+        "text": "◷Próximas Llegadas"
+      },
+      {
+        "mode": "daily",
+        "text": "🚆Salidas Programadas del Día para Metro y Trenes"
+      },
+      {
+        "mode": "po",
+        "text": "🚌Salidas Programadas del Día para Buses RED Movilidad"
+      },
+      {
+        "mode": "planner",
+        "text": "↔Planificador Metro y Trenes"
+      },
+      {
+        "mode": "last",
+        "text": "🚆 🕒Primeros y Últimos Trenes"
+      },
+      {
+        "mode": "bus",
+        "text": "🚌 🕒Primeras y Últimas Salidas de Buses RED Movilidad"
+      },
+      {
+        "mode": "sheets",
+        "text": "▦Tablas Excel Metro Últimos Trenes y Combinaciones"
+      },
+      {
+        "mode": "redts",
+        "text": "▦Tabla Excel RED Primer y Último Hora Servicio"
+      }
+    ],
+    "sources": "Cómo interpretar los datos\n\nLos buses RED muestran predicciones de llegada en tiempo real por paradero. Metro y Tren Nos utilizan horarios programados GTFS; Rancagua y San Fernando utilizan EFE cuando hay datos de la fecha consultada, con respaldo GTFS para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes. Las predicciones de buses pueden variar.",
+    "formIds": [
+      "arrivalMode",
+      "arrivalQuery",
+      "locateArrival",
+      "arrivalDirection",
+      "searchArrivals",
+      "refreshArrivals",
+      "arrivalScheduled",
+      "dailyMode",
+      "dailyStation",
+      "locateDaily",
+      "dailySearch",
+      "dailyDate",
+      "dailyLine",
+      "dailyDirection",
+      "dailyExpress",
+      "dailyFromNow",
+      "poRoute",
+      "poStop",
+      "locatePo",
+      "poSense",
+      "poDay",
+      "poPeriod",
+      "poSearch",
+      "poFromNow",
+      "originInput",
+      "locatePlanner",
+      "swapStations",
+      "destinationInput",
+      "searchRoute",
+      "plannerDate",
+      "plannerTime",
+      "transferMinutes",
+      "latestDepartureMode",
+      "trainDepartureMode",
+      "lastStationInput",
+      "locateLastTrains",
+      "lastDate",
+      "showExpress",
+      "showLastTrains",
+      "busDepartureMode",
+      "busSearchMode",
+      "busDate",
+      "busSearchInput",
+      "busStopFilterInput",
+      "busDestinationSelect",
+      "sheetSelect",
+      "searchInput",
+      "clearSearch",
+      "redtsSearchInput",
+      "redtsClearSearch",
+      "redtsDaySelect"
+    ],
+    "width": 1440,
+    "height": 900,
+    "variant": "after",
+    "planner": {
+      "origin": {
+        "x": 43,
+        "y": 282.5,
+        "width": 407.96875,
+        "height": 42,
+        "top": 282.5,
+        "right": 450.96875,
+        "bottom": 324.5,
+        "left": 43
+      },
+      "destination": {
+        "x": 673.609375,
+        "y": 282.5,
+        "width": 568.625,
+        "height": 42,
+        "top": 282.5,
+        "right": 1242.234375,
+        "bottom": 324.5,
+        "left": 673.609375
+      },
+      "geo": {
+        "x": 457.96875,
+        "y": 282.5,
+        "width": 153.640625,
+        "height": 42,
+        "top": 282.5,
+        "right": 611.609375,
+        "bottom": 324.5,
+        "left": 457.96875
+      },
+      "geoScroll": 152,
+      "geoClient": 152,
+      "overflow": 0
+    },
+    "errors": []
+  }
+]

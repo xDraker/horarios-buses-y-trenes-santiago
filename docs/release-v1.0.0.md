@@ -1,5 +1,74 @@
 # Candidato v1.0.0: auditoría y control de salida
 
+**Estado actual (24/12/2026, Santiago): NO PUBLICAR.** El PR #71 es un borrador de evaluación y notas de lanzamiento, no una autorización de etiqueta, merge, despliegue productivo ni anuncio. Los cortes anteriores se conservan como registro histórico.
+
+## Tercer corte: validación de la versión candidata (24/12/2026)
+
+### Identidad y pruebas confirmadas
+
+- Frontend publicado: `ec9a30229694317b97e1ef940216455604284c9c` (PR #114). [CI main 51694781824](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51694781824) y [Pages 51694779978](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51694779978) aprobados. Seis archivos públicos verificados byte a byte después del último merge; HTTPS 200 en nueva comprobación. Referencias de caché `20261224-counter-fallback`.
+- [Auditoría frontend final](audits/frontend-audit-final.md): 11/11 hallazgos consolidados publicados; 216 combinaciones de Chromium/Firefox/WebKit, 36 suites JS y 37 pruebas Python. Impeccable 4.13.20: 11→2 escritorio y 14→2 móvil (base local 13→2); Arial y contenedores funcionales se conservan. Correcciones de contraste, semántica, navegación y fuentes verificadas. WebKit en Linux no equivale a Safari físico. Las observaciones menores del informe A siguen documentadas.
+- Backend Render: despliegue activo `947e38b3004b3b957977bb8158db0210bc2a18dd`, rama `backend/red-predictor`, servicio sin cambios. /health HTTP 200, `{"status":"ok"}`. 10 pruebas de la rama desplegada aprobadas en laboratorio, con RED simulado. pip-audit 2.10.0 sin vulnerabilidades conocidas en los tres paquetes directos fijados y en 14 dependencias resueltas localmente; no certifica el inventario exacto del contenedor Render ni consulta real actual del predictor. No se generó tráfico al proveedor.
+- Gitleaks 8.24.2, escaneo de instantáneas completas de archivos rastreados de main y backend exactos, con salida redactada: 0 detecciones en cada una. No es certificación de todo el historial ni de secretos privados de Render.
+
+### Lighthouse sobre producción
+
+Repetición con Lighthouse 12.6.0, Chrome Headless 158.0.8127.0, perfil móvil simulado, tres navegaciones frías sobre el dominio público, bloqueo de GoatCounter y RED para no contaminar estadísticas ni depender del proveedor. HTML/CSS/JS y fuentes iniciales HTTP 200. [Datos de las tres muestras](audits/evidence/release/lighthouse-20261224.json).
+
+| Objetivo | 3 muestras | Mediana | Estado |
+|---|---|---:|---|
+| Performance ≥90 | 95 / 99 / 93 | 95 | Cumplido en laboratorio |
+| Accessibility ≥95 | 100 / 100 / 100 | 100 | Cumplido en laboratorio |
+| Best Practices ≥95 | 100 / 100 / 100 | 100 | Cumplido en laboratorio |
+| SEO ≥90 | 100 / 100 / 100 | 100 | Cumplido en laboratorio |
+| LCP ≤2,5 s | 1,18 / 1,29 / 2,46 s | 1,29 s | Cumplido en laboratorio |
+| CLS ≤0,1 | 0 / 0 / 0 | 0 | Cumplido en laboratorio |
+| TBT | 0 / 3 / 19 ms | 3 ms | Informativo |
+| INP ≤200 ms | No medido en campo | — | Pendiente de datos reales |
+
+Estas cifras no sustituyen mediciones de usuarios ni certificación WCAG. La versión de Chromium y el entorno son diferentes al corte del 19/12; la mejora es observada, no una estimación causal exacta. El contador se validó por separado mediante fixtures en #113.
+
+### Fuentes y condición de salida de enero
+
+**GTFS sucesor localizado y validado.** [Índice DTPM](https://www.dtpm.cl/index.php/gtfs-vigente) y [GTFS_20261226.zip](https://www.dtpm.cl/descargas/gtfs/GTFS_20261226.zip) responden. Archivo íntegro, SHA-256 `2f048eb316028264232afb4f7caef5b9585907b472ebd9181736d03726b7ecae`, V173.20261226, vigente **26/12/2026–31/01/2027** conforme a feed_info.txt, no al nombre. 26.137 viajes y 18.486 paradas; 9 rutas ferroviarias y 416 RED, ambos JSON construidos y validados localmente. El 01/01 el calendario agrega F/D y elimina L/V. **No publicar V173 antes del 26/12**, porque no cubre Navidad; V171 sigue vigente hasta 31/12. El importador existente evita reemplazar datos por un feed futuro. El workflow automático programado debe verificarse tras iniciar vigencia.
+
+Durante esta prueba se reprodujo un defecto real: primeras/últimas RED seleccionaban la columna Laboral el 1 de enero. G37, PG741 hacia El Romeral, indicaba 06:30 cuando el perfil festivo de Anexo 1 contiene 09:00. Además, con los datos V173 8 de 36 suites históricas no ejecutaban las consultas esperadas porque sus fechas quedaban fuera de cobertura. Se abrió [PR #115](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/115) separado: corrección de festivos, pruebas históricas fijadas a V171 y comprobación separada de la fuente actual. 38 suites JS locales aprobadas tras repetición de browser-smoke, 37 Python aprobadas y prueba V173 en 390/1280: G37 1/1 y 3/1 09:00–23:00; G15 conserva ausencia de festivos; Metro, Nos, planificación y fecha fuera de rango correctos. El PR #115 aún requiere CI y autorización de merge. [Evidencia de rollover](https://github.com/xDraker/horarios-buses-y-trenes-santiago/blob/fix/gtfs-rollover-holidays/docs/audits/gtfs-rollover-2027.md).
+
+**PO independiente:** el índice oficial [Programa de Operación](https://www.dtpm.cl/index.php/programa-de-operacion) conserva [Consolidado PO 12/12/2026](https://www.dtpm.cl/descargas/poss26/PO-vigente_12Dic2026.zip). El JSON publicado tiene 436 recorridos: 290 declaran término en 2027 y 146 el 31/12/2026. Sigue pendiente comprobar un PO de enero y su conversión completa; la renovación de GTFS no lo sustituye.
+
+- EFE publicado 24/12, 76 viajes reconstruidos; [ejecución 51685165106](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51685165106) verde. No presume cobertura para otra fecha.
+- [GTFS run 51641469939](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51641469939) verde el 24/12, no implica haber publicado V173. [Monitor de datos 51668890420](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/51668890420) verde.
+- [PO run 50968555693](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/50968555693) verde; último cambio real del JSON 09/12. Metro Excel actualizado 10/12 (último workflow posterior cancelado; no se infiere que el archivo esté vencido). REDTS publicado 09/12, archivo original/consolidado independiente. Revisar próximas cargas sin modificar las fuentes ni la configuración de producción.
+
+### Matriz de decisión
+
+| Puerta | Estado |
+|---|---|
+| CI y despliegue frontend, auditoría visual | Aprobados para ec9a302; repetir tras #115 y renovación de datos |
+| Rendimiento y accesibilidad de laboratorio | Objetivos medidos aprobados; INP real y lectores físicos no certificados |
+| Backend y seguridad | Salud, pruebas locales, auditoría de dependencias y escaneo de archivos actuales aprobados; no certificación de disponibilidad del proveedor |
+| #115 (feriados y CI de rollover) | Pendiente CI, autorización, fusión y verificación |
+| GTFS enero | ZIP oficial y conversión validados aisladamente; publicar solo desde inicio de vigencia y comprobar actualización automática |
+| PO enero | 146 recorridos con término declarado 31/12; pendiente fuente sucesora |
+| iPhone/PWA instalada | Pendiente confirmación física del usuario; no se sustituye por emulación |
+| Lanzamiento v1.0.0 | **NO AUTORIZADO; no publicar** |
+
+### Guía de verificación física (iPhone)
+
+1. Abrir el dominio en Safari, Llegadas y Horarios/Salidas de buses. Consultar T469 y G09; deben ofrecer el mismo recorrido. Verificar navegación y que las ocho funciones están accesibles.
+2. Abrir la PWA desde el icono instalado, cerrar y reabrir; comprobar navegación, formulario y aviso legal, con conexión. Confirmar que el contador aparece si tiene datos, sin interpretar un dato ausente como cero.
+3. Abrir previamente el aviso legal y Tablas RED, buscar 211; activar modo avión y repetir la consulta cacheada y el aviso legal, sin esperar predicciones en vivo. Reactivar conexión. Indicar versión/dispositivo y cualquier fallo. No se exige desinstalar la PWA.
+
+### Notas de lanzamiento (borrador, no publicar)
+
+- Consulta de llegadas RED, horarios programados/estimados, Metro, Tren Nos, EFE y planificador con alternativas, con fuentes diferenciadas.
+- Búsqueda de recorridos/código TS, paraderos y estaciones geolocalizadas, tablas originales y opciones de primeras/últimas salidas.
+- PWA y caché con identificación de cobertura, actualización de datos automatizada, accesibilidad y navegación móvil; privacidad del contador.
+- Limitaciones: horarios estimados, no seguimiento ferroviario en vivo; disponibilidad variable del predictor, calendario especial sujeto a fuente oficial, cobertura GTFS/PO de la fecha consultada.
+- Reversión: [guía de mantenimiento](mantenimiento.md); conservar versión y fecha de los datasets válidos, revertir por PR autorizado y comprobar CI, Pages y Render por separado. Nunca volver a un calendario vencido. No crear etiquetas ni GitHub Release hasta la aprobación explícita y revisión del SHA definitivo.
+
+---
+
 **Estado: no publicar.** Auditoría del 19 de diciembre de 2026, hora de Santiago. El commit auditado no es el candidato definitivo. Este PR es de documentación: no autoriza merge, cambios en Render, etiqueta, GitHub Release ni anuncio.
 
 ## Segundo corte: pruebas finales, 19 de diciembre de 2026 (Santiago)

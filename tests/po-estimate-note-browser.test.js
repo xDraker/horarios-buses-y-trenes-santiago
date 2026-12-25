@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {createHash}=require('node:crypto');
@@ -13,7 +14,7 @@ const baseline=process.env.TEST_BASELINE==='1';
       page.on('pageerror',e=>errors.push(e.message));
       await page.clock.install({time:new Date('2026-12-19T05:46:00Z')});
       await page.goto(url,{waitUntil:'domcontentloaded'});
-      await page.locator('.mode-button[data-mode="po"]').click();
+      await selectMode(page,'po');
       await page.locator('#poStop').fill('PC467');
       await page.locator('#poSearch').click();
       const results=page.locator('#poResults'), tables=results.locator('details[data-po-table]');

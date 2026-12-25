@@ -1,0 +1,141 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const browsers = require('playwright');
+const {selectMode} = require('./helpers/navigation.cjs');
+
+const site = process.env.TEST_SITE_URL || 'http://127.0.0.1:4173/';
+const engine = process.env.TEST_ENGINE || 'chromium';
+const widths = [320,375,390,430,600,601,768,1024,1440];
+const modes = ['arrivals','daily','po','planner','last','bus','sheets','redts'];
+const workbook = JSON.parse(zlib.gunzipSync(Buffer.from(
+  fs.readFileSync('redts-data.json.gz.b64','utf8').trim(),'base64')));
+const rows = workbook.sheets[0].rows;
+const canonical = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const headers = ['codigousuarioservicio','codigousuario','codigoservicio','codigodeservicio'];
+const header = rows.findIndex(row => row.some(cell => headers.includes(canonical(cell.v))));
+assert.ok(header >= 0);
+const codeCol = rows[header].findIndex(cell => headers.includes(canonical(cell.v)));
+const expected = (q, exact) => rows.slice(header+1).filter(row => {
+  const code = String(row[codeCol]?.v ?? '').toUpperCase().replace(/\s/g,'');
+  return /^[A-Z0-9]+$/.test(code) && (exact ? code === q : code.includes(q));
+}).length;
+const physicalRecordCount = expected('',false);
+
+async function screenshot(page,name) {
+  if (!process.env.EVIDENCE_DIR) return;
+  fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.screenshot({path:path.join(process.env.EVIDENCE_DIR,engine+'-'+name+'.png'),animations:'disabled'});
+}
+
+async function overflow(page) {
+  return page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+}
+
+async function verifyRed(page) {
+  const count=page.locator('#redtsResultCount');
+  await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
+  for(const [query,exact,want] of [
+    ['211',false,expected('211',false)],['211',true,expected('211',true)],
+    ['211c',false,expected('211C',false)],['21:15',false,0]
+  ]){
+    await page.locator('#redtsExactSearch').setChecked(exact);
+    await page.locator('#redtsSearchInput').fill(query);
+    assert.equal(await count.innerText(),want+' de '+physicalRecordCount+' registros');
+    assert.ok(await page.locator('#redtsTableWrap th[scope=col]').first().isVisible());
+    assert.equal(await overflow(page),0);
+  }
+  await page.locator('#redtsSearchInput').fill('211');
+}
+
+async function verifyMetro(page) {
+  await page.locator('#tableWrap table').waitFor({timeout:30000});
+  await page.locator('#sheetSelect').selectOption('0');
+  await page.locator('#searchInput').fill('Héroes');
+  assert.match(await page.locator('#tableWrap').innerText(),/Los Héroes/);
+  assert.ok(await page.locator('#tableWrap th[scope=col]').first().isVisible());
+  const broken = await page.locator('#tableWrap td[headers]').evaluateAll(cells =>
+    cells.filter(cell=>!cell.closest('tr').hidden).flatMap(cell=>
+      cell.getAttribute('headers').split(/\s+/).filter(id=>{
+        const head=document.getElementById(id);
+        return !head||head.tagName!=='TH'||head.closest('tr').hidden;
+      })));
+  assert.deepEqual(broken,[]);
+}
+
+async function runMatrix(browser) {
+  for(const width of widths) {
+    const ctx=await browser.newContext({
+      viewport:{width,height:width<=430?844:900},
+      timezoneId:'America/Santiago',serviceWorkers:'block'
+    });
+    const page=await ctx.newPage(),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await ctx.route('**/*',route=>route.request().url().startsWith(site)?route.continue():route.abort());
+    try{
+      await page.clock.install({time:new Date('2026-12-24T20:30:00Z')});
+      await page.goto(site,{waitUntil:'domcontentloaded'});
+      assert.match(await page.locator('#arrivalResults').innerText(),/código de parada.*PA1/i);
+      assert.equal(await page.locator('.mode-button').count(),8);
+      const home = await page.evaluate(()=>{
+        const nav=document.querySelector('.mode-switch'),cta=document.querySelector('#searchArrivals');
+        const buttons=[...nav.querySelectorAll('button')].filter(b=>b.getClientRects().length);
+        return {navHeight:Math.round(nav.getBoundingClientRect().height),ctaBottom:Math.round(cta.getBoundingClientRect().bottom),
+          viewport:innerHeight,tap:Math.round(Math.min(...buttons.map(b=>b.getBoundingClientRect().height)))};
+      });
+      assert.ok(home.ctaBottom<=home.viewport,JSON.stringify(home));
+      assert.ok(home.tap>=44,JSON.stringify(home));
+      if([390,1440].includes(width))await screenshot(page,'home-'+width);
+      for(const mode of modes) {
+        await selectMode(page,mode);
+        assert.ok(await page.locator('#'+mode+'Panel').isVisible());
+        assert.equal(await page.locator('.mode-button[aria-pressed=true]').count(),1);
+        assert.equal(await page.locator('.mode-button[aria-pressed=true]').getAttribute('data-mode'),mode);
+        for(const other of modes.filter(x=>x!==mode))assert.ok(!(await page.locator('#'+other+'Panel').isVisible()));
+        assert.equal(await overflow(page),0,engine+' '+width+' '+mode);
+        if ([320,390,1440].includes(width) && mode==='sheets')await verifyMetro(page);
+        if ([320,390,1440].includes(width) && mode==='redts')await verifyRed(page);
+        if (width===390 && ['sheets','redts'].includes(mode))await screenshot(page,mode+'-'+width);
+      }
+      assert.deepEqual(errors,[]);
+      console.log(JSON.stringify({engine,version:browser.version(),width,panels:modes.length,...home}));
+    } finally { await ctx.close(); }
+  }
+}
+
+async function verifyOffline(browser) {
+  // Real service worker lifecycle on the local secure context (not an installed iPhone).
+  const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:'America/Santiago'});
+  const page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await ctx.route('**/*',route=>route.request().url().startsWith(site)?route.continue():route.abort());
+  try{
+    await page.goto(site,{waitUntil:'load'});
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:30000});
+    await page.reload({waitUntil:'load'});
+    await selectMode(page,'redts');
+    await verifyRed(page);
+    await page.waitForFunction(async()=>{
+      const names=await caches.keys();
+      if(!names.some(x=>x.startsWith('horarios-')))return false;
+      const keys=await (await caches.open(names.find(x=>x.startsWith('horarios-')))).keys();
+      return ['redts-data.json.gz.b64','app.js','styles.css'].every(file=>keys.some(k=>new URL(k.url).pathname.endsWith('/'+file)))&&keys.some(k=>new URL(k.url).pathname==='/');
+    },null,{timeout:30000});
+    await ctx.setOffline(true);
+    await page.reload({waitUntil:'domcontentloaded'});
+    if(!(await page.locator('#redtsPanel').isVisible()))await selectMode(page,'redts');
+    await verifyRed(page);
+    assert.deepEqual(errors,[]);
+    console.log(engine+': caché real y tabla RED operativa sin red');
+  } finally { await ctx.close(); }
+}
+
+(async()=>{
+  assert.ok(['chromium','firefox','webkit'].includes(engine));
+  const browser=await browsers[engine].launch(engine==='chromium'&&process.env.TEST_BROWSER_PATH?
+    {executablePath:process.env.TEST_BROWSER_PATH}:undefined);
+  try{await runMatrix(browser);if(engine==='chromium')await verifyOffline(browser);}
+  finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

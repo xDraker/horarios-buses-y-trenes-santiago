@@ -1,0 +1,6460 @@
+{
+  "production": [
+    {
+      "width": 390,
+      "error": "Page.goto: net::ERR_EMPTY_RESPONSE at https://horariosbustrenmetrostgo.runs-on.dev/\nCall log:\n  - navigating to \"https://horariosbustrenmetrostgo.runs-on.dev/\", waiting until \"domcontentloaded\"\n"
+    },
+    {
+      "width": 1440,
+      "error": "Page.goto: net::ERR_EMPTY_RESPONSE at https://horariosbustrenmetrostgo.runs-on.dev/\nCall log:\n  - navigating to \"https://horariosbustrenmetrostgo.runs-on.dev/\", waiting until \"domcontentloaded\"\n"
+    }
+  ],
+  "matrix": [
+    {
+      "width": 320,
+      "panels": [
+        {
+          "mode": "arrivals",
+          "width": 320,
+          "scrollWidth": 320,
+          "navWidth": 296,
+          "navScroll": 296,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "arrivalsPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchArrivals",
+              "top": 1054,
+              "height": 44
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA DE LLEGADAS",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada",
+              "id": "arrivalQueryLabel",
+              "font": "12px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa un código de parada o una estación.",
+              "id": "arrivalStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Mostrar horarios programados (PO + GTFS)",
+              "id": "arrivalScheduledField",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa una estación.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "daily",
+          "width": 320,
+          "scrollWidth": 320,
+          "navWidth": 296,
+          "navScroll": 296,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "dailyPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "dailySearch",
+              "top": 1019,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIO COMPLETO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta todas las salidas de una estación, incluso las horas anteriores.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir ruta verde/roja",
+              "id": "dailyExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Mostrar solo salidas de la próxima hora",
+              "id": "",
+              "font": "13px"
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consult",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "po",
+          "width": 320,
+          "scrollWidth": 320,
+          "navWidth": 296,
+          "navScroll": 296,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "poPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "poSearch",
+              "top": 1288,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIOS PO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Anexo PO N.º 8",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Recorrido o Código TS (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Tipo de día",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "planner",
+          "width": 320,
+          "scrollWidth": 320,
+          "navWidth": 296,
+          "navScroll": 296,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "plannerPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchRoute",
+              "top": 874,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "PLANIFICADOR FERROVIARIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "GTFS V171.20261114 · 2026-11-14 a 2026-12-31",
+              "id": "gtfsSource",
+              "font": "10px"
+            },
+            {
+              "text": "Estación de origen",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación de destino",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha del viaje",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Hora de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Margen mínimo por transbordo",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar usando las últimas salidas disponiblesCalcula la última salida desde el origen que permite ll",
+              "id": "",
+              "font": "16px"
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por frecuencia",
+              "id": "plannerStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por ",
+              "id": "plannerStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Se utilizan los horarios EFE para Rancagua y San Fernando cuando coinciden con la fecha co",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "last",
+          "width": 320,
+          "scrollWidth": 320,
+          "navWidth": 296,
+          "navScroll": 296,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "lastPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "showLastTrains",
+              "top": 1111,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR ESTACIÓN",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Metro + Tren Nos + Tren Rancagua",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir servicio expreso (ruta verde/roja)",
+              "id": "lastExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.",
+              "id": "lastStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido",
+              "id": "lastStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respa",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "bus",
+          "width": 320,
+          "scrollWidth": 320,
+          "navWidth": 296,
+          "navScroll": 296,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "busPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR SERVICIO O PARADERO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "RED Movilidad",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar por",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Número o nombre del servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "sheets",
+          "width": 320,
+          "scrollWidth": 320,
+          "navWidth": 296,
+          "navScroll": 296,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "sheetsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las tablas Excel de Metro para revisar los horarios de últimos trenes y las combinaciones e",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Seleccionar hoja",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        },
+        {
+          "mode": "redts",
+          "width": 320,
+          "scrollWidth": 320,
+          "navWidth": 296,
+          "navScroll": 296,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "redtsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta los horarios de inicio y término de operación de los servicios de RED Movilidad, según tipo",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buscar por servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Mostrar horarios de",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "width": 375,
+      "panels": [
+        {
+          "mode": "arrivals",
+          "width": 375,
+          "scrollWidth": 375,
+          "navWidth": 351,
+          "navScroll": 351,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "arrivalsPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchArrivals",
+              "top": 1016,
+              "height": 44
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA DE LLEGADAS",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada",
+              "id": "arrivalQueryLabel",
+              "font": "12px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa un código de parada o una estación.",
+              "id": "arrivalStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Mostrar horarios programados (PO + GTFS)",
+              "id": "arrivalScheduledField",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa una estación.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "daily",
+          "width": 375,
+          "scrollWidth": 375,
+          "navWidth": 351,
+          "navScroll": 351,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "dailyPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "dailySearch",
+              "top": 981,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIO COMPLETO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta todas las salidas de una estación, incluso las horas anteriores.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir ruta verde/roja",
+              "id": "dailyExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Mostrar solo salidas de la próxima hora",
+              "id": "",
+              "font": "13px"
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consult",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "po",
+          "width": 375,
+          "scrollWidth": 375,
+          "navWidth": 351,
+          "navScroll": 351,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "poPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "poSearch",
+              "top": 1226,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIOS PO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Anexo PO N.º 8",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Recorrido o Código TS (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Tipo de día",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "planner",
+          "width": 375,
+          "scrollWidth": 375,
+          "navWidth": 351,
+          "navScroll": 351,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "plannerPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchRoute",
+              "top": 836,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "PLANIFICADOR FERROVIARIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "GTFS V171.20261114 · 2026-11-14 a 2026-12-31",
+              "id": "gtfsSource",
+              "font": "10px"
+            },
+            {
+              "text": "Estación de origen",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación de destino",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha del viaje",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Hora de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Margen mínimo por transbordo",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar usando las últimas salidas disponiblesCalcula la última salida desde el origen que permite ll",
+              "id": "",
+              "font": "16px"
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por frecuencia",
+              "id": "plannerStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por ",
+              "id": "plannerStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Se utilizan los horarios EFE para Rancagua y San Fernando cuando coinciden con la fecha co",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "last",
+          "width": 375,
+          "scrollWidth": 375,
+          "navWidth": 351,
+          "navScroll": 351,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "lastPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "showLastTrains",
+              "top": 1066,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR ESTACIÓN",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Metro + Tren Nos + Tren Rancagua",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir servicio expreso (ruta verde/roja)",
+              "id": "lastExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.",
+              "id": "lastStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido",
+              "id": "lastStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respa",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "bus",
+          "width": 375,
+          "scrollWidth": 375,
+          "navWidth": 351,
+          "navScroll": 351,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "busPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR SERVICIO O PARADERO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "RED Movilidad",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar por",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Número o nombre del servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "sheets",
+          "width": 375,
+          "scrollWidth": 375,
+          "navWidth": 351,
+          "navScroll": 351,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "sheetsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las tablas Excel de Metro para revisar los horarios de últimos trenes y las combinaciones e",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Seleccionar hoja",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        },
+        {
+          "mode": "redts",
+          "width": 375,
+          "scrollWidth": 375,
+          "navWidth": 351,
+          "navScroll": 351,
+          "navClientHeight": 320,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "redtsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta los horarios de inicio y término de operación de los servicios de RED Movilidad, según tipo",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buscar por servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Mostrar horarios de",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "width": 390,
+      "panels": [
+        {
+          "mode": "arrivals",
+          "width": 390,
+          "scrollWidth": 390,
+          "navWidth": 366,
+          "navScroll": 366,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "arrivalsPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchArrivals",
+              "top": 934,
+              "height": 44
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA DE LLEGADAS",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada",
+              "id": "arrivalQueryLabel",
+              "font": "12px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa un código de parada o una estación.",
+              "id": "arrivalStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Mostrar horarios programados (PO + GTFS)",
+              "id": "arrivalScheduledField",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa una estación.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "daily",
+          "width": 390,
+          "scrollWidth": 390,
+          "navWidth": 366,
+          "navScroll": 366,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "dailyPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "dailySearch",
+              "top": 899,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIO COMPLETO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta todas las salidas de una estación, incluso las horas anteriores.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir ruta verde/roja",
+              "id": "dailyExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Mostrar solo salidas de la próxima hora",
+              "id": "",
+              "font": "13px"
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consult",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "po",
+          "width": 390,
+          "scrollWidth": 390,
+          "navWidth": 366,
+          "navScroll": 366,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "poPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "poSearch",
+              "top": 1144,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIOS PO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Anexo PO N.º 8",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Recorrido o Código TS (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Tipo de día",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "planner",
+          "width": 390,
+          "scrollWidth": 390,
+          "navWidth": 366,
+          "navScroll": 366,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "plannerPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchRoute",
+              "top": 754,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "PLANIFICADOR FERROVIARIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "GTFS V171.20261114 · 2026-11-14 a 2026-12-31",
+              "id": "gtfsSource",
+              "font": "10px"
+            },
+            {
+              "text": "Estación de origen",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación de destino",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha del viaje",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Hora de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Margen mínimo por transbordo",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar usando las últimas salidas disponiblesCalcula la última salida desde el origen que permite ll",
+              "id": "",
+              "font": "16px"
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por frecuencia",
+              "id": "plannerStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por ",
+              "id": "plannerStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Se utilizan los horarios EFE para Rancagua y San Fernando cuando coinciden con la fecha co",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "last",
+          "width": 390,
+          "scrollWidth": 390,
+          "navWidth": 366,
+          "navScroll": 366,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "lastPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "showLastTrains",
+              "top": 960,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR ESTACIÓN",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Metro + Tren Nos + Tren Rancagua",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir servicio expreso (ruta verde/roja)",
+              "id": "lastExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.",
+              "id": "lastStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido",
+              "id": "lastStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respa",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "bus",
+          "width": 390,
+          "scrollWidth": 390,
+          "navWidth": 366,
+          "navScroll": 366,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "busPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR SERVICIO O PARADERO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "RED Movilidad",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar por",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Número o nombre del servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "sheets",
+          "width": 390,
+          "scrollWidth": 390,
+          "navWidth": 366,
+          "navScroll": 366,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "sheetsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las tablas Excel de Metro para revisar los horarios de últimos trenes y las combinaciones e",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Seleccionar hoja",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        },
+        {
+          "mode": "redts",
+          "width": 390,
+          "scrollWidth": 390,
+          "navWidth": 366,
+          "navScroll": 366,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "redtsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta los horarios de inicio y término de operación de los servicios de RED Movilidad, según tipo",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buscar por servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Mostrar horarios de",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "width": 430,
+      "panels": [
+        {
+          "mode": "arrivals",
+          "width": 430,
+          "scrollWidth": 430,
+          "navWidth": 406,
+          "navScroll": 406,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "arrivalsPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchArrivals",
+              "top": 902,
+              "height": 44
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA DE LLEGADAS",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada",
+              "id": "arrivalQueryLabel",
+              "font": "12px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa un código de parada o una estación.",
+              "id": "arrivalStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Mostrar horarios programados (PO + GTFS)",
+              "id": "arrivalScheduledField",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa una estación.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "daily",
+          "width": 430,
+          "scrollWidth": 430,
+          "navWidth": 406,
+          "navScroll": 406,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "dailyPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "dailySearch",
+              "top": 899,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIO COMPLETO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta todas las salidas de una estación, incluso las horas anteriores.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir ruta verde/roja",
+              "id": "dailyExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Mostrar solo salidas de la próxima hora",
+              "id": "",
+              "font": "13px"
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consult",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "po",
+          "width": 430,
+          "scrollWidth": 430,
+          "navWidth": 406,
+          "navScroll": 406,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "poPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "poSearch",
+              "top": 1123,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIOS PO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Anexo PO N.º 8",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Recorrido o Código TS (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Tipo de día",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "planner",
+          "width": 430,
+          "scrollWidth": 430,
+          "navWidth": 406,
+          "navScroll": 406,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "plannerPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchRoute",
+              "top": 754,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "PLANIFICADOR FERROVIARIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "GTFS V171.20261114 · 2026-11-14 a 2026-12-31",
+              "id": "gtfsSource",
+              "font": "10px"
+            },
+            {
+              "text": "Estación de origen",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación de destino",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha del viaje",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Hora de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Margen mínimo por transbordo",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar usando las últimas salidas disponiblesCalcula la última salida desde el origen que permite ll",
+              "id": "",
+              "font": "16px"
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por frecuencia",
+              "id": "plannerStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por ",
+              "id": "plannerStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Se utilizan los horarios EFE para Rancagua y San Fernando cuando coinciden con la fecha co",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "last",
+          "width": 430,
+          "scrollWidth": 430,
+          "navWidth": 406,
+          "navScroll": 406,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "lastPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "showLastTrains",
+              "top": 960,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR ESTACIÓN",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Metro + Tren Nos + Tren Rancagua",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir servicio expreso (ruta verde/roja)",
+              "id": "lastExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.",
+              "id": "lastStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido",
+              "id": "lastStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respa",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "bus",
+          "width": 430,
+          "scrollWidth": 430,
+          "navWidth": 406,
+          "navScroll": 406,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "busPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR SERVICIO O PARADERO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "RED Movilidad",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar por",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Número o nombre del servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": []
+        },
+        {
+          "mode": "sheets",
+          "width": 430,
+          "scrollWidth": 430,
+          "navWidth": 406,
+          "navScroll": 406,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "sheetsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las tablas Excel de Metro para revisar los horarios de últimos trenes y las combinaciones e",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Seleccionar hoja",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        },
+        {
+          "mode": "redts",
+          "width": 430,
+          "scrollWidth": 430,
+          "navWidth": 406,
+          "navScroll": 406,
+          "navClientHeight": 241,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "redtsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta los horarios de inicio y término de operación de los servicios de RED Movilidad, según tipo",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buscar por servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Mostrar horarios de",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "width": 768,
+      "panels": [
+        {
+          "mode": "arrivals",
+          "width": 768,
+          "scrollWidth": 768,
+          "navWidth": 724,
+          "navScroll": 724,
+          "navClientHeight": 219,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "arrivalsPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchArrivals",
+              "top": 610,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA DE LLEGADAS",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada",
+              "id": "arrivalQueryLabel",
+              "font": "12px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa un código de parada o una estación.",
+              "id": "arrivalStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Mostrar horarios programados (PO + GTFS)",
+              "id": "arrivalScheduledField",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa una estación.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            }
+          ]
+        },
+        {
+          "mode": "daily",
+          "width": 768,
+          "scrollWidth": 768,
+          "navWidth": 724,
+          "navScroll": 724,
+          "navClientHeight": 219,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "dailyPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "dailySearch",
+              "top": 572,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIO COMPLETO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta todas las salidas de una estación, incluso las horas anteriores.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir ruta verde/roja",
+              "id": "dailyExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Mostrar solo salidas de la próxima hora",
+              "id": "",
+              "font": "13px"
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consult",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "po",
+          "width": 768,
+          "scrollWidth": 768,
+          "navWidth": 724,
+          "navScroll": 724,
+          "navClientHeight": 219,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "poPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "poSearch",
+              "top": 663,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIOS PO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Anexo PO N.º 8",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Recorrido o Código TS (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Tipo de día",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            }
+          ]
+        },
+        {
+          "mode": "planner",
+          "width": 768,
+          "scrollWidth": 768,
+          "navWidth": 724,
+          "navScroll": 724,
+          "navClientHeight": 219,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "plannerPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchRoute",
+              "top": 603,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "PLANIFICADOR FERROVIARIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "GTFS V171.20261114 · 2026-11-14 a 2026-12-31",
+              "id": "gtfsSource",
+              "font": "10px"
+            },
+            {
+              "text": "Estación de origen",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación de destino",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha del viaje",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Hora de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Margen mínimo por transbordo",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar usando las últimas salidas disponiblesCalcula la última salida desde el origen que permite ll",
+              "id": "",
+              "font": "16px"
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por frecuencia",
+              "id": "plannerStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por ",
+              "id": "plannerStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Se utilizan los horarios EFE para Rancagua y San Fernando cuando coinciden con la fecha co",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "last",
+          "width": 768,
+          "scrollWidth": 768,
+          "navWidth": 724,
+          "navScroll": 724,
+          "navClientHeight": 219,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "lastPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "showLastTrains",
+              "top": 679,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR ESTACIÓN",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Metro + Tren Nos + Tren Rancagua",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir servicio expreso (ruta verde/roja)",
+              "id": "lastExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.",
+              "id": "lastStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido",
+              "id": "lastStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respa",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "bus",
+          "width": 768,
+          "scrollWidth": 768,
+          "navWidth": 724,
+          "navScroll": 724,
+          "navClientHeight": 219,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "busPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR SERVICIO O PARADERO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "RED Movilidad",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar por",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Número o nombre del servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            }
+          ]
+        },
+        {
+          "mode": "sheets",
+          "width": 768,
+          "scrollWidth": 768,
+          "navWidth": 724,
+          "navScroll": 724,
+          "navClientHeight": 219,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "sheetsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las tablas Excel de Metro para revisar los horarios de últimos trenes y las combinaciones e",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Seleccionar hoja",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        },
+        {
+          "mode": "redts",
+          "width": 768,
+          "scrollWidth": 768,
+          "navWidth": 724,
+          "navScroll": 724,
+          "navClientHeight": 219,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "redtsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta los horarios de inicio y término de operación de los servicios de RED Movilidad, según tipo",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buscar por servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Mostrar horarios de",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "width": 1024,
+      "panels": [
+        {
+          "mode": "arrivals",
+          "width": 1024,
+          "scrollWidth": 1024,
+          "navWidth": 980,
+          "navScroll": 980,
+          "navClientHeight": 133,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "arrivalsPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchArrivals",
+              "top": 506,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA DE LLEGADAS",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada",
+              "id": "arrivalQueryLabel",
+              "font": "12px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa un código de parada o una estación.",
+              "id": "arrivalStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Mostrar horarios programados (PO + GTFS)",
+              "id": "arrivalScheduledField",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa una estación.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            }
+          ]
+        },
+        {
+          "mode": "daily",
+          "width": 1024,
+          "scrollWidth": 1024,
+          "navWidth": 980,
+          "navScroll": 980,
+          "navClientHeight": 133,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "dailyPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "dailySearch",
+              "top": 489,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIO COMPLETO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta todas las salidas de una estación, incluso las horas anteriores.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir ruta verde/roja",
+              "id": "dailyExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Mostrar solo salidas de la próxima hora",
+              "id": "",
+              "font": "13px"
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consult",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "po",
+          "width": 1024,
+          "scrollWidth": 1024,
+          "navWidth": 980,
+          "navScroll": 980,
+          "navClientHeight": 133,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "poPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "poSearch",
+              "top": 559,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIOS PO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Anexo PO N.º 8",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Recorrido o Código TS (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Tipo de día",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            }
+          ]
+        },
+        {
+          "mode": "planner",
+          "width": 1024,
+          "scrollWidth": 1024,
+          "navWidth": 980,
+          "navScroll": 980,
+          "navClientHeight": 133,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "plannerPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchRoute",
+              "top": 466,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "PLANIFICADOR FERROVIARIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "GTFS V171.20261114 · 2026-11-14 a 2026-12-31",
+              "id": "gtfsSource",
+              "font": "10px"
+            },
+            {
+              "text": "Estación de origen",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación de destino",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha del viaje",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Hora de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Margen mínimo por transbordo",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar usando las últimas salidas disponiblesCalcula la última salida desde el origen que permite ll",
+              "id": "",
+              "font": "16px"
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por frecuencia",
+              "id": "plannerStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por ",
+              "id": "plannerStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Se utilizan los horarios EFE para Rancagua y San Fernando cuando coinciden con la fecha co",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "last",
+          "width": 1024,
+          "scrollWidth": 1024,
+          "navWidth": 980,
+          "navScroll": 980,
+          "navClientHeight": 133,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "lastPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "showLastTrains",
+              "top": 525,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR ESTACIÓN",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Metro + Tren Nos + Tren Rancagua",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir servicio expreso (ruta verde/roja)",
+              "id": "lastExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.",
+              "id": "lastStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido",
+              "id": "lastStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respa",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "bus",
+          "width": 1024,
+          "scrollWidth": 1024,
+          "navWidth": 980,
+          "navScroll": 980,
+          "navClientHeight": 133,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "busPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR SERVICIO O PARADERO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "RED Movilidad",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar por",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Número o nombre del servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            }
+          ]
+        },
+        {
+          "mode": "sheets",
+          "width": 1024,
+          "scrollWidth": 1024,
+          "navWidth": 980,
+          "navScroll": 980,
+          "navClientHeight": 133,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "sheetsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las tablas Excel de Metro para revisar los horarios de últimos trenes y las combinaciones e",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Seleccionar hoja",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        },
+        {
+          "mode": "redts",
+          "width": 1024,
+          "scrollWidth": 1024,
+          "navWidth": 980,
+          "navScroll": 980,
+          "navClientHeight": 133,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "redtsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta los horarios de inicio y término de operación de los servicios de RED Movilidad, según tipo",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buscar por servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Mostrar horarios de",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "width": 1440,
+      "panels": [
+        {
+          "mode": "arrivals",
+          "width": 1440,
+          "scrollWidth": 1440,
+          "navWidth": 1396,
+          "navScroll": 1396,
+          "navClientHeight": 90,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "arrivalsPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchArrivals",
+              "top": 463,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA DE LLEGADAS",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada",
+              "id": "arrivalQueryLabel",
+              "font": "12px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa un código de parada o una estación.",
+              "id": "arrivalStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Mostrar horarios programados (PO + GTFS)",
+              "id": "arrivalScheduledField",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona el medio de transporte e ingresa una estación.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            }
+          ]
+        },
+        {
+          "mode": "daily",
+          "width": 1440,
+          "scrollWidth": 1440,
+          "navWidth": 1396,
+          "navScroll": 1396,
+          "navClientHeight": 90,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "dailyPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "dailySearch",
+              "top": 446,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIO COMPLETO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta todas las salidas de una estación, incluso las horas anteriores.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "GTFS / EFE",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Medio de transporte",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir ruta verde/roja",
+              "id": "dailyExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Mostrar solo salidas de la próxima hora",
+              "id": "",
+              "font": "13px"
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "Se mostrarán todas las salidas de la fecha seleccionada en hora de Santiago.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Metro y Tren Nos utilizan GTFS; Rancagua y San Fernando utilizan EFE para la fecha consult",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "po",
+          "width": 1440,
+          "scrollWidth": 1440,
+          "navWidth": 1396,
+          "navScroll": 1396,
+          "navClientHeight": 90,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "poPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "poSearch",
+              "top": 504,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "ITINERARIOS PO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Horarios programados desde terminales y pasos estimados por paradero (PO + GTFS), no en tiempo real.",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Anexo PO N.º 8",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Recorrido o Código TS (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Código de parada (opcional)",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Sentido",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Tipo de día",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            }
+          ]
+        },
+        {
+          "mode": "planner",
+          "width": 1440,
+          "scrollWidth": 1440,
+          "navWidth": 1396,
+          "navScroll": 1396,
+          "navClientHeight": 90,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "plannerPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "searchRoute",
+              "top": 423,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "PLANIFICADOR FERROVIARIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "GTFS V171.20261114 · 2026-11-14 a 2026-12-31",
+              "id": "gtfsSource",
+              "font": "10px"
+            },
+            {
+              "text": "Estación de origen",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación de destino",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha del viaje",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Hora de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Margen mínimo por transbordo",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar usando las últimas salidas disponiblesCalcula la última salida desde el origen que permite ll",
+              "id": "",
+              "font": "16px"
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por frecuencia",
+              "id": "plannerStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "11.617 viajes con horario programado de Metro y Tren Rancagua · 430 salidas estimadas por ",
+              "id": "plannerStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Elige origen, destino, fecha y hora para consultar los itinerarios.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Se utilizan los horarios EFE para Rancagua y San Fernando cuando coinciden con la fecha co",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "last",
+          "width": 1440,
+          "scrollWidth": 1440,
+          "navWidth": 1396,
+          "navScroll": 1396,
+          "navClientHeight": 90,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "lastPanel"
+          ],
+          "searchRects": [
+            {
+              "id": "showLastTrains",
+              "top": 482,
+              "height": 42
+            }
+          ],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR ESTACIÓN",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Metro + Tren Nos + Tren Rancagua",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Estación",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Incluir servicio expreso (ruta verde/roja)",
+              "id": "lastExpressFilter",
+              "font": "13px"
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido.",
+              "id": "lastStatus",
+              "font": "11px"
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "Selecciona estación y fecha para consultar el primer o último servicio por línea y sentido",
+              "id": "lastStatus",
+              "cls": "planner-hint",
+              "fg": [
+                113,
+                128,
+                149
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "11px",
+              "ratio": 4.02
+            },
+            {
+              "text": "Se mostrará el último servicio por línea y sentido.",
+              "id": "",
+              "cls": "",
+              "fg": [
+                104,
+                123,
+                144
+              ],
+              "bg": [
+                255,
+                255,
+                255
+              ],
+              "font": "12px",
+              "ratio": 4.35
+            },
+            {
+              "text": "Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respa",
+              "id": "",
+              "cls": "",
+              "fg": [
+                107,
+                125,
+                144
+              ],
+              "bg": [
+                245,
+                248,
+                251
+              ],
+              "font": "11px",
+              "ratio": 3.97
+            }
+          ]
+        },
+        {
+          "mode": "bus",
+          "width": 1440,
+          "scrollWidth": 1440,
+          "navWidth": 1396,
+          "navScroll": 1396,
+          "navClientHeight": 90,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "busPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "CONSULTA POR SERVICIO O PARADERO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "RED Movilidad",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Tipo de salida",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Buscar por",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Fecha de consulta",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Número o nombre del servicio",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            }
+          ]
+        },
+        {
+          "mode": "sheets",
+          "width": 1440,
+          "scrollWidth": 1440,
+          "navWidth": 1396,
+          "navScroll": 1396,
+          "navClientHeight": 90,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "sheetsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta las tablas Excel de Metro para revisar los horarios de últimos trenes y las combinaciones e",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Seleccionar hoja",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "TABLAS EXCEL METRO · ÚLTIMOS TRENES Y COMBINACIONES",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        },
+        {
+          "mode": "redts",
+          "width": 1440,
+          "scrollWidth": 1440,
+          "navWidth": 1396,
+          "navScroll": 1396,
+          "navClientHeight": 90,
+          "visibleNav": [
+            "arrivals",
+            "daily",
+            "po",
+            "planner",
+            "last",
+            "bus",
+            "sheets",
+            "redts"
+          ],
+          "heading": [
+            "Horarios de Buses y Trenes en Santiago"
+          ],
+          "panel": [
+            "intro",
+            "redtsPanel"
+          ],
+          "searchRects": [],
+          "visibleSmall": [
+            {
+              "text": "HORARIOS DE BUSES Y TRENES",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "font": "10px"
+            },
+            {
+              "text": "Consulta los horarios de inicio y término de operación de los servicios de RED Movilidad, según tipo",
+              "id": "",
+              "font": "14px"
+            },
+            {
+              "text": "Buscar por servicio",
+              "id": "",
+              "font": "12px"
+            },
+            {
+              "text": "Mostrar horarios de",
+              "id": "",
+              "font": "12px"
+            }
+          ],
+          "theme": "rgb(243, 246, 250)",
+          "contrast": [
+            {
+              "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+              "id": "",
+              "cls": "source",
+              "fg": [
+                215,
+                225,
+                238
+              ],
+              "bg": [
+                198,
+                40,
+                40
+              ],
+              "font": "10px",
+              "ratio": 4.26
+            },
+            {
+              "text": "TABLA EXCEL RED Movilidad · PRIMERA Y ÚLTIMA HORA DE SERVICIO",
+              "id": "",
+              "cls": "eyebrow",
+              "fg": [
+                97,
+                117,
+                141
+              ],
+              "bg": [
+                243,
+                246,
+                250
+              ],
+              "font": "10px",
+              "ratio": 4.37
+            }
+          ]
+        }
+      ],
+      "pageErrors": []
+    }
+  ],
+  "states": [
+    {
+      "width": 320,
+      "state": "normal",
+      "data": "Próximos buses en PC7\nSERVICIO / DESTINO\t EN VIVO · RED\n103\nSan Joaquín\n\tEn menos de 4 min · 1222 m\n117\nDepartamental Ote.\n\tEn menos de 2 min · 536 m\nQA\nDestino deliberadamente extenso para probar lectura sin recortes en pantallas angostas\n\tInformación extensa que debe ajustarse sin recortar ni desplazar horizontalmente",
+      "geometry": {
+        "width": 320,
+        "scrollWidth": 320,
+        "navWidth": 296,
+        "navScroll": 296,
+        "navClientHeight": 320,
+        "visibleNav": [
+          "arrivals",
+          "daily",
+          "po",
+          "planner",
+          "last",
+          "bus",
+          "sheets",
+          "redts"
+        ],
+        "heading": [
+          "Horarios de Buses y Trenes en Santiago"
+        ],
+        "panel": [
+          "intro",
+          "arrivalsPanel"
+        ],
+        "searchRects": [
+          {
+            "id": "searchArrivals",
+            "top": 324,
+            "height": 44
+          }
+        ],
+        "visibleSmall": [
+          {
+            "text": "HORARIOS DE BUSES Y TRENES",
+            "id": "",
+            "font": "10px"
+          },
+          {
+            "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+            "id": "",
+            "font": "14px"
+          },
+          {
+            "text": "CONSULTA DE LLEGADAS",
+            "id": "",
+            "font": "10px"
+          },
+          {
+            "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+            "id": "",
+            "font": "14px"
+          },
+          {
+            "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+            "id": "",
+            "font": "10px"
+          },
+          {
+            "text": "Medio de transporte",
+            "id": "",
+            "font": "12px"
+          },
+          {
+            "text": "Código de parada",
+            "id": "arrivalQueryLabel",
+            "font": "12px"
+          },
+          {
+            "text": "Predicción RED: 18-12-2026 14:35 (hora de Santiago).",
+            "id": "arrivalStatus",
+            "font": "11px"
+          },
+          {
+            "text": "Mostrar horarios programados (PO + GTFS)",
+            "id": "arrivalScheduledField",
+            "font": "13px"
+          }
+        ],
+        "theme": "rgb(243, 246, 250)"
+      },
+      "contrast": [],
+      "errors": []
+    },
+    {
+      "width": 320,
+      "state": "combined",
+      "data": "Próximos buses en PC7\n\nDesliza o usa las flechas para ver todos los horarios.\n\nSERVICIO / DESTINO\t EN VIVO · RED\t PROGRAMADO\n103\nSan Luis De Macul\nRED: San Joaquín\n\tEn menos de 4 min · 1222 m\t14:45:31\n14:59:31\n15:09:31\n117\nDepartamental Oriente\n\tEn menos de 2 min · 536 m\t14:39:55\n14:56:15\n15:10:15\nQA\nDestino deliberadamente extenso para probar lectura sin recortes en pantallas angostas\n\tInformación extensa que debe ajustarse sin recortar ni desplazar horizontalmente\t—\n\nPO + GTFS · viernes, 18 de diciembre de 2026 · DLN · Estimaciones independientes de RED. * Variante ambigua. Los destinos por fuente pueden diferir aunque el sentido coincida en el paradero.",
+      "table": {
+        "client": 264,
+        "scroll": 390
+      }
+    },
+    {
+      "width": 390,
+      "state": "normal",
+      "data": "Próximos buses en PC7\nSERVICIO / DESTINO\t EN VIVO · RED\n103\nSan Joaquín\n\tEn menos de 4 min · 1222 m\n117\nDepartamental Ote.\n\tEn menos de 2 min · 536 m\nQA\nDestino deliberadamente extenso para probar lectura sin recortes en pantallas angostas\n\tInformación extensa que debe ajustarse sin recortar ni desplazar horizontalmente",
+      "geometry": {
+        "width": 390,
+        "scrollWidth": 390,
+        "navWidth": 366,
+        "navScroll": 366,
+        "navClientHeight": 241,
+        "visibleNav": [
+          "arrivals",
+          "daily",
+          "po",
+          "planner",
+          "last",
+          "bus",
+          "sheets",
+          "redts"
+        ],
+        "heading": [
+          "Horarios de Buses y Trenes en Santiago"
+        ],
+        "panel": [
+          "intro",
+          "arrivalsPanel"
+        ],
+        "searchRects": [
+          {
+            "id": "searchArrivals",
+            "top": 366,
+            "height": 44
+          }
+        ],
+        "visibleSmall": [
+          {
+            "text": "HORARIOS DE BUSES Y TRENES",
+            "id": "",
+            "font": "10px"
+          },
+          {
+            "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+            "id": "",
+            "font": "14px"
+          },
+          {
+            "text": "CONSULTA DE LLEGADAS",
+            "id": "",
+            "font": "10px"
+          },
+          {
+            "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+            "id": "",
+            "font": "14px"
+          },
+          {
+            "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+            "id": "",
+            "font": "10px"
+          },
+          {
+            "text": "Medio de transporte",
+            "id": "",
+            "font": "12px"
+          },
+          {
+            "text": "Código de parada",
+            "id": "arrivalQueryLabel",
+            "font": "12px"
+          },
+          {
+            "text": "Predicción RED: 18-12-2026 14:35 (hora de Santiago).",
+            "id": "arrivalStatus",
+            "font": "11px"
+          },
+          {
+            "text": "Mostrar horarios programados (PO + GTFS)",
+            "id": "arrivalScheduledField",
+            "font": "13px"
+          }
+        ],
+        "theme": "rgb(243, 246, 250)"
+      },
+      "contrast": [],
+      "errors": []
+    },
+    {
+      "width": 390,
+      "state": "combined",
+      "data": "Próximos buses en PC7\n\nDesliza o usa las flechas para ver todos los horarios.\n\nSERVICIO / DESTINO\t EN VIVO · RED\t PROGRAMADO\n103\nSan Luis De Macul\nRED: San Joaquín\n\tEn menos de 4 min · 1222 m\t14:45:31\n14:59:31\n15:09:31\n117\nDepartamental Oriente\n\tEn menos de 2 min · 536 m\t14:39:55\n14:56:15\n15:10:15\nQA\nDestino deliberadamente extenso para probar lectura sin recortes en pantallas angostas\n\tInformación extensa que debe ajustarse sin recortar ni desplazar horizontalmente\t—\n\nPO + GTFS · viernes, 18 de diciembre de 2026 · DLN · Estimaciones independientes de RED. * Variante ambigua. Los destinos por fuente pueden diferir aunque el sentido coincida en el paradero.",
+      "table": {
+        "client": 334,
+        "scroll": 390
+      }
+    },
+    {
+      "width": 390,
+      "state": "empty",
+      "data": "Próximos buses en PC7\n\nSin servicios informados.",
+      "status": "RED no informó servicios para el paradero. Actualización: 18-12-2026 14:35 (hora de Santiago)."
+    },
+    {
+      "width": 390,
+      "state": "error",
+      "data": "Próximos buses en PC7\n\nSin servicios informados.",
+      "status": "El proveedor RED no entregó predicciones válidas. Se muestran las últimas predicciones guardadas. Puedes usar «Actualizar ahora» para reintentar."
+    },
+    {
+      "width": 1440,
+      "state": "normal",
+      "data": "Próximos buses en PC7\nSERVICIO / DESTINO\t EN VIVO · RED\n103\nSan Joaquín\n\tEn menos de 4 min · 1222 m\n117\nDepartamental Ote.\n\tEn menos de 2 min · 536 m\nQA\nDestino deliberadamente extenso para probar lectura sin recortes en pantallas angostas\n\tInformación extensa que debe ajustarse sin recortar ni desplazar horizontalmente",
+      "geometry": {
+        "width": 1440,
+        "scrollWidth": 1440,
+        "navWidth": 1396,
+        "navScroll": 1396,
+        "navClientHeight": 90,
+        "visibleNav": [
+          "arrivals",
+          "daily",
+          "po",
+          "planner",
+          "last",
+          "bus",
+          "sheets",
+          "redts"
+        ],
+        "heading": [
+          "Horarios de Buses y Trenes en Santiago"
+        ],
+        "panel": [
+          "intro",
+          "arrivalsPanel"
+        ],
+        "searchRects": [
+          {
+            "id": "searchArrivals",
+            "top": 453,
+            "height": 42
+          }
+        ],
+        "visibleSmall": [
+          {
+            "text": "HORARIOS DE BUSES Y TRENES",
+            "id": "",
+            "font": "10px"
+          },
+          {
+            "text": "Planifica recorridos ferroviarios, consulta las últimas salidas de trenes y buses, y revisa las tabl",
+            "id": "",
+            "font": "14px"
+          },
+          {
+            "text": "CONSULTA DE LLEGADAS",
+            "id": "",
+            "font": "10px"
+          },
+          {
+            "text": "Consulta las próximas llegadas de buses RED en tiempo real por paradero y las salidas programadas de",
+            "id": "",
+            "font": "14px"
+          },
+          {
+            "text": "Buses RED · Metro · Tren Nos · Rancagua / San Fernando · RED / GTFS / EFE",
+            "id": "",
+            "font": "10px"
+          },
+          {
+            "text": "Medio de transporte",
+            "id": "",
+            "font": "12px"
+          },
+          {
+            "text": "Código de parada",
+            "id": "arrivalQueryLabel",
+            "font": "12px"
+          },
+          {
+            "text": "Predicción RED: 18-12-2026 14:35 (hora de Santiago).",
+            "id": "arrivalStatus",
+            "font": "11px"
+          },
+          {
+            "text": "Mostrar horarios programados (PO + GTFS)",
+            "id": "arrivalScheduledField",
+            "font": "13px"
+          }
+        ],
+        "theme": "rgb(243, 246, 250)"
+      },
+      "contrast": [
+        {
+          "text": "HORARIOS GTFS / EFE · RED EN VIVO",
+          "id": "",
+          "cls": "source",
+          "fg": [
+            215,
+            225,
+            238
+          ],
+          "bg": [
+            198,
+            40,
+            40
+          ],
+          "font": "10px",
+          "ratio": 4.26
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "state": "combined",
+      "data": "Próximos buses en PC7\nSERVICIO / DESTINO\t EN VIVO · RED\t PROGRAMADO\n103\nSan Luis De Macul\nRED: San Joaquín\n\tEn menos de 4 min · 1222 m\t14:45:31\n14:59:31\n15:09:31\n117\nDepartamental Oriente\n\tEn menos de 2 min · 536 m\t14:39:55\n14:56:15\n15:10:15\nQA\nDestino deliberadamente extenso para probar lectura sin recortes en pantallas angostas\n\tInformación extensa que debe ajustarse sin recortar ni desplazar horizontalmente\t—\n\nPO + GTFS · viernes, 18 de diciembre de 2026 · DLN · Estimaciones independientes de RED. * Variante ambigua. Los destinos por fuente pueden diferir aunque el sentido coincida en el paradero.",
+      "table": {
+        "client": 1352,
+        "scroll": 1352
+      }
+    }
+  ]
+}

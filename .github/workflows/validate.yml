@@ -42,6 +42,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -50,8 +52,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install EFE test dependencies
-        run: python -m pip install requests==2.32.5 beautifulsoup4==4.13.5 tinycss2==1.4.0 httpx==0.28.1 -r backend/requirements.txt
+      - name: Install Python test dependencies
+        run: python -m pip install requests==2.32.5 beautifulsoup4==4.13.5 tinycss2==1.4.0 httpx==0.28.1 openpyxl==3.1.5 -r backend/requirements.txt
       - name: Check JavaScript syntax
         run: |
           node --check app.js
@@ -63,7 +65,11 @@ jobs:
           npm install --no-save eslint@9 globals@15
           npx eslint app.js transit-clock.js service-worker.js
       - name: Run application logic regression tests
-        run: node tests/app-logic.test.js
+        run: |
+          node tests/app-logic.test.js
+          node tests/gtfs-startup.test.js
+      - name: Verify planner latest departure alternatives
+        run: node tests/planner-alternatives.test.js
       - name: Verify RED arrival request lifecycle
         run: node tests/arrival-refresh.test.js
       - name: Verify RED live and programmed grouping
@@ -75,10 +81,10 @@ jobs:
           node tests/po-ts.test.js
           node tests/scheduled-window.test.js
           node --test tests/visitor-counter.test.js
-      - name: Install Playwright and Chromium
+      - name: Install Playwright and browsers
         run: |
           npm install --no-save eslint@9 globals@15 playwright@1.57.0
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
       - name: Run browser smoke tests
         run: |
           python -m http.server 4173 > /tmp/horarios-http.log 2>&1 &
@@ -90,18 +96,65 @@ jobs:
           done
           node tests/frontend-accessibility.test.js
           node tests/arrivals-accessibility-browser.test.js
+          node tests/rail-geo-browser.test.js
+          node tests/gtfs-startup-browser.test.js
           node tests/visitor-counter-browser.test.js
           node tests/browser-smoke.test.js
+          node tests/redts-service-search-browser.test.js
+          node tests/excel-table-semantics-browser.test.js
+          node tests/planner-alternatives-browser.test.js
           node tests/transit-clock-browser.test.js
+          node tests/metro-last-train-browser.test.js
+          node tests/transport-microcopy-browser.test.js
+          node tests/contrast-legibility-browser.test.js
+          node tests/mobile-navigation-browser.test.js
           node tests/metro-christmas.test.js
           node tests/bus-christmas.test.js
+          for engine in chromium firefox webkit; do
+            TEST_ENGINE="$engine" EVIDENCE_DIR=/tmp/frontend-audit-evidence node tests/frontend-audit-regression.test.js
+          done
+      - name: Upload browser audit screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-audit-screenshots
+          path: /tmp/frontend-audit-evidence
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Compare initial GTFS requests against eager baseline
+        if: github.event_name == 'pull_request'
+        run: |
+          # PR merge checkout: first parent is the exact base; compare both on
+          # the same candidate checkout's data, and only while base is eager.
+          if git show HEAD^1:app.js | grep 'function initRailStartup' > /dev/null; then
+            echo 'Base already uses deferred startup; browser regression covers the expected request contract.'
+            exit 0
+          fi
+          if ! grep -q 'function initRailStartup' app.js; then exit 0; fi
+          LAB=$(mktemp -d)
+          mkdir "$LAB/baseline"
+          ln -s "$PWD" "$LAB/repo"
+          git show HEAD^1:app.js > "$LAB/baseline/app.js"
+          git show HEAD^1:index.html > "$LAB/baseline/index.html"
+          python tools/replay_gtfs_startup.py "$LAB" > "$LAB/port" &
+          LAB_PID=$!
+          trap 'kill "$LAB_PID" 2>/dev/null || true; rm -rf "$LAB"' EXIT
+          for attempt in $(seq 1 30); do
+            if test -s "$LAB/port"; then break; fi
+            sleep 1
+          done
+          node tools/benchmark-gtfs-startup.cjs "http://127.0.0.1:$(cat "$LAB/port")/"
       - name: Validate static assets and backend HTTP contract
         run: |
           python -m unittest discover -s tools -p project_assets_test.py -v
           python -m unittest discover -s backend/tests -v
       - name: Validate workflow syntax
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck="" -pyflakes=""
+        # This actionlint version predates the documented concurrency.queue key.
+        # Check the Excel queue values separately in test_po_annex_names.py.
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck="" -pyflakes="" \
+            -ignore '^unexpected key "queue" for "concurrency" section\.'
       - name: Compile Python tools
         run: python -m compileall -q tools backend scripts
-      - name: Run GTFS and EFE regression tests
+      - name: Run Python tool regression tests
         run: python -m unittest discover -s tools -p "test_*.py"

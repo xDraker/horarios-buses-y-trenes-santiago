@@ -1,3 +1,4 @@
+const {selectMode}=require('./helpers/navigation.cjs');
 // First/last buses: replay a compact extract of V171.20261114, or the full feed locally.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -55,8 +56,8 @@ async function readPage(browser, origin, version, width) {
     page.on('pageerror', error => errors.push(error.message));
     const field = id => page.locator('#' + id);
     await page.goto(origin + '/' + version + '/', {waitUntil:'domcontentloaded'});
-    await page.waitForFunction(() => document.querySelector('#busDate')?.max === '2026-12-31');
-    await page.locator('[data-mode="bus"]').click();
+    await page.waitForFunction(() => !document.querySelector('#searchRoute').disabled);
+    await selectMode(page,'bus');
     await page.waitForFunction(() => typeof busData !== 'undefined' && Boolean(busData));
     await field('busSearchMode').selectOption('service');
     await field('busSearchInput').fill('G37');

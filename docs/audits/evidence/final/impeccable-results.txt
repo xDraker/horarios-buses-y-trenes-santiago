@@ -1,0 +1,82 @@
+Impeccable 4.13.20: comandos y recuentos observados.
+
+### live-desktop
+https://horariosbustrenmetrostgo.runs-on.dev/
+  [overused-font] Primary font: arial (100% of text)
+  [nested-cards] Card inside card (and 1 more)
+2 anti-patterns found.
+https://horariosbustrenmetrostgo.runs-on.dev/
+  [straggler] "Movilidad." alone on the last of 3 lines (11% of the measure)
+1 advisory note. Suppress with --no-advisory.
+
+### live-mobile
+https://horariosbustrenmetrostgo.runs-on.dev/
+  [overused-font] Primary font: arial (100% of text)
+  [nested-cards] Card inside card (and 1 more)
+2 anti-patterns found.
+https://horariosbustrenmetrostgo.runs-on.dev/
+  [straggler] "estación." alone on the last of 4 lines (17% of the measure)
+  [straggler] "variar." alone on the last of 9 lines (13% of the measure)
+  [straggler] "Movilidad." alone on the last of 4 lines (16% of the measure)
+3 advisory notes. Suppress with --no-advisory.
+
+### replay-base-1280x800
+http://127.0.0.1:4175/
+  [undersized-ui-text] 10px functional text "HORARIOS DE BUSES Y TRENES" (below 11px floor)
+  [kicker-above-heading] kicker "HORARIOS DE BUSES Y TRENES" above h1 "Horarios de Buses y Trenes en Santiago"
+  [kicker-above-heading] kicker "CONSULTA DE LLEGADAS" above h2 "¿Qué viene ahora?"
+  [undersized-ui-text] 10px functional text "Buses RED · Metro · Tren Nos · Rancagua " (below 11px floor)
+  [tiny-text] 11px body text
+  [tiny-text] 11px body text
+  [tiny-text] 11px body text
+  [line-length] ~230 chars on 2 of 2 rendered lines (aim for <80)
+  [tiny-text] 11px body text
+  [overused-font] Primary font: arial (100% of text)
+  [nested-cards] Card inside card (and 1 more)
+11 anti-patterns found.
+http://127.0.0.1:4175/
+  [low-contrast] 4.3:1 (need 4.5:1) — text #d7e1ee on #c62828
+  [undersized-ui-text] 10px functional text "CONSULTA DE LLEGADAS" (below 11px floor)
+2 advisory notes. Suppress with --no-advisory.
+
+### replay-base-390x844
+http://127.0.0.1:4175/
+  [undersized-ui-text] 10px functional text "RED Movilidad · Metro · Tren Nos · Tren " (below 11px floor)
+  [undersized-ui-text] 10px functional text "HORARIOS DE BUSES Y TRENES" (below 11px floor)
+  [kicker-above-heading] kicker "HORARIOS DE BUSES Y TRENES" above h1 "Horarios de Buses y Trenes en Santiago"
+  [tight-leading] line-height 1.25x (need >=1.3)
+  [tight-leading] line-height 1.25x (need >=1.3)
+  [kicker-above-heading] kicker "CONSULTA DE LLEGADAS" above h2 "¿Qué viene ahora?"
+  [undersized-ui-text] 10px functional text "Buses RED · Metro · Tren Nos · Rancagua " (below 11px floor)
+  [tiny-text] 11px body text
+  [tiny-text] 11px body text
+  [tiny-text] 11px body text
+  [tiny-text] 11px body text
+  [overused-font] Primary font: arial (100% of text)
+  [nested-cards] Card inside card (and 1 more)
+13 anti-patterns found.
+http://127.0.0.1:4175/
+  [unbalanced-heading] last of 2 lines is 29% as wide as the line above
+  [undersized-ui-text] 10px functional text "CONSULTA DE LLEGADAS" (below 11px floor)
+  [straggler] "estación." alone on the last of 4 lines (17% of the measure)
+3 advisory notes. Suppress with --no-advisory.
+
+### replay-current-1280x800
+http://127.0.0.1:4176/
+  [overused-font] Primary font: arial (100% of text)
+  [nested-cards] Card inside card (and 1 more)
+2 anti-patterns found.
+http://127.0.0.1:4176/
+  [straggler] "Movilidad." alone on the last of 3 lines (11% of the measure)
+1 advisory note. Suppress with --no-advisory.
+
+### replay-current-390x844
+http://127.0.0.1:4176/
+  [overused-font] Primary font: arial (100% of text)
+  [nested-cards] Card inside card (and 1 more)
+2 anti-patterns found.
+http://127.0.0.1:4176/
+  [straggler] "estación." alone on the last of 4 lines (17% of the measure)
+  [straggler] "variar." alone on the last of 9 lines (13% of the measure)
+  [straggler] "Movilidad." alone on the last of 4 lines (16% of the measure)
+3 advisory notes. Suppress with --no-advisory.

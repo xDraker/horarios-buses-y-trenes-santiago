@@ -1,0 +1,59 @@
+{
+  "count": "8 de 1982 registros",
+  "rows": [
+    {
+      "index": "1",
+      "code": "Código Usuario Servicio",
+      "start": "Hora Inicio Servicio",
+      "end": "Hora Término Servicio"
+    },
+    {
+      "index": "2",
+      "code": "211",
+      "start": "05:30",
+      "end": "23:40"
+    },
+    {
+      "index": "3",
+      "code": "211",
+      "start": "05:30",
+      "end": "23:45"
+    },
+    {
+      "index": "4",
+      "code": "211",
+      "start": "05:30",
+      "end": "23:40"
+    },
+    {
+      "index": "5",
+      "code": "211",
+      "start": "05:00",
+      "end": "22:48"
+    },
+    {
+      "index": "6",
+      "code": "211",
+      "start": "04:30",
+      "end": "22:50"
+    },
+    {
+      "index": "7",
+      "code": "211",
+      "start": "04:30",
+      "end": "22:50"
+    },
+    {
+      "index": "326",
+      "code": "211c",
+      "start": "05:30",
+      "end": "23:48"
+    },
+    {
+      "index": "327",
+      "code": "211c",
+      "start": "05:30",
+      "end": "22:53"
+    }
+  ]
+}

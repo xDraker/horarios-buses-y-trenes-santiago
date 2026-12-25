@@ -6,6 +6,14 @@ const helper=app.slice(app.indexOf('function redDestinationKey'),app.indexOf('fu
 const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const {matchRedArrivalRows:match,mergeDuplicateRedServices:dedup,redStopDestinationAliasProof:proof,hasPc7Route103Proof:pc7}=new Function('busNorm',helper+';return {matchRedArrivalRows,mergeDuplicateRedServices,redStopDestinationAliasProof,hasPc7Route103Proof};')(norm);
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/red-destination-audit-v171.json'),'utf8'));
+const terminalEvidence=require('./fixtures/red-terminal-audit-20261225.json');
+for(const evidence of terminalEvidence.routes){
+  assert.equal(evidence.gtfsStops.at(-1),evidence.terminal);
+  assert.equal(evidence.redStops.at(-1),evidence.terminal);
+  assert.equal(evidence.direction,0);
+  assert.equal(evidence.gtfsTrips[0],evidence.gtfsTrips[1]);
+  assert.ok(evidence.orderedSimilarity>=0.96&&evidence.oppositeSimilarity<0.03);
+}
 function makeData(stop,groups){
   const r=[],d=[],poPatterns=[];
   for(const [route,dir,dest] of groups){
@@ -13,7 +21,14 @@ function makeData(stop,groups){
     let di=d.indexOf(dest);if(di<0){di=d.length;d.push(dest);}
     poPatterns.push([ri,dir,null,di]);
   }
-  return {r,d,poPatterns,s:[[stop,'','',null,null,null,0]],poStopOffsets:{0:poPatterns.map((_,i)=>[i,0])}};
+  const s=[[stop,'','',null,null,null,0]],poStopOffsets={0:poPatterns.map((_,i)=>[i,0])};
+  // Terminal membership independently recorded from the two audited feeds.
+  for(const {code,gtfsHeadsign:destination,terminal:terminalCode} of terminalEvidence.routes){
+    const route=norm(code),terminal=norm(terminalCode);
+    const matches=poPatterns.flatMap((p,i)=>norm(r[p[0]][0])===route&&p[1]===0&&d[p[3]]===destination?[[i,3600]]:[]);
+    if(matches.length){const ti=s.length;s.push([terminal,'','',null,null,null,ti]);poStopOffsets[ti]=matches;}
+  }
+  return {r,d,poPatterns,s,poStopOffsets};
 }
 const group=([route,direction,destination])=>({route,direction,destination,steps:[{time:40000,last:40000}]});
 const service=(code,destination,direction='1',extra={})=>({service:code,destination,direction,buses:[],status:'No hay buses que se dirijan al paradero',code:'10',...extra});
@@ -31,8 +46,8 @@ for(const entry of fixture.stops){
   assert.equal(new Set(result.rows.filter(row=>row.po).map(row=>row.po)).size,groups.length);
 }
 console.log({input,after,matched,unmatched:unmatched.filter(x=>x.hasGroup)});
-assert.equal(input,245);assert.equal(after,243);assert.equal(matched,224);
-assert.deepEqual(unmatched.filter(x=>x.hasGroup).map(x=>x.route).sort(),['228','F03','G12']);
+assert.equal(input,245);assert.equal(after,243);assert.equal(matched,227);
+assert.deepEqual(unmatched.filter(x=>x.hasGroup),[]);
 
 // All 205 historically ambiguous service-stop pairs must stay split if
 // RED does not identify a known destination or lists both directions.
@@ -63,7 +78,7 @@ for(const other of [
 assert.equal(dedup([{...one,direction:null},{...two,direction:null}]).length,2);
 assert.equal(dedup([{...one,destination:null},{...two,destination:null}]).length,2);
 // No generic truncation, plural, or vague keyword matching.
-for(const [route,live,po] of [['Z99','Metro Carlos Valdovinos','(M) Carlos Valdovino'],['Z99','Pueblito La Farfana','Pueblito La Farfan'],['F03','San Bernardo','Plaza San Bernardo'],['Z99','Metro Central','(E) Central']]){
+for(const [route,live,po] of [['Z99','Metro Carlos Valdovinos','(M) Carlos Valdovino'],['Z99','Pueblito La Farfana','Pueblito La Farfan'],['Z99','San Bernardo','Plaza San Bernardo'],['Z99','Metro Central','(E) Central']]){
  const tuples=[[norm(route),0,po]];
  assert.equal(match([service(route,live)],tuples.map(group),false,proof(makeData('t1',tuples),'t1')).rows.length,2);
 }
@@ -93,3 +108,31 @@ assert.equal(dedup([{...positive,buses:[]},empty]).length,2);
 assert.equal(dedup([positive,twoBuses,empty]).length,3);
 assert.equal(dedup([positive,empty,{...empty,code:'20'}]).length,3);
 console.log('PA88 B02n/B02N: predicción positiva prevalece sobre respuesta vacía conocida; conflictos restantes preservados.');
+
+// Exact route + direction + destination + all matching patterns serving the
+// verified terminal. Same textual alias on other routes is not sufficient.
+for(const [route,red,po,terminal,opposite] of [
+ ['F03','San Bernardo','Plaza San Bernardo','pg1222','(M) Plaza Puente Alto'],
+ ['228','Angelmó','Estacion San Bernardo','pg741','(M) La Cisterna'],
+ ['G12','Cementerio Metropolitano','Av. Lo Espejo','ph72','(M) Lo Ovalle']
+]){
+ const tuples=[[route,0,po],[route,1,opposite]],groups=tuples.map(group);
+ const data=makeData('t1',tuples),records=[service(route,red)];
+ const merged=match(records,groups,false,proof(data,'t1'));
+ assert.equal(merged.rows.length,2);
+ assert.equal(merged.rows.find(r=>r.live).po.destination,po);
+ assert.equal(merged.rows.find(r=>r.live).distinctDestination,true);
+ assert.equal(merged.rows.find(r=>r.po.direction===1).live,null);
+ assert.equal(match([service(route,red,'Regreso')],groups,false,proof(data,'t1')).rows.length,3);
+ assert.equal(match([service(route+'c',red)],groups,false,proof(data,'t1')).rows.length,3);
+ // Missing terminal or inconsistent membership refuses the alias.
+ const missing={...data,s:data.s.filter(row=>row[0]!==terminal)};
+ assert.equal(match(records,groups,false,proof(missing,'t1')).rows.length,3);
+ const incomplete=makeData('t1',tuples.concat([[route,0,po]]));
+ const terminalId=incomplete.s.find(row=>row[0]===terminal)[6];
+ incomplete.poStopOffsets[terminalId].pop();
+ assert.equal(match(records,groups,false,proof(incomplete,'t1')).rows.length,3);
+ const other=makeData('t1',[[route,1,po]]);
+ assert.equal(match(records,[group([route,1,po])],false,proof(other,'t1')).rows.length,2);
+}
+console.log('F03, 228 y G12: terminal y sentido probados; variantes y evidencia incompleta no se agrupan.');

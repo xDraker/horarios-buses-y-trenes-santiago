@@ -8,11 +8,11 @@ const cases=[
   {stop:'PI234',time:'19:00',expected:[['421','San Carlos De Apoquindo'],['I12','Pueblito La Farfan']]},
   {stop:'PD1429',time:'19:00',expected:[['D10','(M) Carlos Valdovino']]},
   {stop:'PE1282',time:'19:00',expected:[['E18','(M) Bellavista De La Florida'],['F25','(M) Bellavista De La Florida']]},
-  {stop:'PG1583',time:'19:00',expected:[['F05','Pie Andino'],['G22','(M) La Cisterna']],separate:[['228','Angelmó','Estacion San Bernardo']]},
-  {stop:'PG1585',time:'19:00',expected:[['G18','(M) Lo Ovalle']],separate:[['G12','Cementerio Metropolitano','Av. Lo Espejo']]},
+  {stop:'PG1583',time:'19:00',expected:[['F05','Pie Andino'],['G22','(M) La Cisterna'],['228','Estacion San Bernardo']],opposite:[['228','(M) La Cisterna']],aliases:[['228','Angelmó']]},
+  {stop:'PG1585',time:'19:00',expected:[['G18','(M) Lo Ovalle'],['G12','Av. Lo Espejo']],opposite:[['G12','(M) Lo Ovalle']],aliases:[['G12','Cementerio Metropolitano']]},
   {stop:'PA88',time:'23:58',expected:[['B02n','© El Barrero - Plaza Italia']]},
   {stop:'PA88',time:'00:40',followup:true,expected:[['B02n','© El Barrero - Plaza Italia']]},
-  {stop:'PF89',time:'19:00',expected:[],separate:[['F03','San Bernardo','Plaza San Bernardo']]}
+  {stop:'PF89',time:'19:00',expected:[['F03','Plaza San Bernardo']],aliases:[['F03','San Bernardo']]}
 ];
 (async()=>{
  const browser=await chromium.launch(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:undefined);
@@ -45,6 +45,12 @@ const cases=[
      assert.equal(rows.length,1);assert.match(matched[0].live,/Mas de 40 min/);
      if(testDate==='2026-12-25')assert.deepEqual(matched[0].planned.match(/\d\d:\d\d:\d\d/g),['01:08:03','01:36:59','02:06:59']);
     }
+   }
+   for(const [code,red] of sample.aliases||[]){
+    const rows=await read(code);assert.ok(rows.some(r=>r.destination.includes('RED: '+red)&&r.live!=='Sin predicción'));
+   }
+   for(const [code,dest] of sample.opposite||[]){
+    const rows=await read(code);assert.ok(rows.some(r=>r.destination===dest&&r.live==='Sin predicción'&&/\d\d:\d\d:\d\d/.test(r.planned)),JSON.stringify({sample,rows}));
    }
    for(const [code,red,planned] of sample.separate||[]){
     const rows=await read(code);

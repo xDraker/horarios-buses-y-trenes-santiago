@@ -42,3 +42,19 @@ Se mantiene la consolidación exacta existente. Después de ella, si existen var
 La fixture nueva reproduce la respuesta del predictor sin placa y sin llamar a proveedores desde CI. Se comprueba que ambos órdenes devuelven una sola fila conservando la predicción y las tres horas programadas del 25 (01:08:03, 01:36:59 y 02:06:59). Se conservan los 245 casos anteriores, las 224 asociaciones y los tres destinos pendientes. No hay cambios de horarios ni datos.
 
 Pruebas locales del seguimiento: Chromium 158, 16/16 escenarios V171 y 16/16 V173 (390 y 1280 px); incluida PA88 a las 00:40. Regresiones circuitos 8/8, alias anteriores 4/4, contratos, lógica RED, higiene, sintaxis y ESLint aprobados. Descarga offline: 25 archivos, 20.781.192 bytes, ocho modos disponibles sin respuestas de red. CI completo pendiente.
+
+### Verificación de terminales — 25/12/2026 (F03, 228, G12)
+
+Se descargaron las secuencias de paraderos de ambos sentidos en el catálogo oficial RED (JSON de detalle, versión de consulta 20261225_1) y se compararon con `trips.txt`, `stop_times.txt` y `stops.txt` de los ZIP oficiales V171 y V173. Ambos SHA-256 coinciden con los archivos previamente verificados. Los dos GTFS contienen idénticas secuencias y 142 viajes para los tres servicios; no se reemplazó el GTFS desplegado.
+
+| Servicio, ida | Etiqueta RED | Destino GTFS | Terminal compartido | Secuencia GTFS / RED | Similitud ordenada |
+|---|---|---|---|---|---|
+| F03 | San Bernardo | Plaza San Bernardo | PG1222, Av. Central / Av. Balmaceda | 62 / 62 | 100 % |
+| 228 | Angelmó | Estacion San Bernardo | PG741, Estación San Bernardo | 43 / 44 | 98,85 % |
+| G12 | Cementerio Metropolitano | Av. Lo Espejo | PH72, Av. Lo Espejo / Gabriela Mistral | 49 / 51 | 96 % |
+
+La similitud ordenada es 2 × número de elementos de los bloques coincidentes / suma de longitudes (Python SequenceMatcher, sin autojunk); el sentido opuesto obtiene 0 %, 2,08 % y 2,02 %, respectivamente. En 228, RED incluye PG204 adicional al comienzo; G12 tiene tres paraderos adicionales en RED (PG1, PG445, PG1438) y uno en GTFS (PG2194). No se han inventado ni modificado horarios. El catálogo puede diferir en paradas intermedias; la equivalencia es de sentido y destino, no de todos los horarios ni de todas las paradas.
+
+Fixture reproducible: [red-terminal-audit-20261225.json](../../tests/fixtures/red-terminal-audit-20261225.json), con URL, hash, secuencias ordenadas y terminal para cada servicio. El alias exige código completo, etiqueta exacta normalizada, sentido de ida, candidato unívoco y que los patrones de ese candidato en el paradero también sirvan el terminal documentado. Si falta esa evidencia el resultado permanece separado. No se elige por similitud ni se equiparan sentidos numéricos universalmente; se conservan las etiquetas GTFS como principales y RED como alternativas visibles.
+
+Regresión histórica: 245 respuestas originales en 19 paraderos, 243 tras deduplicación, 227 asociaciones (224 del #118/#119 + estas tres), 16 sin cobertura, 205 pares ambiguos protegidos. Las pruebas comprueban ausencia de terminal, patrón sin terminal, sentido opuesto, variante y etiqueta no reconocida. La PWA cambia su versión de caché para evitar código anterior mezclado.

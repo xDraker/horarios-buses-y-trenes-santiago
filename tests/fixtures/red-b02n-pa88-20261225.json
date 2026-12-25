@@ -1,0 +1,28 @@
+{
+  "stop": "PA88",
+  "date": "2026-12-25",
+  "time": "00:40",
+  "services": [
+    {
+      "service": "B02n",
+      "destination": "Plaza Italia",
+      "direction": "1",
+      "status": "Información de tiempo de un bus",
+      "code": "01",
+      "buses": [
+        {
+          "eta": "Mas de 40 min",
+          "distance": "9957"
+        }
+      ]
+    },
+    {
+      "service": "B02N",
+      "destination": "Plaza Italia",
+      "direction": "1",
+      "status": "No hay buses que se dirijan al paradero",
+      "code": "10",
+      "buses": []
+    }
+  ]
+}

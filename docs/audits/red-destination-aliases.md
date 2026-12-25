@@ -32,3 +32,13 @@ Las 195 asociaciones previas están comprobadas individualmente; todos los grupo
 - Pruebas de lógica de aplicación, arribo RED, GTFS, planificador, PO/TS, festivos, contador y ventanas de horarios, sintaxis, ESLint: aprobadas.
 - #116, descarga offline Chromium: 25 archivos, 20.779.837 bytes, ocho modos, fallos y vigencia comprobados, cero respuestas de red. 
 - GitHub Actions ejecutará pruebas históricas con fixture congelada y pruebas contra el feed actual. iPhone físico no probado por esta auditoría.
+
+## Seguimiento PA88 (25-12-2026, 00:40 Santiago)
+
+La prueba en iPhone mostró B02n/B02N separados cuando una respuesta tenía una predicción y la otra no informaba buses. Una consulta posterior al mismo paradero confirmó código B02n y B02N (solo caja), destino Plaza Italia, sentido RED 1 en ambas, respuesta 01 con una estimación y respuesta 10 sin buses. El índice GTFS sigue identificando un único sentido/destino del circuito © El Barrero - Plaza Italia.
+
+Se mantiene la consolidación exacta existente. Después de ella, si existen varias respuestas del mismo código completo, destino textual y sentido, se da prioridad a una **única respuesta positiva 00/01 con predicción** sobre respuestas 10 inequívocamente vacías. Si hay más de una positiva discrepante, otros estados, un destino/sentido distinto o una variante de código, se conservan las filas. No se descarta ninguna predicción.
+
+La fixture nueva reproduce la respuesta del predictor sin placa y sin llamar a proveedores desde CI. Se comprueba que ambos órdenes devuelven una sola fila conservando la predicción y las tres horas programadas del 25 (01:08:03, 01:36:59 y 02:06:59). Se conservan los 245 casos anteriores, las 224 asociaciones y los tres destinos pendientes. No hay cambios de horarios ni datos.
+
+Pruebas locales del seguimiento: Chromium 158, 16/16 escenarios V171 y 16/16 V173 (390 y 1280 px); incluida PA88 a las 00:40. Regresiones circuitos 8/8, alias anteriores 4/4, contratos, lógica RED, higiene, sintaxis y ESLint aprobados. Descarga offline: 25 archivos, 20.781.192 bytes, ocho modos disponibles sin respuestas de red. CI completo pendiente.

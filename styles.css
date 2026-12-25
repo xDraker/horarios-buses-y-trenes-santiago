@@ -273,3 +273,10 @@ footer .creator-copyright{color:#5c6b7e}
 #offlineProgressText{display:block;color:var(--text-muted);margin-bottom:5px;font-variant-numeric:tabular-nums}
 @media(max-width:650px){.top-actions{flex-wrap:wrap}}
 @media(min-width:651px) and (max-width:920px){.top-actions .source{display:none}}
+
+/* Avisos operacionales: amarillo reservado para advertencias que requieren atención. */
+.operational-warning{margin:12px 0;padding:12px;border:1px solid #d8a138;border-left:4px solid #b77905;border-radius:8px;background:#fff4ce;color:#684900;line-height:1.5}
+.operational-warning strong{display:flex;align-items:flex-start;gap:8px}
+.operational-warning .warning-icon{flex:none;width:20px;height:20px;margin-top:1px}
+.operational-warning p{margin:5px 0 0}
+.operational-warning a{color:#684900;text-decoration:underline}

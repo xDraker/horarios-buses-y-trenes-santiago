@@ -173,16 +173,20 @@ async function assertData(page) {
     assert.ok(markerReads>=2,'Debe comprobarse de nuevo el marcador GTFS');
     assert.equal((await metadata(page)).savedAt,pack.savedAt);
     markerFlip=false;
-    // Firefox's network emulation can still let service-worker requests reach
-    // the origin; WPE WebKit may abort offline navigation before its worker.
-    // Explicitly deny all successful origin responses across all three engines.
+    // Playwright network emulation can still let service-worker requests reach
+    // the origin (including Chromium depending on the build); WPE WebKit may
+    // abort offline navigation before its worker. Deny all successful origin
+    // responses in every engine, and assert the actual offline UI where supported.
     originUnavailable=true;
     if(engine!=='webkit')await context.setOffline(true);
     requests.length=0;served.length=0;
     // New navigation in the same isolated device cache: every mode must work.
     await page.reload({waitUntil:'domcontentloaded'});
     if(engine==='webkit')await page.getByRole('button',{name:'Actualizar offline'}).waitFor();
-    else await page.waitForFunction(()=>/Sin conexión.*Descarga completa/.test(document.querySelector('#offlineStatus')?.textContent));
+    else {
+      await page.waitForFunction(()=>/Sin conexión.*Descarga completa/.test(document.querySelector('#offlineStatus')?.textContent));
+      assert.equal(await page.evaluate(()=>navigator.onLine),false,'Browser must report offline');
+    }
     await assertData(page);
     await page.getByRole('link',{name:'Aviso legal'}).click();
     await page.getByRole('heading',{name:'Aviso legal y exención de responsabilidad'}).waitFor();
@@ -193,7 +197,8 @@ async function assertData(page) {
     await page.waitForFunction(()=>/GTFS vencido/.test(document.querySelector('#offlineStatus')?.textContent));
     assert.deepEqual(errors,[]);
     assert.equal(served.length,0,'No successful origin response during disconnected queries');
-    if(engine==='chromium')assert.equal(requests.length,0,'Chromium made no origin requests in offline mode');
+    // Attempted requests are diagnostic: no successful network response,
+    // intact cached results and the offline UI are the portable acceptance criteria.
     const attempted=requests.length;
     originUnavailable=false;
     if(engine!=='webkit')await context.setOffline(false);

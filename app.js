@@ -2195,6 +2195,11 @@ function redDestinationAliasKey(destination,route=''){
   if(key==='metro b de la florida'||key==='metro bellavista la florida')return 'metro bellavista de la florida';
   if(route==='d10'&&key==='metro carlos valdovino')return 'metro carlos valdovinos';
   if(route==='i12'&&key==='pueblito la farfan')return 'pueblito la farfana';
+  // RED y GTFS V171/V173 comparten terminal de ida. Verificar también
+  // la pertenencia del patrón al paradero terminal antes de unir.
+  if(route==='f03'&&key==='san bernardo')return 'plaza san bernardo';
+  if(route==='228'&&key==='angelmo')return 'estacion san bernardo';
+  if(route==='g12'&&key==='cementerio metropolitano')return 'av lo espejo';
   return key;
 }
 function redIndexedStopPatterns(data,stop){
@@ -2219,6 +2224,15 @@ function redStopDestinationAliasProof(data,stop){
     patterns??=redIndexedStopPatterns(data,stop);
     const routePatterns=patterns.filter(p=>busNorm(data.r[p[0]]?.[0])===route);
     const matching=routePatterns.filter(p=>redDestinationAliasKey(data.d[p[3]],route)===destination);
+    // Solo estos tres pares se respaldan con terminales documentados.
+    // Si un nuevo GTFS cambia el sentido o deja de servir el terminal,
+    // no asociar por nombre: conservar filas independientes.
+    const terminal=({'f03|plaza san bernardo':'pg1222','228|estacion san bernardo':'pg741','g12|av lo espejo':'ph72'})[route+'|'+destination];
+    if(terminal){
+      if(direction!==0)return false;
+      const terminalPatterns=new Set(redIndexedStopPatterns(data,terminal));
+      if(!matching.every(p=>terminalPatterns.has(p)))return false;
+    }
     // Un alias puede identificar un solo destino aun si el paradero recibe
     // ambos sentidos. Para el circuito con etiquetas distintas se exige la
     // prueba más estricta de todos los patrones del servicio.

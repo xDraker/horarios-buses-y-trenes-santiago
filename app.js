@@ -83,7 +83,7 @@ function metroChristmasRule(date,serviceDate=date){
 function isMetroRoute(route){return /^L[1-6]A?$/.test(route);}
 function metroChristmasNotice(date){
   if(date!=='2026-12-25')return '';
-  return '<aside class="other-routes"><strong>Metro en Navidad: verifica el horario oficial</strong><p>Los horarios de Metro que se muestran son referenciales. No se muestran salidas anteriores a las 07:30, la apertura general de festivos publicada por <a href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">Red Movilidad</a>. Esto no confirma la primera salida ni un horario especial de Navidad.</p></aside>';
+  return '<aside class="other-routes operational-warning" aria-label="Advertencia de horario Metro"><strong><svg class="warning-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.5 2.4 18a1.7 1.7 0 0 0 1.5 2.5h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 4.5a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5"/><circle cx="12" cy="17" r=".7" fill="currentColor" stroke="none"/></svg><span>Metro en Navidad: verifica el horario oficial</span></strong><p>Los horarios de Metro que se muestran son referenciales. No se muestran salidas anteriores a las 07:30, la apertura general de festivos publicada por <a href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">Red Movilidad</a>. Esto no confirma la primera salida ni un horario especial de Navidad.</p></aside>';
 }
 // La ruta expresa solo opera en días laborales normales (DLN).
 // F identifica el calendario festivo del GTFS; LJ/V pueden quedar activos por excepción incompleta.

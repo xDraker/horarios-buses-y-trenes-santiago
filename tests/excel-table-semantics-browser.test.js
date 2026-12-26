@@ -29,9 +29,15 @@ function oracle(sheet){
 async function rows(page,wrap){
   return page.locator(wrap+' tr').evaluateAll(rs=>rs.map(r=>({
     i:Number(r.dataset.row),kind:r.dataset.excelKind,hidden:r.hidden,
-    cells:Array.from(r.cells,c=>({text:c.textContent,tag:c.tagName,scope:c.scope,id:c.id,headers:c.getAttribute('headers'),
-      bg:c.style.background,color:c.style.color,bold:c.classList.contains('bold'),
-      display:getComputedStyle(c).display,weight:getComputedStyle(c).fontWeight}))
+    cells:(()=>{
+      const cells=Array.from(r.cells,c=>({text:c.textContent,tag:c.tagName,scope:c.scope,id:c.id,headers:c.getAttribute('headers'),
+        bg:c.style.background,color:c.style.color,bold:c.classList.contains('bold'),
+        display:getComputedStyle(c).display,weight:getComputedStyle(c).fontWeight,col:c.hasAttribute('data-excel-col')?Number(c.dataset.excelCol):c.cellIndex,span:c.colSpan}));
+      if(!cells.some(c=>c.span>1))return cells;
+      const logical=Array.from({length:cells.reduce((n,c)=>n+c.span,0)},()=>({text:''}));
+      for(const cell of cells)logical[cell.col]=cell;
+      return logical;
+    })()
   })));
 }
 async function checkAssociations(page,wrap){

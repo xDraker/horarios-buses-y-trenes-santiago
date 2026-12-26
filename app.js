@@ -792,7 +792,8 @@ function excelHeaderId(prefix,row,col){return prefix+'-r'+row+'-c'+col;}
 function renderSheet(index){
   const sheet=excelData.sheets[index];title.textContent=sheet.name;search.value='';
   const layout=metroSheetLayout(sheet),prefix='metro-excel';
-  let html='<table class="excel" aria-labelledby="sheetTitle">',group=null;
+  const combinations=/^Combinaciones\b/i.test(sheet.name)&&sheet.rows.every(row=>row.length===3);
+  let html='<table class="excel'+(combinations?' excel-combinations':'')+'" aria-labelledby="sheetTitle">'+(combinations?'<colgroup><col><col><col></colgroup>':''),group=null;
   sheet.rows.forEach((row,ri)=>{
     const item=layout[ri];
     if(item.group!==group){
@@ -800,15 +801,22 @@ function renderSheet(index){
       html+='<tbody>';group=item.group;
     }
     html+='<tr data-row="'+ri+'" data-excel-kind="'+item.kind+'" data-excel-headers="'+item.headers.join(' ')+'">';
+    const nonempty=row.map(cell=>String(cell.v??'').trim()!=='');
+    // Only span empty trailing cells in combination headings and preamble.
+    // Data/direction cells and their original associations stay in place.
+    const span=combinations&&(item.kind==='meta'||item.kind==='section')&&nonempty[0]&&!nonempty[2]
+      ?(nonempty[1]?2:3):1;
     row.forEach((cell,ci)=>{
-      const present=String(cell.v??'').trim()!=='';
+      if((span>1&&ci===2)||(span===3&&ci===1))return;
+      const present=nonempty[ci];
       const isHeader=(item.kind==='header'||item.kind==='direction')&&present;
       const rowHeader=item.kind==='data'&&ci===0;
       const sectionHeader=item.kind==='section'&&ci===0;
       const metaLabel=item.kind==='meta'&&String(row[0]?.v??'').trim()&&row.slice(1).some(c=>String(c.v??'').trim());
       const metaHeader=metaLabel&&ci===0;
       const tag=isHeader||rowHeader||sectionHeader||metaHeader?'th':'td';
-      let attrs='';
+      let attrs=' data-excel-col="'+ci+'"';
+      if(ci===0&&span>1)attrs+=' colspan="'+span+'"';
       if(tag==='th'){
         attrs+=' id="'+excelHeaderId(prefix,ri,ci)+'"';
         if(isHeader)attrs+=' scope="col"';
@@ -1141,7 +1149,7 @@ function renderBus(){
   if(!shown.length){target.innerHTML='<div class="empty-state">'+empty+'</div>';return}
   target.innerHTML='<div class="bus-table-wrap"><table class="bus-table"><thead><tr><th>Servicio</th><th>Destino</th><th>'+busDepartureLabel()+'</th><th>Código parada</th><th>Parada</th></tr></thead><tbody>'+shown.map(x=>busRow(x.stop,x.e)).join('')+'</tbody></table></div>'+(rows.length>limit?'<p class="footnote">Se muestran los primeros '+limit+' resultados ordenados por hora. Escribe un servicio o paradero para acotar la búsqueda.</p>':'');
 }
-const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('No se pudo cargar bus-data.json.gz');return r.arrayBuffer()}).then(async bytes=>{const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json()});
+const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('No se pudo cargar bus-data.json.gz');return r.arrayBuffer()}).then(async bytes=>{const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const data=await new Response(stream).json();showBusGtfsCoverage(data.m);return data;}).catch(error=>{showBusGtfsCoverage(null,true);throw error;});
 
 
 // EFE is scoped to the two departure panels, not the GTFS planner.
@@ -1208,7 +1216,11 @@ function panelRows(station,mode,date,seconds,limit){
   return efeFor(mode,date)?efeRows(station.name,date,seconds,limit):upcomingDepartures(station.key,mode,date,seconds,limit);
 }
 function panelMeta(id){return routeMeta(id);}
-function panelSource(mode,date,station){if(mode==='all'){const regional=station?.routes.some(r=>r==='MTR'||r==='EFE-SF');return regional&&efeFor('rancagua',date)?(date>=gtfs.feedStart&&date<=gtfs.feedEnd?'GTFS / EFE · Horarios programados':'EFE · Horarios programados'):regional?'GTFS · Horarios programados (Rancagua: respaldo)':'GTFS · Horarios programados';}return efeFor(mode,date)?'EFE · Horarios programados':mode==='rancagua'?'GTFS · Horarios de respaldo':'GTFS · Horarios programados';}
+function basePanelSource(mode,date,station){if(mode==='all'){const regional=station?.routes.some(r=>r==='MTR'||r==='EFE-SF');return regional&&efeFor('rancagua',date)?(date>=gtfs.feedStart&&date<=gtfs.feedEnd?'GTFS / EFE · Horarios programados':'EFE · Horarios programados'):regional?'GTFS · Horarios programados (Rancagua: respaldo)':'GTFS · Horarios programados';}return efeFor(mode,date)?'EFE · Horarios programados':mode==='rancagua'?'GTFS · Horarios de respaldo':'GTFS · Horarios programados';}
+function panelSource(mode,date,station,rows=[]){
+  const source=basePanelSource(mode,date,station);
+  return rows.some(r=>r.trip[8]==='L5-2026-12-14-estimado')?source.replace('Horarios programados','Horarios programados y estimaciones'):source;
+}
 function railGtfsCovers(date){return !!date&&date>=gtfs.feedStart&&date<=gtfs.feedEnd;}
 function railUnavailableMessage(date,mode){
   const name=mode==='metro'?'Metro':mode==='tren'?'Tren Nos':mode==='rancagua'?'Tren Rancagua / San Fernando':'transporte ferroviario';
@@ -1401,7 +1413,7 @@ function renderDaily(){
     const meta=panelMeta(r.trip[0]);
     return '<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(r.direction,r.trip[7]===1))+expressBadge(r.direction,r.trip[7]===1)+'</td><td class="last-time">'+formatTime(r.departure)+(r.trip[8]==='L5-2026-12-14-estimado'?' <small class="estimate-tag">Estimado · ajuste L5</small>':r.trip[5]===1?' <small>est.</small>':'')+'</td></tr>';
   }).join('');
-  box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div><p class="other-routes">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>'+(visible.some(r=>r.trip[8]==='L5-2026-12-14-estimado')?'Salida':'Salida programada')+'</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">'+(windowStart==null?'No hay salidas programadas para esta consulta.':'No hay salidas programadas en la próxima hora.')+'</div>');
+  box.innerHTML='<div class="results-heading"><strong>'+esc(station.name)+' · '+visible.length+' salidas</strong><span>'+esc(dateLabel(date))+'</span></div><p class="other-routes">Fuente: '+esc(panelSource(mode,date,station,visible))+'</p>'+panelSourceNote(mode,date,station)+(body?'<div class="last-table-wrap"><table class="last-table daily-table"><thead><tr><th>Línea</th><th>Dirección</th><th>'+(visible.some(r=>r.trip[8]==='L5-2026-12-14-estimado')?'Salida':'Salida programada')+'</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state">'+(windowStart==null?'No hay salidas programadas para esta consulta.':'No hay salidas programadas en la próxima hora.')+'</div>');
 }
 // Cada sentido se identifica por línea y destino, incluso en estaciones de combinación.
 function arrivalDirectionKey(row){return JSON.stringify([row.trip[0],row.direction]);}
@@ -1453,7 +1465,7 @@ async function renderTrainArrivals(restoredDirection){
     const meta=panelMeta(trip[0]),mins=Math.max(0,Math.ceil((departure-seconds)/60));
     body+='<tr><td>'+transportBadge(meta.name,meta.color)+'</td><td>'+esc(expressDirection(direction||'Dirección no informada',trip[7]===1))+expressBadge(direction,trip[7]===1)+'</td><td class="last-time">'+formatTime(departure)+(trip[8]==='L5-2026-12-14-estimado'?' <small class="estimate-tag">Estimado · ajuste L5</small>':'')+'</td><td>'+mins+' min</td></tr>';
   });
-  box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station))+'</p>'+panelSourceNote(mode,date,station)+
+  box.innerHTML='<div class="results-heading"><strong>Próximos trenes en '+esc(station.name)+'</strong><span>'+esc(dateLabel(date))+'</span></div><p class="arrival-operational">Fuente: '+esc(panelSource(mode,date,station,rows))+'</p>'+panelSourceNote(mode,date,station)+
     (railGtfsCovers(date)&&seconds>=22*3600&&(mode==='tren'||mode==='all')&&station.routes.includes('MTN')?nosLastTrainNotice():'')+
     (body?'<div class="last-table-wrap"><table class="last-table arrivals-table"><thead><tr><th>Línea</th><th>Dirección</th><th>'+(rows.some(r=>r.trip[8]==='L5-2026-12-14-estimado')?'Salida':'Salida programada')+'</th><th>En</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="empty-state"><strong>'+ (selected?'No quedan salidas programadas para este sentido':'No quedan salidas programadas para hoy') +'</strong><span>'+(metroOnly?'El GTFS no registra más salidas para esta consulta. Esto no confirma que haya terminado la operación de Metro. ':'')+'Consulta el horario de primeros y últimos trenes para más información.</span></div>')+
     (lateMetro?metroLastTrainNotice():'')+
@@ -1603,16 +1615,37 @@ function initializeQueryDates(){
   ['plannerDate','lastDate','busDate','dailyDate'].forEach(id=>{const el=$(id);if(!el.value)el.value=dateISO();});
 }
 // La fecha de vigencia se puede mostrar sin descargar todo el horario.
-function showGtfsCoverage(feed){
+function feedDateLabel(value){
+  const iso=String(value??'').replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return '';
+  const date=new Date(iso+'T00:00:00Z');
+  return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===iso?iso.slice(8)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
+}
+function feedCoverageLabel(version,start,end){
+  const a=feedDateLabel(start),b=feedDateLabel(end);
+  return typeof version==='string'&&version.trim()&&a&&b?version+' · '+a+' a '+b:'Vigencia no disponible.';
+}
+let busFeedCoverageKnown=false;
+function showBusGtfsCoverage(meta,failed=false){
+  const el=$('busFeedCoverage');
+  if(!el||failed&&busFeedCoverageKnown)return;
+  if(failed){el.textContent='GTFS de buses: datos no disponibles.';return;}
+  const label=feedCoverageLabel(meta?.source,meta?.feedStart,meta?.feedEnd);
+  busFeedCoverageKnown=label!=='Vigencia no disponible.';
+  el.textContent='GTFS de buses: '+label;
+}
+function showGtfsCoverage(feed,loaded=true){
   const notice=$('feedNotice'),today=dateISO(),expired=today>feed.feedEnd,notStarted=today<feed.feedStart;
   if(notice){
     notice.hidden=!(expired||notStarted);
     notice.classList.toggle('feed-notice--expired',expired);
     notice.textContent=expired
-      ? 'Aviso: el GTFS disponible venció el '+feed.feedEnd+'. No se mostrarán horarios GTFS para fechas fuera de vigencia. Puedes consultar fechas cubiertas; EFE y RED en vivo tienen disponibilidad independiente.'
-      : notStarted?'Aviso: el GTFS disponible comienza su vigencia el '+feed.feedStart+'. No se mostrarán horarios GTFS para fechas fuera de vigencia.':'';
+      ? 'Aviso: el GTFS ferroviario disponible venció el '+feed.feedEnd+'. No se mostrarán horarios ferroviarios GTFS fuera de vigencia. Puedes consultar fechas cubiertas; buses, EFE y RED en vivo tienen disponibilidad independiente.'
+      : notStarted?'Aviso: el GTFS ferroviario disponible comienza su vigencia el '+feed.feedStart+'. No se mostrarán horarios ferroviarios GTFS para fechas fuera de vigencia.':'';
   }
   $('gtfsSource').textContent='GTFS '+feed.version+' · '+feed.feedStart+' a '+feed.feedEnd;
+  const coverage=$('railFeedCoverage');
+  if(coverage)coverage.textContent='GTFS ferroviario'+(loaded?'': ' (metadatos)')+': '+feedCoverageLabel(feed.version,feed.feedStart,feed.feedEnd);
 }
 
 let railGtfsRequest=null,railGtfsStarted=false;
@@ -1637,7 +1670,7 @@ function initRailStartup(){
     if(!response.ok)throw Error('No se pudo cargar la vigencia del GTFS');
     return response.json();
   }).then(feed=>{
-    if(!railGtfsStarted&&feed&&typeof feed.version==='string'&&[feed.feedStart,feed.feedEnd].every(date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date))&&feed.feedStart<=feed.feedEnd)showGtfsCoverage(feed);
+    if(!railGtfsStarted&&feed&&typeof feed.version==='string'&&[feed.feedStart,feed.feedEnd].every(date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date))&&feed.feedStart<=feed.feedEnd)showGtfsCoverage(feed,false);
   }).catch(()=>{}); // El horario completo controla la vigencia si el marcador no está disponible.
 }
 
@@ -1785,6 +1818,8 @@ function ensureRailGtfs(){
     console.error('No se pudo inicializar el GTFS:', error);
     const message = esc(error.message || 'Error desconocido al cargar los horarios.');
     $('gtfsSource').textContent = 'GTFS no disponible';
+    const coverage=$('railFeedCoverage');
+    if(coverage)coverage.textContent='GTFS ferroviario: datos no disponibles.';
     $('plannerStatus').textContent = 'No fue posible inicializar los horarios ferroviarios.';
     $('lastStatus').textContent = 'No fue posible inicializar los horarios ferroviarios.';
     $('plannerResults').innerHTML = '<div class="no-route"><strong>No fue posible cargar los horarios</strong><p>' + message + '</p><small>Comprueba la conexión y pulsa Recargar para volver a intentarlo.</small></div>';

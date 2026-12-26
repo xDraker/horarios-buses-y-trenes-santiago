@@ -188,6 +188,9 @@ async function assertData(page) {
       assert.equal(await page.evaluate(()=>navigator.onLine),false,'Browser must report offline');
     }
     await assertData(page);
+    const start=marker.feedStart.split('-').reverse().join('/'),end=marker.feedEnd.split('-').reverse().join('/');
+    assert.equal(await page.locator('#railFeedCoverage').innerText(),'GTFS ferroviario: '+marker.version+' · '+start+' a '+end);
+    assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses: '+marker.version+' · '+start+' a '+end);
     await page.getByRole('link',{name:'Aviso legal'}).click();
     await page.getByRole('heading',{name:'Aviso legal y exención de responsabilidad'}).waitFor();
     await page.getByRole('link',{name:/Volver a Horarios/}).click();

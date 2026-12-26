@@ -290,3 +290,17 @@ footer .creator-copyright{color:#5c6b7e}
 #poPanel #locatePoNearby{min-width:0;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:900px){#poPanel .daily-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#poPanel .daily-filters{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Segunda auditoría: los títulos combinados abarcan las columnas vacías.
+   Solo las hojas de combinación usan esta distribución; las horas mantienen 13 px. */
+@media(max-width:600px){
+  #tableWrap>.excel-combinations col:nth-child(1){width:44%}
+  #tableWrap>.excel-combinations col:nth-child(2),
+  #tableWrap>.excel-combinations col:nth-child(3){width:28%}
+  #tableWrap>.excel-combinations tr[data-excel-kind="meta"] :is(td,th)[colspan],
+  #tableWrap>.excel-combinations tr[data-excel-kind="section"] th[colspan]{
+    text-align:left;white-space:normal;overflow-wrap:anywhere;hyphens:auto;
+  }
+}
+.sub,.method-note p,.other-routes,.footnote{text-wrap:pretty}

@@ -83,7 +83,8 @@
       <div class="field"><label for="poRoute">Recorrido o Código TS (opcional)</label><input id="poRoute" list="poOptions" autocomplete="off" placeholder="Ej.: G09 o T469"><datalist id="poOptions"></datalist></div>
       <div class="field"><label for="poStop">Código de parada (opcional)</label><div class="location-input-row"><input id="poStop" autocomplete="off" placeholder="Ej.: PA1"><button id="locatePo" class="geo-button" type="button">Buscar paradas cercanas</button></div><div id="locatePoStatus" role="status"></div><div id="locatePoNearby" role="group" aria-label="Paraderos cercanos" hidden></div></div>
       <div class="field"><label for="poSense">Sentido</label><select id="poSense"><option value="all">Todos los sentidos</option><option value="0">Ida</option><option value="1">Retorno</option></select></div>
-      <div class="field"><label for="poDay">Tipo de día</label><select id="poDay"><option value="auto">Automático (Hoy)</option><option value="Laboral">DLN</option><option>Sábado</option><option>Domingo y Festivos</option></select></div>
+      <div class="field"><label for="poDate">Fecha de consulta (opcional)</label><input type="date" id="poDate"></div>
+      <div class="field"><label for="poDay">Tipo de día</label><select id="poDay"><option value="auto">Automático (fecha consultada)</option><option value="Laboral">DLN</option><option>Sábado</option><option>Domingo y Festivos</option></select></div>
       <div class="field"><label for="poPeriod">Servicio</label><select id="poPeriod"><option>Ambos</option><option>Diurno</option><option>Nocturno</option></select></div>
     </div>
     <button id="poSearch" class="primary-button" type="button">Consultar salidas</button>

@@ -75,6 +75,7 @@ jobs:
         run: |
           node tests/app-logic.test.js
           node tests/gtfs-startup.test.js
+          node tests/l5-express-adjustment.test.js
       - name: Verify planner latest departure alternatives
         run: node tests/planner-alternatives.test.js
       - name: Verify RED arrival request lifecycle

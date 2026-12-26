@@ -59,9 +59,23 @@ def is_partial_source(path):
     return bool(re.search(r"\bparcial\b", path.stem.replace("_", " "), re.IGNORECASE))
 
 
+# Explicit service lineage, not a general merge by public route.
+REASSIGNMENTS = {
+    "U15_B03": "U8_B03", "U15_B30N": "U8_B30N",
+    "U15_105": "U8_105", "U15_B20": "U8_B20",
+    "U15_B29": "U8_B29", "U4_105C": "U8_105C",
+    "U15_B04": "U9_B04", "U4_F06": "U9_F06",
+    "U14_F25": "U9_F25", "U15_F25E": "U9_F25E",
+}
+
+def identity(route):
+    key = route["id"].strip().upper()
+    return REASSIGNMENTS.get(key, key)
+
+
 def validate_routes(data):
     routes = data["routes"]
-    if not routes or len({r["id"] for r in routes}) != len(routes):
+    if not routes or len({identity(r) for r in routes}) != len(routes):
         raise ValueError("Empty or duplicate PO routes")
     expected = {d+"|"+p for d in ("Laboral", "Sábado", "Domingo y Festivos")
                 for p in ("Diurno", "Nocturno")}
@@ -81,9 +95,9 @@ def merge_partial(existing, incoming):
         raise ValueError("Incomplete existing PO baseline")
     if any(not any(r["groups"].values()) for r in updates):
         raise ValueError("Partial PO contains a route without departures")
-    by_id = {r["id"]: r for r in updates}
+    by_id = {identity(r): r for r in updates}
     # Keep original ordering and preserve every route absent from the workbook.
-    merged = [by_id.pop(r["id"], r) for r in previous]
+    merged = [by_id.pop(identity(r), r) for r in previous]
     merged.extend(by_id.values())
     result = {**existing, "routes": merged}
     validate_routes(result)
@@ -106,7 +120,7 @@ def retain_history(existing, incoming, partial):
     history = {}
     for route in [*existing.get("history", []), *existing.get("routes", []), *incoming["routes"]]:
         start, end = validity_range(route)
-        history[(route["id"], start, end)] = {**route, "valid_from": start, "valid_to": end}
+        history[(identity(route), start, end)] = {**route, "identity": identity(route), "valid_from": start, "valid_to": end}
     return {**current, "history": list(history.values())}
 
 

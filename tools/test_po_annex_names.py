@@ -1,7 +1,7 @@
 import re
 import unittest
 from pathlib import Path
-from update_po import is_po_source, is_partial_source, merge_partial, convert
+from update_po import is_po_source, is_partial_source, merge_partial, convert, retain_history, validity_range
 from tempfile import TemporaryDirectory
 from openpyxl import Workbook
 
@@ -28,6 +28,18 @@ class POAnnexNamesTest(unittest.TestCase):
                 "groups": {d+"|"+p: [[departure, departure]]
                            for d in ("Laboral", "Sábado", "Domingo y Festivos")
                            for p in ("Diurno", "Nocturno")}}
+
+    def test_history_preserves_previous_and_future_versions(self):
+        baseline = {"routes": [{**self.route(i), "validity": "11-14-26 al 11-12-27"} for i in range(100)]}
+        seasonal = {**self.route(4, "06:00"), "validity": "12-26-26 al 01-08-27"}
+        result = retain_history(baseline, {"routes": [seasonal]}, True)
+        versions = [r for r in result["history"] if r["id"] == seasonal["id"]]
+        self.assertEqual(len(versions), 2)
+        self.assertEqual(validity_range(seasonal), ("2026-12-26", "2027-01-08"))
+        self.assertEqual(versions[0]["groups"], baseline["routes"][4]["groups"])
+        self.assertEqual(retain_history(result, {"routes": [seasonal]}, True), result)
+        with self.assertRaises(ValueError):
+            validity_range({**seasonal, "validity": "unknown"})
 
     def test_partial_merge(self):
         baseline = {"routes": [self.route(i) for i in range(100)]}

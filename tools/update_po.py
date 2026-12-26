@@ -90,6 +90,26 @@ def merge_partial(existing, incoming):
     return result
 
 
+def validity_range(route):
+    value = route["validity"]
+    match = re.fullmatch(r"\s*(\d{2}-\d{2}-\d{2})\s+al\s+(\d{2}-\d{2}-\d{2})\s*", value)
+    if not match:
+        raise ValueError(f"Unrecognized PO validity: {value}")
+    start, end = (datetime.strptime(v, "%m-%d-%y").date().isoformat() for v in match.groups())
+    if start > end:
+        raise ValueError(f"Reversed PO validity: {value}")
+    return start, end
+
+
+def retain_history(existing, incoming, partial):
+    current = merge_partial(existing, incoming) if partial else incoming
+    history = {}
+    for route in [*existing.get("history", []), *existing.get("routes", []), *incoming["routes"]]:
+        start, end = validity_range(route)
+        history[(route["id"], start, end)] = {**route, "valid_from": start, "valid_to": end}
+    return {**current, "history": list(history.values())}
+
+
 def main():
     sources = sorted(p for p in ROOT.iterdir()
                      if p.is_file() and is_po_source(p))
@@ -106,8 +126,9 @@ def main():
     if partial:
         if not target.is_file():
             raise ValueError("Partial PO requires an existing consolidated baseline")
-        existing = json.loads(target.read_text(encoding="utf-8"))
-        data = merge_partial(existing, data)
+        # Baseline is loaded below; retain_history validates partial merges.
+    baseline = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {"routes": []}
+    data = retain_history(baseline, data, partial)
     temp = target.with_suffix(".json.tmp")
     try:
         temp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"),

@@ -2008,7 +2008,7 @@ if(cleanUrl.searchParams.has('refresh')){
   window.history.replaceState(window.history.state,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
 }
 
-var poRoutes=null, poLoading=null, poHistory=null;
+var poRoutes=null, poLoading=null, poHistory=null, poOperatorTransfers={};
 function poRoutesForDate(date){
   const selected=new Map();
   for(const r of poHistory||poRoutes||[]){
@@ -2016,6 +2016,8 @@ function poRoutesForDate(date){
     const start=r.valid_from||(m?'20'+m[3]+'-'+m[1]+'-'+m[2]:null),end=r.valid_to||(m?'20'+m[6]+'-'+m[4]+'-'+m[5]:null);
     if(!start||!end||date<start||date>end)continue;
     const key=r.identity||String(r.id).trim().toUpperCase();
+    const transfer=poOperatorTransfers[key];
+    if(transfer&&date>=transfer.from&&String(r.unit)!==String(transfer.unit))continue;
     const old=selected.get(key);
     if(!old||start>=old.start)selected.set(key,{start,route:r});
   }
@@ -2059,6 +2061,7 @@ function ensurePoData(){
     if(!Array.isArray(data.routes))throw Error('PO inválido');
     poRoutes=data.routes;
     poHistory=Array.isArray(data.history)?data.history:null;
+    poOperatorTransfers=data.operator_transfers||{};
     setRedRouteUnits(poRoutesForDate(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())));
     const optionsRoutes=poHistory||poRoutes;
     const codes=[...new Set(optionsRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));

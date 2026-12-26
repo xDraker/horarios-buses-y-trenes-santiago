@@ -121,7 +121,18 @@ def retain_history(existing, incoming, partial):
     for route in [*existing.get("history", []), *existing.get("routes", []), *incoming["routes"]]:
         start, end = validity_range(route)
         history[(identity(route), start, end)] = {**route, "identity": identity(route), "valid_from": start, "valid_to": end}
-    return {**current, "history": list(history.values())}
+    # Operator transfers are indefinite; an expired new timetable must not
+    # reactivate the former operator's timetable.
+    transfers = dict(existing.get("operator_transfers", {}))
+    for route in incoming["routes"]:
+        raw = route["id"].strip().upper()
+        if raw in REASSIGNMENTS:
+            key = identity(route)
+            start, _ = validity_range(route)
+            previous = transfers.get(key)
+            if previous is None or start < previous["from"]:
+                transfers[key] = {"from": start, "unit": route["unit"]}
+    return {**current, "history": list(history.values()), "operator_transfers": transfers}
 
 
 def main():

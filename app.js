@@ -2015,8 +2015,9 @@ function poRoutesForDate(date){
     const m=String(r.validity).match(/^(\d{2})-(\d{2})-(\d{2}) al (\d{2})-(\d{2})-(\d{2})$/);
     const start=r.valid_from||(m?'20'+m[3]+'-'+m[1]+'-'+m[2]:null),end=r.valid_to||(m?'20'+m[6]+'-'+m[4]+'-'+m[5]:null);
     if(!start||!end||date<start||date>end)continue;
-    const old=selected.get(r.id);
-    if(!old||start>=old.start)selected.set(r.id,{start,route:r});
+    const key=r.identity||String(r.id).trim().toUpperCase();
+    const old=selected.get(key);
+    if(!old||start>=old.start)selected.set(key,{start,route:r});
   }
   return [...selected.values()].map(x=>x.route);
 }
@@ -2058,11 +2059,12 @@ function ensurePoData(){
     if(!Array.isArray(data.routes))throw Error('PO inválido');
     poRoutes=data.routes;
     poHistory=Array.isArray(data.history)?data.history:null;
-    setRedRouteUnits(poRoutes);
-    const codes=[...new Set(poRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+    setRedRouteUnits(poRoutesForDate(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())));
+    const optionsRoutes=poHistory||poRoutes;
+    const codes=[...new Set(optionsRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
     const routeKeys=new Set(codes.map(busNorm));
     const tsRoutes=new Map();
-    for(const {ts,route} of poRoutes){
+    for(const {ts,route} of optionsRoutes){
       const key=String(ts??'').trim().toUpperCase();
       if(!/^[0-9][0-9A-Z]*$/.test(key))continue;
       if(!tsRoutes.has(key))tsRoutes.set(key,new Set());

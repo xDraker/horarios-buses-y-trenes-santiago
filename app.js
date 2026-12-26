@@ -2207,7 +2207,7 @@ function renderPo(){
   if(selector.selectedOptions[0]?.disabled)selector.value=available.length===1?String(available[0]):'all';
   const sense=selector.value;
   for(const option of $('poSense').options){if(option.value==='all')continue;const names=code?[...new Set(matches.flatMap(r=>poDestinations?.[busNorm(r.route)]?.[option.value]||[]))]:[];option.textContent=(option.value==='0'?'Ida':'Retorno')+(names?.length?' · '+names.join(' / '):'');}
-  if(!matches.length){$('poResults').textContent=code?'Sin itinerario PO vigente para este recorrido o Código TS en la fecha consultada.':stopOnly?'No hay itinerarios PO vigentes asociados a este paradero en la fecha consultada.':'Ingresa un recorrido, Código TS o código de parada.';return;}
+  if(!matches.length){$('poResults').textContent=code?(findPoRoutes(poHistory||poRoutes,code).length?'Sin itinerario PO vigente para este recorrido o Código TS en la fecha consultada.':'Recorrido o Código TS no encontrado.'):stopOnly?'No hay itinerarios PO vigentes asociados a este paradero en la fecha consultada.':'Ingresa un recorrido, Código TS o código de parada.';return;}
   if(stopOnly){
     const box=$('poResults'),previous=$('poEstimateDetails'),sharedNote={};
     const keepOpen=previous?.open&&previous.dataset.stop===stopCode;

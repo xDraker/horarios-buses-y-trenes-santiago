@@ -2009,14 +2009,19 @@ if(cleanUrl.searchParams.has('refresh')){
 }
 
 var poRoutes=null, poLoading=null, poHistory=null, poOperatorTransfers={};
-function poRoutesForDate(date){
+function poToday(){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+}
+function poRoutesForDate(date,routes=poHistory||poRoutes||[],transfers=poOperatorTransfers){
   const selected=new Map();
-  for(const r of poHistory||poRoutes||[]){
+  for(const r of routes){
     const m=String(r.validity).match(/^(\d{2})-(\d{2})-(\d{2}) al (\d{2})-(\d{2})-(\d{2})$/);
     const start=r.valid_from||(m?'20'+m[3]+'-'+m[1]+'-'+m[2]:null),end=r.valid_to||(m?'20'+m[6]+'-'+m[4]+'-'+m[5]:null);
     if(!start||!end||date<start||date>end)continue;
     const key=r.identity||String(r.id).trim().toUpperCase();
-    const transfer=poOperatorTransfers[key];
+    const transfer=transfers[key];
     if(transfer&&date>=transfer.from&&String(r.unit)!==String(transfer.unit))continue;
     const old=selected.get(key);
     if(!old||start>=old.start)selected.set(key,{start,route:r});
@@ -2062,7 +2067,7 @@ function ensurePoData(){
     poRoutes=data.routes;
     poHistory=Array.isArray(data.history)?data.history:null;
     poOperatorTransfers=data.operator_transfers||{};
-    setRedRouteUnits(poRoutesForDate(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())));
+    setRedRouteUnits(poRoutesForDate(poToday()));
     const optionsRoutes=poHistory||poRoutes;
     const codes=[...new Set(optionsRoutes.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
     const routeKeys=new Set(codes.map(busNorm));
@@ -2571,4 +2576,4 @@ const poFilterStyle=document.createElement('style');poFilterStyle.textContent='.
 const railGeoStyle=document.createElement('style');railGeoStyle.textContent='.rail-geo-card{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:8px 0;text-align:left}.rail-geo-info{display:flex;flex-direction:column;gap:6px;min-width:0}.rail-geo-lines{display:flex;flex-wrap:wrap;gap:4px}.rail-geo-lines .transport-badge{min-width:0;font-size:.75rem;padding:3px 7px}.rail-geo-distance{white-space:nowrap;font-size:.9rem}';document.head.appendChild(railGeoStyle);
 
 // Load the operator mapping independently of the PO panel and without loading bus GTFS.
-fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO unavailable');return r.json();}).then(d=>{if(Array.isArray(d.routes)&&!poRoutes)setRedRouteUnits(d.routes);}).catch(()=>{});
+fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO unavailable');return r.json();}).then(d=>{if(Array.isArray(d.routes)&&!poRoutes)setRedRouteUnits(poRoutesForDate(poToday(),d.history||d.routes,d.operator_transfers||{}));}).catch(()=>{});

@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const zlib=require('node:zlib');
 const source=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
 const date='2026-12-21';
 function extract(name){
@@ -11,7 +12,7 @@ function extract(name){
 function load(gtfs){
   gtfs.routeMap=Object.fromEntries(gtfs.routes.map(r=>[r.id,r]));
   const stationByKey=new Map(gtfs.stations.map(s=>[s.key,s]));
-  const names=['activeServices','metroChristmasRule','isMetroRoute','buildIndex','displayStationName','resolveStation','stationName','routeMeta','findJourneys','journeySignature','findLatestFewerTransfers','findLatestJourneys'];
+  const names=['activeServices','metroChristmasRule','isMetroRoute','buildIndex','displayStationName','resolveStation','stationName','routeMeta','findJourneys','journeySignature','findLatestFewerTransfers','findLatestJourneys','findMetroTransferAlternatives','findJourneysByLine'];
   const globals=source.slice(source.indexOf('const norm='),source.indexOf('const {formatTime'));
   return new Function('gtfs','stationByKey','timetableCache','$',globals+'\n'+names.map(extract).join('\n')+'\nreturn {'+names.join(',')+'};')(gtfs,stationByKey,new Map(),()=>({checked:true}));
 }
@@ -73,3 +74,31 @@ const s2=load(synthetic),alternative=s2.findLatestFewerTransfers(s2.buildIndex(d
 assert.equal(alternative.legs[0].departure,900);
 assertJourney(synthetic,alternative,'A','D',2);
 console.log('Planner: real V171 last departure and fewer transfers; margin, calendar, no loops or duplicate paths.');
+
+// Exact V171 GTFS extracted from the Christmas deployment, with all Metro
+// trips F/D/V overlapping 14:30–17:00. Both distinct transfer paths reach PIN
+// on the same train. The underlying service IDs and times are not estimates.
+const transferFeed=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','planner-transfer-alternatives-v171.json.gz'))));
+const transferApi=load(transferFeed),christmas='2026-12-25',query=14*3600+53*60;
+const regular=transferApi.findJourneysByLine('Inés de Suárez','Protectora de la Infancia',christmas,query,3).journeys;
+assert.equal(regular.length,3);
+const byPath=new Map(regular.map(j=>[j.legs.map(l=>l.routeId).join('>'),j]));
+const viaL3=byPath.get('L6>L3>L4'),viaL5=byPath.get('L6>L5>L4');
+assert.ok(viaL3&&viaL5,'same initial/final line with different interchanges');
+assert.deepEqual(viaL3.legs.map(l=>[l.routeId,l.fromKey,l.toKey,l.departure,l.arrival]),[['L6','ISU','NUN-NUO',53862,54010],['L3','NUN-NUO','PEG-PZE',54413,54727],['L4','PEG-PZE','PIN',54921,56465]]);
+assert.deepEqual(viaL5.legs.map(l=>[l.routeId,l.fromKey,l.toKey,l.departure,l.arrival]),[['L6','ISU','NU-NUB',53862,54265],['L5','NU-NUB','VVA-VV',54583,55326],['L4','VVA-VV','PIN',55770,56465]]);
+assert.equal(viaL3.time,viaL5.time);
+assert.equal(viaL3.transfers,2);assert.equal(viaL5.transfers,2);
+for(const j of regular){assertJourney(transferFeed,j,'ISU','PIN',3);assert.ok(j.legs.every(l=>transferFeed.trips[l.tripIndex][1]!=='V'));}
+assert.equal(new Set(regular.map(transferApi.journeySignature)).size,regular.length);
+const reverse=transferApi.findJourneysByLine('Protectora de la Infancia','Inés de Suárez',christmas,query,3).journeys;
+assert.ok(reverse.some(j=>j.legs.map(l=>l.routeId).join('>')==='L4>L5>L6'));
+assert.ok(reverse.some(j=>j.legs.map(l=>l.routeId).join('>')==='L4>L3>L6'));
+for(const j of reverse)assertJourney(transferFeed,j,'PIN','ISU',3);
+const constrained=transferApi.findJourneysByLine('Inés de Suárez','Protectora de la Infancia',christmas,query,8).journeys;
+assert.ok(constrained.length>0);
+assert.ok(constrained.every(j=>j.time>viaL3.time));
+for(const j of constrained)assertJourney(transferFeed,j,'ISU','PIN',8);
+assert.equal(transferApi.findJourneysByLine('Inés de Suárez','Protectora de la Infancia','2027-01-01',query,3).journeys.length,0);
+assert.equal(transferApi.findJourneysByLine('Inés de Suárez','Protectora de la Infancia',christmas,86399,3).journeys.length,0);
+console.log('Planner: Christmas ordinary-time alternatives L6>L3>L4 and L6>L5>L4 arrive at 15:41:05; reverse, margin, coverage, no loops.');

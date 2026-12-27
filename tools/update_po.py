@@ -19,7 +19,7 @@ def clock(v):
         return v.strip()
     raise ValueError(f"Unexpected departure time: {v!r}")
 
-def convert(path):
+def convert(path, partial=False):
     book = load_workbook(path, read_only=True, data_only=True)
     routes = []
     for ws in book:
@@ -45,7 +45,7 @@ def convert(path):
                     groups[key].append([a,b])
         routes.append({"id":ws.title,"unit":str(header[0][3]),"ts":str(header[1][3]),"route":str(header[2][3]),"validity":str(header[4][3]),"groups":groups})
     book.close()
-    if len(routes)<100 or not any(any(r["groups"].values()) for r in routes):
+    if len(routes) < (1 if partial else 100) or not any(any(r["groups"].values()) for r in routes):
         raise ValueError("Incomplete PO")
     return {"routes":routes}
 
@@ -53,6 +53,61 @@ def is_po_source(path):
     name = path.stem.lower()
     return (path.suffix.lower() == ".xlsx" and not path.name.startswith("~$")
             and ("po" in name or "anexo 8" in name or "anexos 8" in name))
+
+
+def is_partial_source(path):
+    return bool(re.search(r"\bparcial\b", path.stem.replace("_", " "), re.IGNORECASE))
+
+
+def validate_routes(data):
+    routes = data["routes"]
+    if not routes or len({r["id"] for r in routes}) != len(routes):
+        raise ValueError("Empty or duplicate PO routes")
+    expected = {d+"|"+p for d in ("Laboral", "Sábado", "Domingo y Festivos")
+                for p in ("Diurno", "Nocturno")}
+    for route in routes:
+        if set(route["groups"]) != expected:
+            raise ValueError(f"Incomplete groups: {route['id']}")
+        if not all(isinstance(route.get(k), str) and route[k].strip()
+                   for k in ("id", "unit", "ts", "route", "validity")):
+            raise ValueError("Invalid PO route identity")
+    return routes
+
+
+def merge_partial(existing, incoming):
+    previous = validate_routes(existing)
+    updates = validate_routes(incoming)
+    if len(previous) < 100:
+        raise ValueError("Incomplete existing PO baseline")
+    if any(not any(r["groups"].values()) for r in updates):
+        raise ValueError("Partial PO contains a route without departures")
+    by_id = {r["id"]: r for r in updates}
+    # Keep original ordering and preserve every route absent from the workbook.
+    merged = [by_id.pop(r["id"], r) for r in previous]
+    merged.extend(by_id.values())
+    result = {**existing, "routes": merged}
+    validate_routes(result)
+    return result
+
+
+def validity_range(route):
+    value = route["validity"]
+    match = re.fullmatch(r"\s*(\d{2}-\d{2}-\d{2})\s+al\s+(\d{2}-\d{2}-\d{2})\s*", value)
+    if not match:
+        raise ValueError(f"Unrecognized PO validity: {value}")
+    start, end = (datetime.strptime(v, "%m-%d-%y").date().isoformat() for v in match.groups())
+    if start > end:
+        raise ValueError(f"Reversed PO validity: {value}")
+    return start, end
+
+
+def retain_history(existing, incoming, partial):
+    current = merge_partial(existing, incoming) if partial else incoming
+    history = {}
+    for route in [*existing.get("history", []), *existing.get("routes", []), *incoming["routes"]]:
+        start, end = validity_range(route)
+        history[(route["id"], start, end)] = {**route, "valid_from": start, "valid_to": end}
+    return {**current, "history": list(history.values())}
 
 
 def main():
@@ -64,16 +119,16 @@ def main():
     if len(sources) != 1:
         raise ValueError(f"Multiple PO Excel files: {sources}")
     source = sources[0]
-    data = convert(source)
-    routes = data["routes"]
-    if len({r["id"] for r in routes}) != len(routes):
-        raise ValueError("Duplicate PO routes")
-    expected = {d+"|"+p for d in ("Laboral", "Sábado", "Domingo y Festivos")
-                for p in ("Diurno", "Nocturno")}
-    for route in routes:
-        if set(route["groups"]) != expected:
-            raise ValueError(f"Incomplete groups: {route['id']}")
+    partial = is_partial_source(source)
+    data = convert(source, partial=partial)
+    validate_routes(data)
     target = ROOT / "po-data.json"
+    if partial:
+        if not target.is_file():
+            raise ValueError("Partial PO requires an existing consolidated baseline")
+        # Baseline is loaded below; retain_history validates partial merges.
+    baseline = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {"routes": []}
+    data = retain_history(baseline, data, partial)
     temp = target.with_suffix(".json.tmp")
     try:
         temp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"),
@@ -82,6 +137,7 @@ def main():
             raise ValueError("PO JSON validation failed")
         temp.replace(target)
         source.unlink()
+        print(f"PO {'partial' if partial else 'full'} import: {len(data['routes'])} total routes")
     finally:
         temp.unlink(missing_ok=True)
 

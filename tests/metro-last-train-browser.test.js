@@ -52,6 +52,16 @@ const getTime=(date,hour)=>new Date(date+'T'+hour+':00-03:00');
         results.push({date,time,mode,station,sense,rows,source});
         return {state,rows};
       };
+      const verifyHolidayWarning=async box=>{
+        if(baseline)return;
+        const warning=box.locator('.operational-warning');
+        assert.equal(await warning.count(),1);
+        assert.equal(await warning.getAttribute('aria-label'),'Advertencia de horario Metro');
+        assert.equal(await warning.locator('svg.warning-icon[aria-hidden=true][focusable=false]').count(),1);
+        const boxId=await box.getAttribute('id');
+        await p.waitForFunction(id=>{const el=document.querySelector('#'+id+' .operational-warning');if(!el?.getClientRects().length)return false;const css=getComputedStyle(el);return css.backgroundColor==='rgb(255, 244, 206)'&&css.color==='rgb(104, 73, 0)';},boxId);
+        assert.equal(await warning.locator('a[href="https://www.red.cl/mapas-y-horarios/metro/"]').count(),1);
+      };
       let q=await query('2026-12-23','21:59','metro','Los Héroes');
       assert.ok(q.rows.length);assert.ok(!q.state.includes(note));
       q=await query('2026-12-23','22:00','metro','Los Héroes');
@@ -87,6 +97,8 @@ const getTime=(date,hour)=>new Date(date+'T'+hour+':00-03:00');
         if(date==='2026-12-25'){
           assert.match(q.state,/Metro en Navidad: verifica el horario oficial/);
           assert.ok(!q.state.includes(note));
+          await verifyHolidayWarning(arrival);
+          if(output&&!baseline)await arrival.locator('.operational-warning').screenshot({path:output+'/navidad-aviso-'+width+'.png'});
         }else if(time==='00:01'){
           assert.ok(!q.state.includes(note));
         }else{
@@ -118,7 +130,7 @@ const getTime=(date,hour)=>new Date(date+'T'+hour+':00-03:00');
         assert.match(state,/GTFS/);
         if(date==='2026-12-23')assert.match(state,/22:59/);
         assert.equal(state.includes(note),date!=='2026-12-25');
-        if(date==='2026-12-25')assert.match(state,/Metro en Navidad/);
+        if(date==='2026-12-25'){assert.match(state,/Metro en Navidad/);await verifyHolidayWarning(box);}
         else assert.equal(state.includes(oldPromise),baseline);
         results.push({date,kind,rows:await box.locator('tbody tr').allTextContents()});
       }

@@ -39,6 +39,15 @@ async function verify(page,mode){
       assert.equal(await page.locator('#nav-'+group).isVisible(),groups[mode]===group);
     }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
+    // Transport pictograms must remain distinguishable at their rendered size.
+    const glyphs=await page.locator('.mode-switch button .mode-icon').evaluateAll(icons=>icons.map(icon=>({
+      shape:icon.innerHTML, visible:!!icon.getClientRects().length,
+      width:icon.getBoundingClientRect().width,height:icon.getBoundingClientRect().height,
+      inside:!icon.getClientRects().length||(()=>{const a=icon.getBoundingClientRect(),b=icon.closest('button').getBoundingClientRect();return a.left>=b.left&&a.right<=b.right&&a.top>=b.top&&a.bottom<=b.bottom;})()
+    })));
+    assert.equal(new Set(glyphs.map(g=>g.shape)).size,10);
+    for(const g of glyphs.filter(g=>g.visible)){assert.equal(g.width,22);assert.equal(g.height,22);assert.equal(g.inside,true);}
+
   }
 }
 async function shot(page,name){

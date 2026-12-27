@@ -197,6 +197,8 @@ function dailyFixture(station,date){
   function element(){return {value:'',checked:true,hidden:false,children:[],replaceChildren(...options){this.children=options;this.value='';},add(o){this.children.push(o);},appendChild(o){this.children.push(o);}};}
   const $=id=>{if(!fields.has(id))fields.set(id,element());return fields.get(id);};
   $('dailyMode').value='all';$('dailyStation').value=station.name;$('dailyDate').value=date;
+  // Esta prueba compara el día completo, incluso si feedStart coincide con hoy.
+  $('dailyFromNow').checked=false;
   const doc={createElement:()=>({value:''})};
   const extra='function panelStation(value){return gtfs.stations.find(s=>s.name===value);}';
   const api=new Function('gtfs','feed','$','Option','document','dateLabel','routeMeta',dailyCode+extra+extract('function transportBadge','function routeMeta')+';efeFeed=feed;return {dailyOptions,renderDaily};')(published,fs.existsSync(efePath)?JSON.parse(fs.readFileSync(efePath,'utf8')):null,$,option,doc,String,id=>({name:id,color:'#000'}));

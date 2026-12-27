@@ -1,0 +1,77 @@
+{
+  "checked_at": "2026-12-26T22:25:00-03:00",
+  "commit": "4c8c4d0b2a66a8117c6909c5b6db751a5abc6c61",
+  "tree": "cd7917709dc5724bd00c0cb90fc2311021d4edc9",
+  "origin": "https://horariosbustrenmetrostgo.runs-on.dev/",
+  "files": [
+    {
+      "path": "index.html",
+      "status": 200,
+      "git_blob_sha": "694ce652c5d16d093badcfdbf8b09adeacfedbae",
+      "bytes": 31294,
+      "matches_main": true
+    },
+    {
+      "path": "app.js",
+      "status": 200,
+      "git_blob_sha": "4c45607d6b0783b7822c9c0bdb30ab51c599efd0",
+      "bytes": 177708,
+      "matches_main": true
+    },
+    {
+      "path": "styles.css",
+      "status": 200,
+      "git_blob_sha": "e4b52c755964aaf24a09650b5793a7929a098a16",
+      "bytes": 33405,
+      "matches_main": true
+    },
+    {
+      "path": "service-worker.js",
+      "status": 200,
+      "git_blob_sha": "cfcf22e625c6afde3b50f50f023a57651ea8714e",
+      "bytes": 12904,
+      "matches_main": true
+    },
+    {
+      "path": "gtfs-source.json",
+      "status": 200,
+      "git_blob_sha": "79a98ee0eedb8f541fa20618c5fa70a757017712",
+      "bytes": 408,
+      "matches_main": true
+    },
+    {
+      "path": "po-data.json",
+      "status": 200,
+      "git_blob_sha": "aa8aead16519fa2c216b19d2a6a98cb2dbc8ea32",
+      "bytes": 1624324,
+      "matches_main": true
+    }
+  ],
+  "po": {
+    "routes": 436,
+    "history": 0,
+    "valid_to_2026_12_31": 146,
+    "valid_to_2027_11_12": 290,
+    "selector_isolated_real_function": {
+      "2026-12-26": 436,
+      "2026-12-31": 436,
+      "2027-01-01": 290,
+      "2027-01-31": 290
+    },
+    "official_index": "https://www.dtpm.cl/index.php/programa-de-operacion",
+    "linked_current_workbook": "https://www.dtpm.cl/descargas/poss26/PO-vigente_12Dic2026.zip"
+  },
+  "gtfs": {
+    "version": "V173.20261226",
+    "feedStart": "2026-12-26",
+    "feedEnd": "2027-01-31"
+  },
+  "backend": {
+    "url": "https://red-transporte-backend.onrender.com/health",
+    "status": 200,
+    "body": {
+      "status": "ok"
+    }
+  },
+  "note": "Verificación de artefactos publicados y prueba aislada de selección por fecha. No incluye predicciones externas, pruebas físicas ni nuevo Lighthouse."
+}

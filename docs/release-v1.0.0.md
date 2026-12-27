@@ -1,6 +1,6 @@
 # Candidato v1.0.0: auditoría y control de salida
 
-**Estado actual (26/12/2026, 22:25 Santiago): NO PUBLICAR.** Borrador #71 actualizado sobre `4c8c4d0b2a66a8117c6909c5b6db751a5abc6c61`. No autoriza merge, etiqueta, lanzamiento ni despliegue. Los cortes anteriores se conservan como antecedentes históricos.
+**Estado actual (26/12/2026, 22:43 Santiago): NO PUBLICAR.** Borrador #71 actualizado sobre `4c8c4d0b2a66a8117c6909c5b6db751a5abc6c61`. No autoriza merge, etiqueta, lanzamiento ni despliegue. Los cortes anteriores se conservan como antecedentes históricos.
 
 ## Cuarto corte: segunda auditoría, offline y transición de datos
 
@@ -9,7 +9,7 @@
 - [#127](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/127) fusionado sobre main. [CI del PR (aplicación)](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/52025781236) y [contratos](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/52025781189) aprobados; [CI main](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/52027102558) y [Pages](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/52027100911) aprobados tras fusionar. En este corte se volvió a comprobar HTTP 200 y SHA de blob Git de index.html, app.js, styles.css, service-worker.js, gtfs-source.json y po-data.json: los seis coinciden con main. [Evidencia de este corte](audits/evidence/release/verification-20261226.json).
 - [Segunda auditoría](audits/second-frontend-audit-remediation.md): R01–R05 corregidos; 42 combinaciones hoja/ancho, 15 hojas × 3 anchos, metadatos independientes, etiquetas L5, preservación de las horas originales. Combinaciones L1 a 320 px: encabezado 97→292 px, 13 px de texto, sin desbordamiento. Impeccable 4.13.20 en comparación controlada: 2+1→2+0 escritorio, 2+0→2+0 móvil. Se mantienen Arial y contenedores funcionales; el informe externo 4.13.21 tiene una versión diferente. No se afirma conformidad WCAG completa.
 - [#115](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/115) publicado: calendario RED de Domingo y Festivos y regresiones históricas V171. V173 se activó el 26/12, no en Navidad. Metadatos actuales: V173.20261226, cobertura 26/12/2026–31/01/2027; 26.137 viajes, 18.486 paradas, 9 rutas ferroviarias y 416 RED. SHA-256 del ZIP oficial: `2f048eb316028264232afb4f7caef5b9585907b472ebd9181736d03726b7ecae`.
-- [#116](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/116) descarga voluntaria, conservación del paquete válido ante errores y ocho modos offline. La batería de #127 verificó 25 archivos, 20.758.748 bytes, ocho modos y vigencias tras recarga offline; no hubo respuestas del origen durante consultas desconectadas. Predicciones en vivo, actualización de datos y contador requieren red. La última validación física del usuario confirmó que descargó; queda por confirmar reapertura de la PWA actualizada en modo avión.
+- [#116](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/116) descarga voluntaria, conservación del paquete válido ante errores y ocho modos offline. La batería de #127 verificó 25 archivos, 20.758.748 bytes, ocho modos y vigencias tras recarga offline; no hubo respuestas del origen durante consultas desconectadas. Predicciones en vivo, actualización de datos y contador requieren red. El 26/12 a las 22:43 (Santiago), el propietario confirmó que probó la PWA actualizada en su iPhone en modo avión y que funcionó tras cerrarla y volver a abrirla. Confirmación física del usuario, no medición instrumentada ni validación individual de cada consulta.
 - [#123](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/123) conserva el ZIP original y aplica un ajuste temporal V173 de los expresos L5 ante la discrepancia de las paradas. Pedrero roja, Mirador verde y Camino Agrícola común; se distinguen estimaciones de programación oficial y se conserva el ajuste offline. Pruebas anteriores: 512 expresos afectados, resto intacto, sin inversión de orden en paradas compartidas. No certifica horarios reales; revisar contra el próximo GTFS oficial.
 - Backend /health: HTTP 200, `{"status":"ok"}` en comprobación de este corte. No se realizaron consultas al predictor ni cambios en Render. Los resultados Lighthouse, auditoría de seguridad y dependencias del tercer corte corresponden al SHA y entorno de aquella fecha: no se presentan como nuevas ejecuciones. No hay medición INP de campo.
 
@@ -30,11 +30,11 @@
 | PWA offline automatizada | Aprobada en tres motores en CI #127; no sustituye teléfono físico |
 | PO enero | **Bloqueada:** 146 recorridos sin nueva vigencia verificada |
 | #126 | Pendiente independiente; no forma parte de la candidata |
-| iPhone físico | Pendiente: actualizar paquete, cerrar/reabrir en modo avión |
+| iPhone físico | **Aprobado por el propietario**: PWA actualizada, cierre/reapertura en modo avión (26/12, 22:43) |
 | Rendimiento, seguridad y accesibilidad | Resultados del corte 24/12 conservados, repetición afectada y tecnologías de asistencia reales pendientes de cierre; no se certifica INP en campo |
 | Release | **NO AUTORIZADO.** Sin etiqueta, merge ni lanzamiento |
 
-### Prueba física corta de la PWA actual
+### Guía de repetición de la prueba física (confirmada por el propietario el 26/12)
 
 1. Con red, abrir la aplicación instalada, recargar y pulsar «Descargar offline»/«Actualizar offline». Esperar confirmación de los 25 archivos y comprobar fecha de cobertura V173.
 2. Activar modo avión, cerrar la PWA y abrirla desde su icono. Consultar Planificador (Inés de Suárez → Protectora de la Infancia), Tablas RED (211) y Salidas de trenes (Baquedano, lunes 28/12; conservar etiqueta estimada cuando corresponda). Verificar que se mantienen las alternativas y no se presentan predicciones en vivo.

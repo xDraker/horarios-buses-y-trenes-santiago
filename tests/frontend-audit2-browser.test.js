@@ -17,13 +17,14 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   const page=await context.newPage(),errors=[],hits=[];page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',r=>{const url=r.request().url();if(!url.startsWith(site))return r.abort();hits.push(new URL(url).pathname);return r.continue()});
   // Verify that a declared metadata marker is not the label of a loaded rail or bus dataset.
-  await page.route('**/gtfs-source.json',r=>r.fulfill({json:{...marker,version:'V-MARKER-FIXTURE'}}));
+  let markerHits=0;
+  await page.route('**/gtfs-source.json',r=>{markerHits++;return r.fulfill({json:{...marker,version:'V-MARKER-FIXTURE'}});});
   await page.clock.setFixedTime(new Date('2026-12-28T07:30:00-03:00'));
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#railFeedCoverage').textContent.includes('V-MARKER-FIXTURE'));
   assert.match(await page.locator('#railFeedCoverage').innerText(),/GTFS ferroviario \(metadatos\)/);
   assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses (metadatos): V-MARKER-FIXTURE · '+dateFmt(marker.feedStart)+' a '+dateFmt(marker.feedEnd));
-  assert.equal(hits.filter(x=>x.endsWith('/gtfs-source.json')).length,1);
+  assert.equal(markerHits,1,'El marcador interceptado se solicita una sola vez.');
   await page.waitForFunction(date=>document.querySelector('#efeFeedCoverage')?.textContent.includes(date),dateFmt(efe.date));
   assert.match(await page.locator('#efeFeedCoverage').innerText(),new RegExp('EFE: horarios para '+dateFmt(efe.date)));
   assert.equal(hits.filter(x=>x.endsWith('/efe-trips.json')).length,1);
@@ -34,6 +35,7 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   assert.equal(await page.locator('#railFeedCoverage').innerText(),'GTFS ferroviario: '+rail.version+' · '+dateFmt(rail.feedStart)+' a '+dateFmt(rail.feedEnd));
   assert.equal(hits.filter(x=>x.endsWith('/efe-trips.json')).length,1,'EFE reutiliza la solicitud del pie');
   assert.match(await page.locator('#busFeedCoverage').innerText(),/GTFS de buses \(metadatos\): V-MARKER-FIXTURE/);
+  assert.equal(markerHits,1,'El modo ferroviario reutiliza el marcador.');
   await page.locator('#dailyMode').selectOption('metro');
   await page.locator('#dailyStation').fill('Baquedano');
   await page.locator('#dailyDate').fill('2026-12-28');

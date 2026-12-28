@@ -627,6 +627,92 @@ function findMetroTransferAlternatives(index,origin,destination,departureSeconds
   for(const route of origin.routes.filter(isMetroRoute))visit({station:origin.key,time:departureSeconds,legs:[],seen:new Set([origin.key]),used:new Set()},route);
   return [...candidates.values()].sort((a,b)=>a.time-b.time||a.transfers-b.transfers||a.legs[0].departure-b.legs[0].departure).slice(0,3-journeys.length);
 }
+// Dos trenes con el mismo route_id pueden detener en estaciones distintas.
+// Recorre el mismo camino de combinación, pero exige una detención real y
+// horario compatible de cada color; no añade recorridos ni horarios sintéticos.
+function plannerExpressColor(direction,express){
+  return express?String(direction||'').match(/\b(?:ruta\s+)?(roja|verde)\b/i)?.[1].toLowerCase()||null:null;
+}
+function findExpressTransferAlternatives(index,origin,dateValue,departureSeconds,transferMinutes,journeys){
+  if(!journeys.length||!expressAvailable(dateValue))return [];
+  const interchanges=new Set(gtfs.stations.filter(s=>s.routes.length>1&&s.routes.some(isMetroRoute)).map(s=>s.key));
+  const seen=new Set(journeys.map(journeySignature)),added=[];
+  const pathOf=journey=>journey.legs.reduce((path,leg)=>{
+    const prev=path.at(-1);
+    if(prev&&prev.tripIndex===leg.tripIndex&&prev.routeId===leg.routeId&&prev.toKey===leg.fromKey){
+      prev.toKey=leg.toKey;prev.to=leg.to;prev.arrival=leg.arrival;
+    }else path.push({...leg});
+    return path;
+  },[]);
+  const pathKey=path=>path.map(l=>[l.routeId,l.fromKey,l.toKey].join(':')).join('|');
+  const represented=new Map();
+  function remember(path){
+    const key=pathKey(path);if(!represented.has(key))represented.set(key,new Map());
+    const colors=represented.get(key);
+    path.forEach((leg,i)=>{
+      const color=plannerExpressColor(leg.direction,leg.express);if(!color)return;
+      if(!colors.has(i))colors.set(i,new Set());colors.get(i).add(color);
+    });
+  }
+  const paths=journeys.map(pathOf);paths.forEach(remember);
+  function replay(path,changed,color){
+    let now=departureSeconds,visited=new Set([origin.key]);
+    const legs=[];
+    for(let k=0;k<path.length;k++){
+      const target=path[k],minDeparture=now+(k?transferMinutes*60:0);
+      let best=null;
+      for(const o of index.byStation.get(target.fromKey)||[]){
+        if(o.departure<minDeparture)continue;
+        // La alternativa pertenece a la ventana del viaje consultado, no al
+        // siguiente periodo expreso varias horas después.
+        if((k===changed&&o.departure>Math.max(target.departure,minDeparture)+15*60)||(best&&o.departure>=best.leg.arrival))break;
+        const trip=gtfs.trips[o.tripIndex];if(trip[0]!==target.routeId)continue;
+        const isEfe=trip[1]==='EFE-DATED',source=isEfe?'EFE':trip[0]==='MTR'?'GTFS (respaldo)':'GTFS';
+        if(k===changed){
+          if(plannerExpressColor(trip[2],trip[7]===1)!==color)continue;
+        }else if(source!==target.source||trip[2]!==target.direction||(trip[7]===1)!==target.express)continue;
+        const traversed=new Set(visited);
+        for(let pos=o.pos+1;pos<trip[4].length;pos++){
+          const row=trip[4][pos],key=gtfs.stops[row[0]][1];
+          if(traversed.has(key))break;
+          traversed.add(key);
+          if(key!==target.toKey)continue;
+          if(row[4]===1&&(!best||row[1]<best.leg.arrival)){
+            const meta=routeMeta(trip[0]);
+            best={visited:traversed,leg:{routeId:trip[0],source,tripIndex:o.tripIndex,routeName:meta.name,color:meta.color,direction:trip[2],express:trip[7]===1,fromKey:target.fromKey,toKey:target.toKey,from:stationName(target.fromKey),to:stationName(target.toKey),departure:o.departure,arrival:row[1],wait:o.departure-now,transfer:k?o.departure-now:null,approximate:trip[5]===1,headway:trip[6]||0,adjusted:o.adjusted||row[5]==='L5-2026-12-14-estimado'}};
+          }
+          break;
+        }
+      }
+      if(!best)return null;
+      visited=best.visited;legs.push(best.leg);now=best.leg.arrival;
+    }
+    return {station:legs.at(-1).toKey,time:now,lastRoute:legs.at(-1).routeId,transfers:legs.length-1,legs};
+  }
+  for(const path of paths){
+    // No reinterpretar un cambio entre trenes de una misma línea como un
+    // transbordo invisible. Los cambios EFE entre distintos viajes sí cuentan.
+    if(path.some((leg,i)=>i&&leg.routeId===path[i-1].routeId&&leg.source!=='EFE'))continue;
+    const key=pathKey(path);
+    for(let k=0;k<path.length;k++){
+      const leg=path[k];
+      if(!isMetroRoute(leg.routeId)||!interchanges.has(leg.fromKey)&&!interchanges.has(leg.toKey))continue;
+      const colors=represented.get(key)?.get(k)||new Set();
+      if(colors.has('roja')&&colors.has('verde'))continue;
+      const roja=colors.has('roja')?true:replay(path,k,'roja');
+      const verde=colors.has('verde')?true:replay(path,k,'verde');
+      // Solo mostrar el par si los dos colores son realmente viables.
+      if(!roja||!verde)continue;
+      for(const candidate of [roja,verde]){
+        if(candidate===true)continue;
+        const signature=journeySignature(candidate);
+        if(seen.has(signature))continue;
+        seen.add(signature);remember(pathOf(candidate));added.push(candidate);
+      }
+    }
+  }
+  return added;
+}
 function findJourneysByLine(originValue,destinationValue,dateValue,departureSeconds,transferMinutes){
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
@@ -671,6 +757,7 @@ function findJourneysByLine(originValue,destinationValue,dateValue,departureSeco
     represented.add(routeId);
   }
   journeys.push(...findMetroTransferAlternatives(index,origin,destination,departureSeconds,transferMinutes,journeys));
+  journeys.push(...findExpressTransferAlternatives(index,origin,dateValue,departureSeconds,transferMinutes,journeys));
   journeys.sort((a,b)=>a.legs[0].departure-b.legs[0].departure||a.time-b.time);
   return {journeys,dateValue,transferMinutes};
 }

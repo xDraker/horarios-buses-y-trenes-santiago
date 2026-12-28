@@ -12,7 +12,7 @@ function extract(name){
 function load(gtfs){
   gtfs.routeMap=Object.fromEntries(gtfs.routes.map(r=>[r.id,r]));
   const stationByKey=new Map(gtfs.stations.map(s=>[s.key,s]));
-  const names=['activeServices','metroChristmasRule','isMetroRoute','buildIndex','displayStationName','resolveStation','stationName','routeMeta','findJourneys','journeySignature','findLatestFewerTransfers','findLatestJourneys','findMetroTransferAlternatives','findJourneysByLine'];
+  const names=['activeServices','metroChristmasRule','isMetroRoute','buildIndex','displayStationName','resolveStation','stationName','routeMeta','findJourneys','journeySignature','findLatestFewerTransfers','findLatestJourneys','findMetroTransferAlternatives','expressAvailable','plannerExpressColor','findExpressTransferAlternatives','findJourneysByLine','adaptL5Express'];
   const globals=source.slice(source.indexOf('const norm='),source.indexOf('const {formatTime'));
   return new Function('gtfs','stationByKey','timetableCache','$',globals+'\n'+names.map(extract).join('\n')+'\nreturn {'+names.join(',')+'};')(gtfs,stationByKey,new Map(),()=>({checked:true}));
 }
@@ -112,3 +112,30 @@ for(const train of [nos,rancagua,fallback,sf]){
  assert.equal(modeLabel([metro,train]),'Metro + tren');
 }
 console.log('Planner display: transport classification independent of source.');
+
+// Validate against the actual V173 feed, after the existing L5 stop-local adjustment.
+const current=JSON.parse(fs.readFileSync(path.join(__dirname,'..','gtfs-data.json'),'utf8'));
+if(current.version==='V173.20261226'){
+ const expressApi=load(current);expressApi.adaptL5Express(current);
+ const weekday='2026-12-28',start=7*3600,margin=5;
+ const result=expressApi.findJourneysByLine('Inés de Suárez','Vicente Valdés',weekday,start,margin).journeys;
+ const pairs=[['L6>L5','L5','NU-NUB','VVA-VV'],['L6>L3>L4','L4','PEG-PZE','VVA-VV']];
+ for(const [sequence,line,from,to] of pairs){
+   const matches=result.filter(j=>j.legs.map(l=>l.routeId).join('>')===sequence&&j.legs.some(l=>l.routeId===line&&l.fromKey===from&&l.toKey===to));
+   const colors=new Set(matches.map(j=>j.legs.find(l=>l.routeId===line).direction.match(/Ruta (Roja|Verde)/)?.[1]));
+   assert.deepEqual(colors,new Set(['Roja','Verde']),sequence);
+   for(const j of matches)assertJourney(current,j,'ISU','VVA-VV',margin);
+ }
+ assert.equal(new Set(result.map(expressApi.journeySignature)).size,result.length);
+ const viaNuble=result.filter(j=>j.legs.map(l=>l.routeId).join('>')==='L6>L5');
+ assert.deepEqual(viaNuble.map(j=>[j.legs[1].departure,j.legs[1].arrival]).sort((a,b)=>a[0]-b[0]),[[26148,26876],[26336,27036]]);
+ for(const [destination,forbidden] of [['Pedrero','Verde'],['Mirador','Roja']]){
+  const routes=expressApi.findJourneysByLine('Baquedano',destination,weekday,start,margin).journeys;
+  assert.ok(routes.length>0);assert.ok(routes.every(j=>j.legs.every(l=>!l.express||l.routeId!=='L5'||!l.direction.includes('Ruta '+forbidden))));
+ }
+ const sunday=expressApi.findJourneysByLine('Inés de Suárez','Vicente Valdés','2026-12-27',start,margin).journeys;
+ assert.ok(sunday.length>0&&sunday.every(j=>j.legs.every(l=>!l.express)));
+ const midday=expressApi.findJourneysByLine('Inés de Suárez','Vicente Valdés',weekday,12*3600,margin).journeys;
+ assert.ok(midday.length>0&&midday.every(j=>j.legs.every(l=>!l.express)));
+ console.log('V173 express: both colors via Ñuble and Plaza Egaña, exact times, pickup/dropoff and margins; no incompatible colors or off-peak alternatives.');
+}

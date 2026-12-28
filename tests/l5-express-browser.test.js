@@ -93,6 +93,20 @@ if(marker.version!=='V173.20261226'){console.log('L5 V173 browser case not appli
    assert.doesNotMatch(await page.locator('#lastTrainResults tbody').innerText(),/Ruta roja/i);
    assert.match(await page.locator('#lastTrainResults tbody').innerText(),/Estimado · ajuste L5/);
    await selectMode(page,'planner');
+   await page.locator('#originInput').fill('Inés de Suárez');
+   await page.locator('#destinationInput').fill('Vicente Valdés');
+   await page.locator('#plannerDate').fill(date);
+   await page.locator('#plannerTime').fill('07:00');
+   await page.locator('#transferMinutes').selectOption('5');
+   await page.locator('#searchRoute').click();
+   await page.locator('#plannerResults .route-card').first().waitFor();
+   const expressCards=await page.locator('#plannerResults .route-card').allTextContents();
+   for(const interchange of ['Ñuble','Plaza Egaña']){
+     const matched=expressCards.filter(card=>card.includes('Transbordo en '+interchange));
+     assert.ok(matched.some(card=>/Ruta roja/i.test(card)),interchange+' roja');
+     assert.ok(matched.some(card=>/Ruta verde/i.test(card)),interchange+' verde');
+   }
+   await page.locator('#transferMinutes').selectOption('3');
    await page.locator('#originInput').fill('San Joaquín');
    await page.locator('#destinationInput').fill('Baquedano');
    await page.locator('#plannerDate').fill(date);

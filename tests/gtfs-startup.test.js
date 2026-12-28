@@ -26,10 +26,28 @@ const run=(opts={})=>{
   let heavy=0,marker=0,warm=0;
   const nav={onLine:opts.online!==false,standalone:opts.apple===true};
   const window={navigator:nav,matchMedia:()=>({matches:opts.standalone===true}),addEventListener(){}};
-  new Function('$','navigator','window','document','pendingAutoRefreshState','ensureRailGtfs','setTimeout','fetch','showGtfsCoverage',section('let railGtfsRequest=null','function ensureRailGtfs(){')+';initRailStartup();')(
-    ()=>({value:opts.mode||'bus'}),nav,window,{readyState:'complete'},opts.restore?{}:null,()=>heavy++,()=>warm++,()=>{marker++;return Promise.resolve({ok:false})},()=>{});
+  new Function('$','navigator','window','document','pendingAutoRefreshState','ensureRailGtfs','setTimeout','fetch','showGtfsCoverage','showBusGtfsCoverage','feedDateLabel',section('let railGtfsRequest=null','function ensureRailGtfs(){')+';initRailStartup();')(
+    ()=>({value:opts.mode||'bus'}),nav,window,{readyState:'complete'},opts.restore?{}:null,()=>heavy++,()=>warm++,()=>{marker++;return Promise.resolve({ok:false})},()=>{},()=>{},()=>true);
   return {heavy,marker,warm};
 };
 assert.deepEqual(run(),{heavy:0,marker:1,warm:1});
-for(const opts of [{apple:true},{standalone:true},{online:false},{restore:true},{mode:'metro'}])assert.deepEqual(run(opts),{heavy:1,marker:0,warm:0},JSON.stringify(opts));
+for(const opts of [{apple:true},{standalone:true},{online:false},{restore:true},{mode:'metro'}])assert.deepEqual(run(opts),{heavy:1,marker:1,warm:0},JSON.stringify(opts));
 console.log('GTFS startup: selected and uncovered dates kept, source coverage checked, separate bus date, eager Apple/PWA/offline/restore path OK');
+
+// The tiny marker is provisional and never overrides metadata from a loaded bus dataset.
+const el={textContent:''};
+const names=section('function feedDateLabel(', 'function showGtfsCoverage(');
+const showBus=new Function('$',names+';return showBusGtfsCoverage;')(()=>el);
+showBus(null,true,false);
+assert.equal(el.textContent,'GTFS de buses: vigencia no disponible.');
+const published={source:'V173.20261226',feedStart:'2026-12-26',feedEnd:'2027-01-31'};
+showBus(published,false,false);
+assert.equal(el.textContent,'GTFS de buses (metadatos): V173.20261226 · 26/12/2026 a 31/01/2027');
+showBus(null,true);
+assert.match(el.textContent,/\(metadatos\)/);
+showBus({...published,source:'V-REAL'});
+assert.match(el.textContent,/GTFS de buses: V-REAL/);
+showBus(published,false,false);
+showBus(null,true,false);
+assert.match(el.textContent,/GTFS de buses: V-REAL/);
+console.log('GTFS bus coverage: marker, unavailable, actual precedence and failure fallback.');

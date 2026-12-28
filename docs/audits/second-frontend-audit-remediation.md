@@ -43,3 +43,7 @@ La aprobación local no acredita NVDA/VoiceOver/TalkBack ni teléfono real; qued
 ## EFE: fecha propia en Fuentes y vigencia (27/12/2026)
 
 El pie identifica ahora la fecha de servicio de `efe-trips.json` y, si está disponible, la fecha y hora de la consulta de su timetable (`fetchedAt`, zona Santiago). No toma la fecha del dispositivo ni el intervalo de vigencia del GTFS. Al abrir o recargar la web/PWA se comprueba el fichero actualizado diariamente; el mismo timetable validado se reutiliza para las consultas ferroviarias. Sin conexión se muestra la fecha real del fichero disponible en caché; un error sin datos válidos se indica expresamente. No se altera el workflow de actualización EFE ni los horarios originales.
+
+## GTFS de buses: vigencia al iniciar (27/12/2026)
+
+El marcador ligero `gtfs-source.json` ya identifica el GTFS publicado para ambos conjuntos. Se consulta una vez al abrir la aplicación, también en PWA, y el pie muestra la vigencia declarada de buses con la etiqueta «(metadatos)» antes de solicitar `bus-data.json.gz`. Al cargar el archivo real se sustituye por su propia versión y vigencia; un marcador tardío no sobrescribe datos cargados. Si falta el marcador, se indica que la vigencia no está disponible hasta consultar la fuente. Las pruebas cubren la prioridad de la fuente real, fallo de lectura, carga diferida y la PWA offline. No se cambian horarios, datos ni workflows de publicación.

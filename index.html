@@ -7,18 +7,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261227-l5-stop-only">
+<link rel="manifest" href="manifest.json?v=20261227-bus-coverage">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261227-l5-stop-only">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261227-l5-stop-only">
-<link rel="stylesheet" href="styles.css?v=20261227-l5-stop-only">
+<link rel="icon" type="image/png" href="favicon.png?v=20261227-bus-coverage">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261227-bus-coverage">
+<link rel="stylesheet" href="styles.css?v=20261227-bus-coverage">
 </head>
 <body>
 <a class="skip-link" href="#inicio">Ir al contenido principal</a>
 <header class="top">
   <a class="brand" href="#inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261227-l5-stop-only" alt=""><div class="brand-copy"><h1 class="brand-title">Horarios de Buses y Trenes en Santiago</h1><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></div>
+    <img class="brand-icon" src="icon-192.png?v=20261227-bus-coverage" alt=""><div class="brand-copy"><h1 class="brand-title">Horarios de Buses y Trenes en Santiago</h1><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></div>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · PREDICCIONES RED</span><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="downloadOffline" class="reload-button offline-button" type="button" aria-controls="offlineDownloadInfo" aria-expanded="false" title="Descargar horarios, tablas y recursos (aprox. 20 MB)" hidden>Descargar offline</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -192,7 +192,7 @@
     <p id="redtsSourceDetails" class="footnote">Fuente: tabla Excel de RED Movilidad. La fecha de descarga no acredita la vigencia del horario.</p>
     <div id="redtsTableWrap" class="table-wrap" tabindex="0" role="region" aria-label="Tabla de horarios RED" aria-live="polite"><div class="loading">Cargando tabla RED…</div></div>
   </section>
-  <p class="footnote"><strong>Fuentes y vigencia</strong><br><span id="railFeedCoverage">GTFS ferroviario: pendiente de consultar.</span><br><span id="busFeedCoverage">GTFS de buses: pendiente de consultar.</span><br><span id="efeFeedCoverage">EFE: pendiente de consultar.</span><br>Excel: tablas de referencia de Metro y RED Movilidad; su vigencia es independiente.</p>
+  <p class="footnote"><strong>Fuentes y vigencia</strong><br><span id="railFeedCoverage">GTFS ferroviario: pendiente de consultar.</span><br><span id="busFeedCoverage">GTFS de buses: consultando vigencia…</span><br><span id="efeFeedCoverage">EFE: pendiente de consultar.</span><br>Excel: tablas de referencia de Metro y RED Movilidad; su vigencia es independiente.</p>
 </main>
 <footer>
   <div>Proyecto independiente de carácter informativo. Verifica los horarios con los operadores oficiales.</div>
@@ -210,10 +210,10 @@
     <small>GoatCounter · cifras agregadas, no personas únicas · actualización diferida</small>
   </section>
 </footer>
-<script defer src="visitor-counter.js?v=20261227-l5-stop-only"></script>
-<script src="transit-clock.js?v=20261227-l5-stop-only"></script>
-<script src="app.js?v=20261227-l5-stop-only"></script>
-<script defer src="offline-download.js?v=20261227-l5-stop-only"></script>
+<script defer src="visitor-counter.js?v=20261227-bus-coverage"></script>
+<script src="transit-clock.js?v=20261227-bus-coverage"></script>
+<script src="app.js?v=20261227-bus-coverage"></script>
+<script defer src="offline-download.js?v=20261227-bus-coverage"></script>
 <script>
 // Navegación de respaldo: las ocho vistas conservan sus controles y eventos.
 (() => {

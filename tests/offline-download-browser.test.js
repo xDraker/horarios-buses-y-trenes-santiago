@@ -178,6 +178,8 @@ async function assertData(page) {
     // the origin (including Chromium depending on the build); WPE WebKit may
     // abort offline navigation before its worker. Deny all successful origin
     // responses in every engine, and assert the actual offline UI where supported.
+    if(await page.locator('html').getAttribute('data-theme')!=='dark')await page.locator('#themeToggle').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
     originUnavailable=true;
     if(engine!=='webkit')await context.setOffline(true);
     requests.length=0;served.length=0;
@@ -188,14 +190,19 @@ async function assertData(page) {
       await page.waitForFunction(()=>/Sin conexión.*Descarga completa/.test(document.querySelector('#offlineStatus')?.textContent));
       assert.equal(await page.evaluate(()=>navigator.onLine),false,'Browser must report offline');
     }
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','La preferencia se conserva sin conexión');
     await assertData(page);
     const start=marker.feedStart.split('-').reverse().join('/'),end=marker.feedEnd.split('-').reverse().join('/');
     assert.equal(await page.locator('#railFeedCoverage').innerText(),'GTFS ferroviario: '+marker.version+' · '+start+' a '+end);
     assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses: '+marker.version+' · '+start+' a '+end);
     await page.getByRole('link',{name:'Aviso legal'}).click();
     await page.getByRole('heading',{name:'Aviso legal y exención de responsabilidad'}).waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','Aviso legal conserva tema');
     await page.getByRole('link',{name:/Volver a Horarios/}).click();
     await page.locator('#downloadOffline').waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+    await page.locator('#themeToggle').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
     await page.clock.setFixedTime(new Date(plus(marker.feedEnd,1)+'T12:00:00-03:00'));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>/GTFS vencido/.test(document.querySelector('#offlineStatus')?.textContent));

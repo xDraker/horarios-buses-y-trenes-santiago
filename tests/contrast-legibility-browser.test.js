@@ -155,6 +155,40 @@ function check(s,minimumSizes={}){
         results.redExcelContrast=await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','.sheet-label','.count']);
         check(results.redExcelContrast,{'#redtsTableWrap :is(td,th)':width<=600?13:12,'#redtsSourceDetails':13});
         await page.locator('#redtsSearchInput').fill('211');await snap(page,'#redtsSheetTitle','red-excel',width);
+        if(!baseline){
+          // The chosen theme changes appearance, never cell values or official badges.
+          const snapshot=()=>page.evaluate(()=>({
+            colored:[...document.querySelectorAll('.excel :is(td,th):not([data-theme-neutral])')].map(c=>[c.textContent,getComputedStyle(c).backgroundColor,getComputedStyle(c).color]),
+            badges:[...document.querySelectorAll('.transport-badge')].map(c=>[c.textContent,getComputedStyle(c).backgroundColor,getComputedStyle(c).color]),
+            neutral:[...document.querySelectorAll('.excel [data-theme-neutral]')].length
+          }));
+          const light=await snapshot();
+          assert.ok(light.neutral>0,'Debe haber celdas neutras adaptables');
+          await page.emulateMedia({colorScheme:'dark'});
+          await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+          assert.equal(await page.locator('#themeToggle').getAttribute('aria-pressed'),'true');
+          const dark=await snapshot();
+          assert.deepEqual(dark.colored,light.colored,'No cambiar los rellenos de color del Excel');
+          assert.deepEqual(dark.badges,light.badges,'No cambiar los colores oficiales de transporte');
+          check(await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','.sheet-label','.count']));
+          const neutral=await page.locator('#redtsTableWrap [data-theme-neutral]').first().evaluate(e=>getComputedStyle(e).backgroundColor);
+          assert.equal(neutral,'rgb(22, 35, 51)');
+          await snap(page,'#redtsTableWrap','dark-red-excel',width);
+          for(const mode of modes){
+            await go(mode);
+            assert.equal(await page.locator('#'+mode+'Panel').isVisible(),true);
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=1));
+            check(await stats(page,['.source','.brand small','.mode-button','.group-button','.panel-heading h2','.sub','main > .footnote','footer .creator-copyright','.method-note p','.last-table th','.last-time','.transport-badge','.other-routes','.route-summary strong','.route-summary span','.route-times strong','.leg-copy strong','.leg-copy span:not(.transport-badge)','.connection','.arrival-live-value','.arrival-po-value','.estimate-tag','.operational-warning']));
+          }
+          await go('planner');await snap(page,'#plannerResults','dark-planner',width);
+          await go('arrivals');await snap(page,'#arrivalsPanel','dark-home',width);
+          // Explicit selection overrides system changes and survives reload.
+          await page.locator('#themeToggle').click();
+          assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+          await page.reload({waitUntil:'domcontentloaded'});
+          assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+          assert.equal(await page.locator('#themeToggle').getAttribute('aria-pressed'),'false');
+        }
       }
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify(results));

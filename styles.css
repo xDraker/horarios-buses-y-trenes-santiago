@@ -304,3 +304,95 @@ footer .creator-copyright{color:#5c6b7e}
   }
 }
 .sub,.method-note p,.other-routes,.footnote{text-wrap:pretty}
+
+
+/* Tema de interfaz: la paleta de los operadores y los fondos documentales
+   con color funcional no dependen del modo de visualización. */
+.theme-toggle{width:44px;min-width:44px;padding:0;display:grid;place-items:center;flex:none}
+.theme-toggle svg{width:20px;height:20px}
+.theme-toggle .theme-sun{display:none}
+:root[data-theme="dark"] .theme-toggle .theme-moon{display:none}
+:root[data-theme="dark"] .theme-toggle .theme-sun{display:block}
+.top-actions button:focus-visible{outline-color:#fff}
+@media(min-width:651px) and (max-width:1080px){.top-actions .source{display:none}}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --theme-bg:#0f1823;
+  --theme-panel:#162333;
+  --theme-raised:#213247;
+  --theme-hover:#2b4058;
+  --theme-border:#526881;
+  --theme-fg:#e5edf6;
+  --theme-heading:#f1f6fb;
+  --theme-link:#9bd2ff;
+  --theme-focus:#9bd2ff;
+  --theme-warning-bg:#3a2c13;
+  --theme-warning-fg:#ffe3a5;
+  --theme-error-bg:#432129;
+  --theme-error-fg:#ffd0d0;
+  --text-muted:#bdcad8;
+  --text-note:#d0dce8;
+  color:var(--theme-fg);background:var(--theme-bg);
+}
+:root[data-theme="dark"] :is(.planner-panel,.controls,.table-wrap,footer,.offline-panel){
+  background:var(--theme-panel);border-color:var(--theme-border);box-shadow:none;color:var(--theme-fg)
+}
+:root[data-theme="dark"] :is(.mode-switch,.route-top,.route-number,.source-chip,.method-note,.planner-latest-option,.arrival-operational,.express-filter){
+  background:var(--theme-raised);color:var(--theme-fg);border-color:var(--theme-border)
+}
+:root[data-theme="dark"] :is(.mode-button,.group-button){color:var(--theme-fg)}
+:root[data-theme="dark"] :is(.mode-button.active,.group-button.active-group){
+  color:var(--theme-heading);background:var(--theme-hover);border-color:#88a4c2;box-shadow:none
+}
+:root[data-theme="dark"] .mode-switch .group-options{border-color:var(--theme-border)}
+:root[data-theme="dark"] .mode-switch .group-options .mode-button{background:var(--theme-panel)}
+:root[data-theme="dark"] .mode-switch .group-options .mode-button.active{background:var(--theme-hover)}
+:root[data-theme="dark"] :is(.panel-heading h2,.sheet-head h2,.empty-state strong,.results-heading strong,.route-summary strong,.route-times strong,.leg-copy strong,.leg-time strong,.connection strong,.method-note strong,.last-time,.bus-table td strong,.planner-latest-option strong,.creator-signature strong){
+  color:var(--theme-heading)
+}
+:root[data-theme="dark"] :is(.sub,.field label,.controls label,.select-wrap span,.creator-signature,.arrival-scroll-hint,.po-stop-context,#locatePoStatus:not(:empty),#arrivalSourceNote,#arrivalResults .empty-state > span,#arrivalsPanel > .method-note > p,main > .footnote,body > footer,footer .creator-copyright){
+  color:var(--text-muted)
+}
+:root[data-theme="dark"] :is(.field input:not([type="checkbox"]),.field select,.select-wrap select,.tools input,.bus-query input){
+  background:var(--theme-panel);color:var(--theme-fg);border-color:var(--theme-border)
+}
+:root[data-theme="dark"] input::placeholder{color:#a6b9ce;opacity:1}
+:root[data-theme="dark"] .field-disabled input{background:var(--theme-raised)!important;color:#a6b9ce!important}
+:root[data-theme="dark"] :is(.swap-button,.tools button,.geo-button,.refresh-arrivals){
+  background:var(--theme-raised);color:var(--theme-fg);border-color:var(--theme-border)
+}
+:root[data-theme="dark"] :is(.swap-button,.tools button,.geo-button,.refresh-arrivals):hover{background:var(--theme-hover);border-color:#88a4c2}
+:root[data-theme="dark"] .primary-button{background:#235e93;color:#fff}
+:root[data-theme="dark"] .primary-button:hover{background:#2e6da6}
+:root[data-theme="dark"] :is(.empty-state,.route-card,.connection,.last-table-wrap,.bus-table-wrap,footer .creator-signature,.last-table :is(th,td),.bus-table td){
+  border-color:var(--theme-border)
+}
+:root[data-theme="dark"] :is(.last-table th,.bus-table th){background:var(--theme-raised);color:var(--text-muted)}
+:root[data-theme="dark"] .bus-table tr:hover td{background:var(--theme-raised)}
+:root[data-theme="dark"] :is(.no-route,.feed-notice,.operational-warning,.last-train-warning){
+  background:var(--theme-warning-bg)!important;color:var(--theme-warning-fg)!important;border-color:#c99136!important
+}
+:root[data-theme="dark"] :is(.no-route small,.operational-warning a,.last-train-warning a){color:var(--theme-warning-fg)!important}
+:root[data-theme="dark"] .feed-notice--expired{background:var(--theme-error-bg)!important;color:var(--theme-error-fg)!important;border-color:#db8791!important}
+:root[data-theme="dark"] .estimate-tag{color:#ffda8b}
+:root[data-theme="dark"] main a:not(.brand),:root[data-theme="dark"] footer a{color:var(--theme-link)}
+:root[data-theme="dark"] :is(.planner-latest-option input,#redtsPanel .redts-search-exact input,.offline-panel progress){accent-color:#7ec4ff}
+:root[data-theme="dark"] :where(button,a,input,select,[tabindex]):focus-visible{outline-color:var(--theme-focus)}
+:root[data-theme="dark"] :is(.mode-button,.group-button,.table-wrap):focus-visible{outline-color:var(--theme-focus)}
+:root[data-theme="dark"] .skip-link{background:var(--theme-panel);color:var(--theme-heading)}
+:root[data-theme="dark"] .red-wait-spinner{border-color:var(--theme-border);border-top-color:var(--theme-focus)}
+:root[data-theme="dark"] #arrivalResults .arrival-scroll-combined .arrivals-table td:first-child{background:var(--theme-panel)}
+:root[data-theme="dark"] #arrivalResults .arrival-scroll-combined .arrivals-table th:first-child{background:var(--theme-raised)}
+:root[data-theme="dark"] .arrival-live-value{color:#86efac!important}
+:root[data-theme="dark"] .arrival-po-value{color:#a9c8ff!important}
+:root[data-theme="dark"] .arrival-source-note{color:var(--text-note)}
+:root[data-theme="dark"] .red-live-signal{stroke:#86efac}
+:root[data-theme="dark"] .red-live-signal circle{fill:#86efac}
+/* Celdas sin relleno o con relleno blanco/gris claro neutro adoptan el tema;
+   los rellenos de color del Excel mantienen la misma presentación y contraste. */
+:root[data-theme="dark"] .excel{color:#1d2937;background:var(--theme-panel)}
+:root[data-theme="dark"] .excel :is(td,th){border-color:var(--theme-border)}
+:root[data-theme="dark"] .excel :is(td,th)[data-theme-neutral]{
+  background:var(--theme-panel)!important;color:var(--excel-dark-fg,var(--theme-fg))!important
+}

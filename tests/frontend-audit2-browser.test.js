@@ -22,7 +22,8 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#railFeedCoverage').textContent.includes('V-MARKER-FIXTURE'));
   assert.match(await page.locator('#railFeedCoverage').innerText(),/GTFS ferroviario \(metadatos\)/);
-  assert.match(await page.locator('#busFeedCoverage').innerText(),/pendiente/);
+  assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses (metadatos): V-MARKER-FIXTURE · '+dateFmt(marker.feedStart)+' a '+dateFmt(marker.feedEnd));
+  assert.equal(hits.filter(x=>x.endsWith('/gtfs-source.json')).length,1);
   await page.waitForFunction(date=>document.querySelector('#efeFeedCoverage')?.textContent.includes(date),dateFmt(efe.date));
   assert.match(await page.locator('#efeFeedCoverage').innerText(),new RegExp('EFE: horarios para '+dateFmt(efe.date)));
   assert.equal(hits.filter(x=>x.endsWith('/efe-trips.json')).length,1);
@@ -32,7 +33,7 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   await selectMode(page,'daily');await page.waitForFunction(()=>!!gtfs);
   assert.equal(await page.locator('#railFeedCoverage').innerText(),'GTFS ferroviario: '+rail.version+' · '+dateFmt(rail.feedStart)+' a '+dateFmt(rail.feedEnd));
   assert.equal(hits.filter(x=>x.endsWith('/efe-trips.json')).length,1,'EFE reutiliza la solicitud del pie');
-  assert.match(await page.locator('#busFeedCoverage').innerText(),/pendiente/);
+  assert.match(await page.locator('#busFeedCoverage').innerText(),/GTFS de buses \(metadatos\): V-MARKER-FIXTURE/);
   await page.locator('#dailyMode').selectOption('metro');
   await page.locator('#dailyStation').fill('Baquedano');
   await page.locator('#dailyDate').fill('2026-12-28');
@@ -57,6 +58,7 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   await page.evaluate(()=>showBusGtfsCoverage({source:'V-BUS-FIXTURE',feedStart:'20270101',feedEnd:'20270201'}));
   assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses: V-BUS-FIXTURE · 01/01/2027 a 01/02/2027');
   assert.match(await page.locator('#railFeedCoverage').innerText(),new RegExp(rail.version.replaceAll('.','\\.')));
+  await page.evaluate(()=>showBusGtfsCoverage({source:'V-LATE-MARKER',feedStart:'20260101',feedEnd:'20260102'},false,false));
   await page.evaluate(()=>showBusGtfsCoverage(null,true));
   assert.match(await page.locator('#busFeedCoverage').innerText(),/V-BUS-FIXTURE/);
   await page.evaluate(()=>showBusGtfsCoverage(busData.m));

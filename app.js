@@ -1648,14 +1648,15 @@ function feedCoverageLabel(version,start,end){
   const a=feedDateLabel(start),b=feedDateLabel(end);
   return typeof version==='string'&&version.trim()&&a&&b?version+' · '+a+' a '+b:'Vigencia no disponible.';
 }
-let busFeedCoverageKnown=false;
-function showBusGtfsCoverage(meta,failed=false){
+let busFeedCoverageKnown=false,busFeedCoverageLoaded=false;
+function showBusGtfsCoverage(meta,failed=false,loaded=true){
   const el=$('busFeedCoverage');
-  if(!el||failed&&busFeedCoverageKnown)return;
-  if(failed){el.textContent='GTFS de buses: datos no disponibles.';return;}
+  if(!el||(!loaded&&busFeedCoverageLoaded)||(failed&&busFeedCoverageKnown))return;
+  if(failed){el.textContent='GTFS de buses: '+(loaded?'datos no disponibles.':'vigencia no disponible.');return;}
   const label=feedCoverageLabel(meta?.source,meta?.feedStart,meta?.feedEnd);
   busFeedCoverageKnown=label!=='Vigencia no disponible.';
-  el.textContent='GTFS de buses: '+label;
+  if(loaded)busFeedCoverageLoaded=true;
+  el.textContent='GTFS de buses'+(loaded?'':' (metadatos)')+': '+label;
 }
 function showGtfsCoverage(feed,loaded=true){
   const notice=$('feedNotice'),today=dateISO(),expired=today>feed.feedEnd,notStarted=today<feed.feedStart;
@@ -1674,6 +1675,20 @@ function showGtfsCoverage(feed,loaded=true){
 let railGtfsRequest=null,railGtfsStarted=false;
 function isStandalonePwa(){return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;}
 function initRailStartup(){
+  // El marcador de publicación es ligero y cubre ambos conjuntos GTFS.
+  // La fuente realmente cargada siempre reemplaza el marcador de su modo.
+  fetch('gtfs-source.json').then(response=>{
+    if(!response.ok)throw Error('No se pudo cargar la vigencia del GTFS');
+    return response.json();
+  }).then(feed=>{
+    if(!feed||typeof feed.version!=='string'||!feed.version.trim()||
+       ![feed.feedStart,feed.feedEnd].every(date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&feedDateLabel(date))||
+       feed.feedStart>feed.feedEnd)throw Error('Metadatos GTFS inválidos');
+    if(!railGtfsStarted)showGtfsCoverage(feed,false);
+    if(Number.isInteger(feed.busRoutes)&&feed.busRoutes>0)
+      showBusGtfsCoverage({source:feed.version,feedStart:feed.feedStart,feedEnd:feed.feedEnd},false,false);
+    else showBusGtfsCoverage(null,true,false);
+  }).catch(()=>showBusGtfsCoverage(null,true,false));
   if(pendingAutoRefreshState||$('arrivalMode').value!=='bus'||navigator.onLine===false||isStandalonePwa()){
     ensureRailGtfs();
     return;
@@ -1689,12 +1704,6 @@ function initRailStartup(){
   };
   if(document.readyState==='complete')warm();
   else window.addEventListener('load',warm,{once:true});
-  fetch('gtfs-source.json').then(response=>{
-    if(!response.ok)throw Error('No se pudo cargar la vigencia del GTFS');
-    return response.json();
-  }).then(feed=>{
-    if(!railGtfsStarted&&feed&&typeof feed.version==='string'&&[feed.feedStart,feed.feedEnd].every(date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date))&&feed.feedStart<=feed.feedEnd)showGtfsCoverage(feed,false);
-  }).catch(()=>{}); // El horario completo controla la vigencia si el marcador no está disponible.
 }
 
 // Ajuste temporal solo para V173: la fuente todavía contiene las paradas de L5

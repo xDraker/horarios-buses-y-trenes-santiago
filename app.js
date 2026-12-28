@@ -314,7 +314,7 @@ function routeMeta(id){
   if(id==='EFE-SF')return {id,name:'Tren San Fernando',color:'#65A30D'};
   return gtfs.routeMap[id]||{id,name:ROUTE_FALLBACK[id]||id,color:'#52677d'};
 }
-function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null,requiredLastRoute=null){
+function findJourneys(originValue,destinationValue,dateValue,departureSeconds,transferMinutes,requiredFirstRoute=null,requiredLastRoute=null,allowedRoutes=null){
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
   if(origin.key===destination.key)return {error:'El origen y el destino son la misma estación.'};
@@ -356,6 +356,7 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
     const occurrences=index.byStation.get(state.station)||[];
     for(const occurrence of occurrences){
       const trip=gtfs.trips[occurrence.tripIndex],routeId=trip[0],isEfe=trip[1]==='EFE-DATED',routeChange=state.lastRoute!==null&&(state.lastRoute!==routeId||(isEfe&&state.lastEfeTrip!==occurrence.tripIndex));
+      if(allowedRoutes&&!allowedRoutes.has(routeId))continue;
       if(state.legs.length===0&&requiredFirstRoute&&routeId!==requiredFirstRoute)continue;
       if(routeChange&&state.transfers>=3)continue;
       const minWait=routeChange?transferMinutes*60:0;
@@ -713,6 +714,110 @@ function findExpressTransferAlternatives(index,origin,dateValue,departureSeconds
   }
   return added;
 }
+// Completa caminos ferroviarios distintos aunque el primer y último servicio
+// coincidan. Las conexiones se derivan de estaciones compartidas y el índice
+// vigente; el tren regional de EFE nunca se sustituye por otro para la fecha.
+function findTrenNosInterchangeAlternatives(index,origin,destination,dateValue,departureSeconds,transferMinutes,journeys){
+  const regional=station=>station.routes.filter(r=>r==='MTR'||r==='EFE-SF');
+  const accessible=station=>station.routes.includes('MTN')||station.routes.some(isMetroRoute);
+  const outbound=accessible(origin)&&regional(destination).length>0;
+  const inbound=regional(origin).length>0&&accessible(destination);
+  if(!outbound&&!inbound)return [];
+  const metroRoutes=new Set(gtfs.routes.map(r=>r.id).filter(isMetroRoute));
+  const railTransfers=gtfs.stations.filter(s=>s.routes.includes('MTN')&&regional(s).length);
+  // No obligar al pasajero a pasar por un intercambiador regional para
+  // llegar a Tren Nos si existe una conexión Metro–Nos independiente.
+  const accessStations=gtfs.stations.filter(s=>s.routes.includes('MTN')&&s.routes.some(isMetroRoute)&&!regional(s).length);
+  const seen=new Set(journeys.map(journeySignature)),added=[],margin=transferMinutes*60;
+  const candidateSignature=legs=>journeySignature({legs});
+  function direct(from,to,routeId,previousTime,connection){
+    const min=previousTime+(connection?margin:0);
+    let best=null;
+    if(from.key===to.key)return null;
+    for(const o of index.byStation.get(from.key)||[]){
+      if(o.departure<min)continue;
+      if(best&&o.departure>=best.arrival)break;
+      const trip=gtfs.trips[o.tripIndex];if(trip[0]!==routeId)continue;
+      for(let pos=o.pos+1;pos<trip[4].length;pos++){
+        const row=trip[4][pos];
+        if(gtfs.stops[row[0]][1]!==to.key)continue;
+        if(row[4]===1&&(!best||row[1]<best.arrival)){
+          const meta=routeMeta(routeId),source=trip[1]==='EFE-DATED'?'EFE':routeId==='MTR'?'GTFS (respaldo)':'GTFS';
+          best={routeId,source,tripIndex:o.tripIndex,routeName:meta.name,color:meta.color,direction:trip[2],express:trip[7]===1,fromKey:from.key,toKey:to.key,from:stationName(from.key),to:stationName(to.key),departure:o.departure,arrival:row[1],wait:o.departure-previousTime,transfer:connection?o.departure-previousTime:null,approximate:trip[5]===1,headway:trip[6]||0,adjusted:o.adjusted||row[5]==='L5-2026-12-14-estimado'};
+        }
+        break;
+      }
+    }
+    return best;
+  }
+  function validPath(legs,from,to,initialTime){
+    if(!legs.length||legs.length>4)return false;
+    let station=from.key,now=initialTime;
+    const visited=new Set([station]);
+    for(let k=0;k<legs.length;k++){
+      const l=legs[k],trip=gtfs.trips[l.tripIndex];
+      if(l.fromKey!==station||l.departure<now+(k?margin:0)||trip?.[0]!==l.routeId)return false;
+      const rows=trip[4],start=rows.findIndex(r=>gtfs.stops[r[0]][1]===l.fromKey&&r[2]===l.departure&&r[3]===1);
+      if(start<0)return false;
+      const end=rows.findIndex((r,i)=>i>start&&gtfs.stops[r[0]][1]===l.toKey&&r[1]===l.arrival&&r[4]===1);
+      if(end<=start)return false;
+      for(let i=start+1;i<=end;i++){
+        const key=gtfs.stops[rows[i][0]][1];if(visited.has(key))return false;visited.add(key);
+      }
+      station=l.toKey;now=l.arrival;
+    }
+    return station===to.key;
+  }
+  function metroPath(from,to,time,connection){
+    if(from.key===to.key)return [];
+    const min=time+(connection?margin:0);
+    const result=findJourneys(from.name,to.name,dateValue,min,transferMinutes,null,null,metroRoutes);
+    return result.journeys?.find(j=>j.legs.every(l=>isMetroRoute(l.routeId))&&validPath(j.legs,from,to,min))?.legs||null;
+  }
+  function entries(station){
+    return [...new Map([...accessStations,...(station.routes.includes('MTN')?[station]:[])].map(s=>[s.key,s])).values()];
+  }
+  const bestByInterchange=new Map();
+  function offer(legs,transfer){
+    if(!validPath(legs,origin,destination,departureSeconds))return;
+    const old=bestByInterchange.get(transfer.key),time=legs.at(-1).arrival;
+    if(!old||time<old.time||time===old.time&&legs[0].departure>old.legs[0].departure)
+      bestByInterchange.set(transfer.key,{station:destination.key,time,lastRoute:legs.at(-1).routeId,transfers:legs.length-1,legs,criterion:'Vía '+transfer.name});
+  }
+  if(outbound){
+    for(const entry of entries(origin)){
+      const access=metroPath(origin,entry,departureSeconds,false);if(access===null)continue;
+      const now=access.at(-1)?.arrival??departureSeconds;
+      for(const transfer of railTransfers){
+        if(destination.routes.includes('MTN')&&transfer.key!==destination.key)continue;
+        const nos=direct(entry,transfer,'MTN',now,access.length>0);if(!nos)continue;
+        if(transfer.key===destination.key){offer([...access,nos],transfer);continue;}
+        for(const route of regional(destination).filter(r=>transfer.routes.includes(r))){
+          const last=direct(transfer,destination,route,nos.arrival,true);if(last)offer([...access,nos,last],transfer);
+        }
+      }
+    }
+  }
+  if(inbound){
+    for(const transfer of railTransfers){
+      if(origin.routes.includes('MTN')&&transfer.key!==origin.key)continue;
+      const access=transfer.key===origin.key?[[]]:regional(origin).filter(r=>transfer.routes.includes(r)).map(r=>direct(origin,transfer,r,departureSeconds,false)).filter(Boolean).map(l=>[l]);
+      for(const prefix of access){
+        const now=prefix.at(-1)?.arrival??departureSeconds;
+        for(const entry of entries(destination)){
+          const nos=direct(transfer,entry,'MTN',now,prefix.length>0);if(!nos)continue;
+          const last=metroPath(entry,destination,nos.arrival,true);
+          if(last!==null)offer([...prefix,nos,...last],transfer);
+        }
+      }
+    }
+  }
+  for(const candidate of bestByInterchange.values()){
+    const key=candidateSignature(candidate.legs);
+    if(!seen.has(key)){seen.add(key);added.push(candidate);}
+  }
+  return added;
+}
 function findJourneysByLine(originValue,destinationValue,dateValue,departureSeconds,transferMinutes){
   const origin=resolveStation(originValue),destination=resolveStation(destinationValue);
   if(!origin||!destination)return {error:'Selecciona estaciones válidas del listado.'};
@@ -757,6 +862,7 @@ function findJourneysByLine(originValue,destinationValue,dateValue,departureSeco
     represented.add(routeId);
   }
   journeys.push(...findMetroTransferAlternatives(index,origin,destination,departureSeconds,transferMinutes,journeys));
+  journeys.push(...findTrenNosInterchangeAlternatives(index,origin,destination,dateValue,departureSeconds,transferMinutes,journeys));
   journeys.push(...findExpressTransferAlternatives(index,origin,dateValue,departureSeconds,transferMinutes,journeys));
   journeys.sort((a,b)=>a.legs[0].departure-b.legs[0].departure||a.time-b.time);
   return {journeys,dateValue,transferMinutes};

@@ -1155,6 +1155,7 @@ const loadBusData=()=>fetch('bus-data.json.gz').then(r=>{if(!r.ok)throw Error('N
 
 // EFE is scoped to the two departure panels, not the GTFS planner.
 let efeFeed=null;
+let efeRequest=null;
 const efeStations=['Estación Central','San Bernardo','BuinZoo','Buin','Linderos','Paine','Hospital','San Francisco','Graneros','Rancagua','Requínoa','Rosario','Rengo','San Fernando'];
 function efeName(value){
   const key=norm(value);
@@ -1243,12 +1244,25 @@ function panelSourceNote(mode,date,station){
 }
 function panelAvailable(station,mode,date){if(mode==='all')return isRailInterchange(station)&&(date>=gtfs.feedStart&&date<=gtfs.feedEnd||efeFor('rancagua',date)&&station.routes.some(r=>r==='MTR'||r==='EFE-SF'));return efeFor(mode,date)||(!station.key.startsWith('efe:')&&date>=gtfs.feedStart&&date<=gtfs.feedEnd);}
 async function loadEfe(){
-  try{
-    const response=await fetch('efe-trips.json',{cache:'no-cache'});
-    if(!response.ok)return;
-    const data=await response.json();
-    if(validEfe(data))efeFeed=data;
-  }catch(error){console.warn('EFE no disponible:',error);}
+  if(efeRequest)return efeRequest;
+  // El pie puede cargar EFE sin anticipar la descarga del GTFS ferroviario.
+  // Reutilizar exactamente el mismo timetable en las consultas de trenes.
+  efeRequest=(async()=>{
+    try{
+      const response=await fetch('efe-trips.json',{cache:'no-cache'});
+      if(!response.ok)throw Error('EFE HTTP '+response.status);
+      const data=await response.json();
+      if(!validEfe(data)||!feedDateLabel(data.date))throw Error('Timetable EFE inválido');
+      efeFeed=data;
+      showEfeCoverage(efeFeed);
+      return efeFeed;
+    }catch(error){
+      console.warn('EFE no disponible:',error);
+      showEfeCoverage(efeFeed,true);
+      return null;
+    }
+  })().then(data=>{if(!data)efeRequest=null;return data;});
+  return efeRequest;
 }
 
 function isRailInterchange(station){const routes=station?.routes||[];return (routes.some(r=>r.startsWith('L'))&&routes.some(r=>['MTN','MTR','EFE-SF'].includes(r)))||(routes.includes('MTN')&&routes.some(r=>r==='MTR'||r==='EFE-SF'));}
@@ -1622,6 +1636,14 @@ function feedDateLabel(value){
   const date=new Date(iso+'T00:00:00Z');
   return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===iso?iso.slice(8)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 }
+function showEfeCoverage(feed,failed=false){
+  const el=$('efeFeedCoverage');
+  if(!el)return;
+  const date=feedDateLabel(feed?.date);
+  if(!date){el.textContent=failed?'EFE: datos no disponibles.':'EFE: fecha no disponible.';return;}
+  const fetched=typeof feed.fetchedAt==='string'&&Number.isFinite(Date.parse(feed.fetchedAt))?santiagoNow(new Date(feed.fetchedAt)):null;
+  el.textContent='EFE: horarios para '+date+(fetched?' · consulta '+feedDateLabel(fetched.date)+' '+formatTime(fetched.seconds)+' h':'');
+}
 function feedCoverageLabel(version,start,end){
   const a=feedDateLabel(start),b=feedDateLabel(end);
   return typeof version==='string'&&version.trim()&&a&&b?version+' · '+a+' a '+b:'Vigencia no disponible.';
@@ -1955,6 +1977,7 @@ restoreAutoRefreshState();
 initializeQueryDates();
 arrivalOptions();
 initRailStartup();
+loadEfe();
 $('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsExactSearch')?.addEventListener('change',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));

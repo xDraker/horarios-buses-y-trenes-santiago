@@ -135,7 +135,7 @@ async function assertData(page) {
     assert.equal(await page.locator('#offlineDownloadInfo').isVisible(),false);
     assert.equal(await metadata(page),null);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
-    // Includes the third header button that Safari shows when not installed.
+    // Includes the install button Safari shows when not installed and the theme icon.
     await page.locator('#installPwa').evaluate(button=>{button.hidden=false;});
     for(const width of [320,375,390,768,1024,1440]){
       await page.setViewportSize({width,height:844});
@@ -144,12 +144,14 @@ async function assertData(page) {
         return [...el.querySelectorAll('button')].filter(b=>!b.hidden).map(b=>{
           const r=b.getBoundingClientRect();
           const style=getComputedStyle(b);
-          return {id:b.id,height:r.height,fontSize:style.fontSize,padding:style.padding,inside:r.left>=header.left&&r.right<=header.right&&r.top>=header.top&&r.bottom<=header.bottom};
+          return {id:b.id,width:r.width,height:r.height,fontSize:style.fontSize,padding:style.padding,inside:r.left>=header.left&&r.right<=header.right&&r.top>=header.top&&r.bottom<=header.bottom};
         });
       });
       assert.ok(bounds.every(b=>b.inside),JSON.stringify({width,bounds}));
-      assert.equal(bounds.length,3);
-      assert.ok(bounds.every(b=>b.height>=44&&b.height===bounds[0].height&&b.fontSize===bounds[0].fontSize&&b.padding===bounds[0].padding),JSON.stringify({width,bounds}));
+      assert.equal(bounds.length,4);
+      const actions=bounds.filter(b=>b.id!=='themeToggle'),theme=bounds.find(b=>b.id==='themeToggle');
+      assert.ok(actions.every(b=>b.height>=44&&b.height===actions[0].height&&b.fontSize===actions[0].fontSize&&b.padding===actions[0].padding),JSON.stringify({width,bounds}));
+      assert.ok(theme.width>=44&&theme.height===actions[0].height,JSON.stringify({width,bounds}));
     }
     await page.locator('#installPwa').evaluate(button=>{button.hidden=true;});
     await page.setViewportSize({width:390,height:844});

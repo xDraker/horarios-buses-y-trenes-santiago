@@ -38,3 +38,8 @@ Impeccable 4.13.20 (versión disponible localmente, distinta de la 4.13.21 del i
 - No hay modificaciones de GTFS, PO, Excel, EFE, backend ni workflows de actualización. El cambio de versión de recursos asegura que la PWA reciba los nuevos JavaScript/CSS.
 
 La aprobación local no acredita NVDA/VoiceOver/TalkBack ni teléfono real; quedan como validación complementaria. El CI de GitHub debe finalizar y se necesita autorización explícita de merge. El PR #126 queda pendiente por decisión del usuario.
+
+
+## EFE: fecha propia en Fuentes y vigencia (27/12/2026)
+
+El pie identifica ahora la fecha de servicio de `efe-trips.json` y, si está disponible, la fecha y hora de la consulta de su timetable (`fetchedAt`, zona Santiago). No toma la fecha del dispositivo ni el intervalo de vigencia del GTFS. Al abrir o recargar la web/PWA se comprueba el fichero actualizado diariamente; el mismo timetable validado se reutiliza para las consultas ferroviarias. Sin conexión se muestra la fecha real del fichero disponible en caché; un error sin datos válidos se indica expresamente. No se altera el workflow de actualización EFE ni los horarios originales.

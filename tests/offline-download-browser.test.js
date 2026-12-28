@@ -70,6 +70,7 @@ async function assertData(page) {
     await page.locator('#dailySearch').click();
     await page.locator('#dailyResults tbody tr').first().waitFor({timeout:30000});
     assert.match(await page.locator('#dailyResults').innerText(),/EFE/i);
+    assert.ok((await page.locator('#efeFeedCoverage').innerText()).includes(efe.date.split('-').reverse().join('/')),'Fecha real EFE preservada offline');
   }
   await selectMode(page,'last');
   await page.locator('#lastStationInput').fill('Los Héroes');

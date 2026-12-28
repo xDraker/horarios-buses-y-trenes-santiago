@@ -6,6 +6,7 @@ const {selectMode}=require('./helpers/navigation.cjs');
 const site=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
 const marker=JSON.parse(fs.readFileSync('gtfs-source.json'));
 const rail=JSON.parse(fs.readFileSync('gtfs-data.json'));
+const efe=JSON.parse(fs.readFileSync('efe-trips.json'));
 const bus=JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync('bus-data.json.gz'))).m;
 const workbook=JSON.parse(fs.readFileSync('data.json'));
 const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.slice(4,6)+'/'+x.slice(0,4);};
@@ -22,11 +23,15 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   await page.waitForFunction(()=>document.querySelector('#railFeedCoverage').textContent.includes('V-MARKER-FIXTURE'));
   assert.match(await page.locator('#railFeedCoverage').innerText(),/GTFS ferroviario \(metadatos\)/);
   assert.match(await page.locator('#busFeedCoverage').innerText(),/pendiente/);
+  await page.waitForFunction(date=>document.querySelector('#efeFeedCoverage')?.textContent.includes(date),dateFmt(efe.date));
+  assert.match(await page.locator('#efeFeedCoverage').innerText(),new RegExp('EFE: horarios para '+dateFmt(efe.date)));
+  assert.equal(hits.filter(x=>x.endsWith('/efe-trips.json')).length,1);
   assert.equal(hits.filter(x=>x.endsWith('/bus-data.json.gz')).length,0);
   assert.doesNotMatch(await page.locator('main').innerText(),/V171\.20261114/);
   assert.doesNotMatch(await page.locator('#busCalendarNote').textContent(),/14 de noviembre|31 de diciembre de 2026/);
   await selectMode(page,'daily');await page.waitForFunction(()=>!!gtfs);
   assert.equal(await page.locator('#railFeedCoverage').innerText(),'GTFS ferroviario: '+rail.version+' · '+dateFmt(rail.feedStart)+' a '+dateFmt(rail.feedEnd));
+  assert.equal(hits.filter(x=>x.endsWith('/efe-trips.json')).length,1,'EFE reutiliza la solicitud del pie');
   assert.match(await page.locator('#busFeedCoverage').innerText(),/pendiente/);
   await page.locator('#dailyMode').selectOption('metro');
   await page.locator('#dailyStation').fill('Baquedano');
@@ -35,8 +40,9 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   await page.locator('#dailySearch').click();
   await page.locator('#dailyResults tbody tr').first().waitFor();
   if(rail.version==='V173.20261226'&&await page.evaluate(()=>gtfs.l5ExpressAdjustment==='estimated')){
-   assert.match(await page.locator('#dailyResults .other-routes').first().innerText(),/Horarios programados y estimaciones/);
-   assert.match(await page.locator('#dailyResults tbody').innerText(),/Estimado · ajuste L5/);
+   assert.doesNotMatch(await page.locator('#dailyResults .other-routes').first().innerText(),/estimaciones/);
+   assert.doesNotMatch(await page.locator('#dailyResults tbody').innerText(),/Estimado · ajuste L5/);
+   assert.doesNotMatch(await page.locator('#dailyResults').innerText(),/cambio de paradas/);
    await page.locator('#dailyExpress').uncheck();
    assert.doesNotMatch(await page.locator('#dailyResults .other-routes').first().innerText(),/estimaciones/);
    assert.doesNotMatch(await page.locator('#dailyResults tbody').innerText(),/Estimado · ajuste L5/);

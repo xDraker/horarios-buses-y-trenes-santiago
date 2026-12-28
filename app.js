@@ -380,6 +380,11 @@ function findJourneys(originValue,destinationValue,dateValue,departureSeconds,tr
   }
   return {journeys:found.sort((a,b)=>a.time-b.time),expanded,dateValue,transferMinutes};
 }
+function plannerTransportLabel(legs){
+  const metro=legs.some(l=>isMetroRoute(l.routeId));
+  const train=legs.some(l=>!isMetroRoute(l.routeId));
+  return metro&&train?'Metro + tren':metro?'Metro':'Tren';
+}
 function renderJourneys(result,origin,destination,dateValue,selectedTime=null,metroCovered=true){
   const box=$('plannerResults');
   if(result.error){box.innerHTML='<div class="empty-state"><strong>'+esc(result.error)+'</strong><span>Revisa la fecha y las estaciones seleccionadas.</span></div>';return;}
@@ -405,9 +410,9 @@ function renderJourneys(result,origin,destination,dateValue,selectedTime=null,me
     });
     const isTransfer=(prev,next)=>prev.routeId!==next.routeId||(next.source==='EFE'&&prev.tripIndex!==next.tripIndex);
     const displayTransfers=displayLegs.slice(1).filter((leg,j)=>isTransfer(displayLegs[j],leg)).length;
-    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+(journey.criterion?esc(journey.criterion)+' · ':'')+(displayLegs.some(l=>l.adjusted)?'incluye horario estimado de Ruta Expresa L5':displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado '+[...new Set(displayLegs.map(l=>l.source))].join(' / '))+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
+    html+='<article class="route-card"><div class="route-top"><span class="route-number">'+(i+1)+'</span><div class="route-summary"><strong>'+displayTransfers+' transbordo(s)</strong><span>'+displayLegs.length+' tramo(s) · '+plannerTransportLabel(displayLegs)+' · '+(journey.criterion?esc(journey.criterion)+' · ':'')+(displayLegs.some(l=>l.adjusted)?'incluye horario estimado de Ruta Expresa L5':displayLegs.some(l=>l.approximate)?'incluye frecuencia estimada':'horario programado')+'</span></div><div class="route-times"><span>Salida</span><strong>'+formatTime(displayLegs[0].departure)+'</strong><span>Llegada</span><strong>'+formatTime(journey.time)+'</strong></div></div><div class="route-legs">';
     displayLegs.forEach((leg,j)=>{
-      html+='<div class="route-leg">'+transportBadge(leg.routeName,leg.color)+'<div class="leg-copy"><strong>Dirección '+esc(expressDirection(leg.direction,leg.express))+expressBadge(leg.direction,leg.express)+' · '+esc(leg.source)+(leg.adjusted?' · horario estimado (ajuste L5)':leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
+      html+='<div class="route-leg">'+transportBadge(leg.routeName,leg.color)+'<div class="leg-copy"><strong>Dirección '+esc(expressDirection(leg.direction,leg.express))+expressBadge(leg.direction,leg.express)+(leg.source==='GTFS (respaldo)'?' · horario de respaldo':'')+(leg.adjusted?' · horario estimado (ajuste L5)':leg.approximate?' · frecuencia estimada':'')+'</strong><span>'+esc(leg.from)+' → '+esc(leg.to)+'</span></div><div class="leg-time"><strong>'+formatTime(leg.departure)+'</strong><span>'+formatTime(leg.arrival)+'</span></div></div>';
       if(j<displayLegs.length-1&&isTransfer(leg,displayLegs[j+1])){
         const next=displayLegs[j+1],wait=next.departure-leg.arrival;
         html+='<div class="connection"><span>↳ Transbordo en <strong>'+esc(leg.to)+'</strong></span><span>Espera disponible: <strong>'+Math.floor(wait/60)+' min '+String(wait%60).padStart(2,'0')+' s</strong> · mínimo configurado: '+result.transferMinutes+' min</span></div>';

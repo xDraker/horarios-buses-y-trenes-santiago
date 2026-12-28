@@ -102,3 +102,13 @@ for(const j of constrained)assertJourney(transferFeed,j,'ISU','PIN',8);
 assert.equal(transferApi.findJourneysByLine('Inés de Suárez','Protectora de la Infancia','2027-01-01',query,3).journeys.length,0);
 assert.equal(transferApi.findJourneysByLine('Inés de Suárez','Protectora de la Infancia',christmas,86399,3).journeys.length,0);
 console.log('Planner: Christmas ordinary-time alternatives L6>L3>L4 and L6>L5>L4 arrive at 15:41:05; reverse, margin, coverage, no loops.');
+
+// Passenger-facing itinerary modes are independent of the data provider.
+const modeLabel=new Function('isMetroRoute',extract('plannerTransportLabel')+';return plannerTransportLabel;')(id=>/^L[1-6]A?$/.test(id));
+const metro={routeId:'L6',source:'GTFS'},metro2={routeId:'L4A',source:'GTFS'},nos={routeId:'MTN',source:'GTFS'},rancagua={routeId:'MTR',source:'EFE'},fallback={routeId:'MTR',source:'GTFS (respaldo)'},sf={routeId:'EFE-SF',source:'EFE'};
+assert.equal(modeLabel([metro,metro2]),'Metro');
+for(const train of [nos,rancagua,fallback,sf]){
+ assert.equal(modeLabel([train]),'Tren');
+ assert.equal(modeLabel([metro,train]),'Metro + tren');
+}
+console.log('Planner display: transport classification independent of source.');

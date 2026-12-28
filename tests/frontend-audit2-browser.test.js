@@ -35,8 +35,9 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   await page.locator('#dailySearch').click();
   await page.locator('#dailyResults tbody tr').first().waitFor();
   if(rail.version==='V173.20261226'&&await page.evaluate(()=>gtfs.l5ExpressAdjustment==='estimated')){
-   assert.match(await page.locator('#dailyResults .other-routes').first().innerText(),/Horarios programados y estimaciones/);
-   assert.match(await page.locator('#dailyResults tbody').innerText(),/Estimado · ajuste L5/);
+   assert.doesNotMatch(await page.locator('#dailyResults .other-routes').first().innerText(),/estimaciones/);
+   assert.doesNotMatch(await page.locator('#dailyResults tbody').innerText(),/Estimado · ajuste L5/);
+   assert.doesNotMatch(await page.locator('#dailyResults').innerText(),/cambio de paradas/);
    await page.locator('#dailyExpress').uncheck();
    assert.doesNotMatch(await page.locator('#dailyResults .other-routes').first().innerText(),/estimaciones/);
    assert.doesNotMatch(await page.locator('#dailyResults tbody').innerText(),/Estimado · ajuste L5/);

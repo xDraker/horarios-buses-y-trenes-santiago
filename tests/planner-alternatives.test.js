@@ -9,12 +9,13 @@ function extract(name){
   assert.ok(start>=0,name);
   return source.slice(start,source.indexOf('\n}',start)+2);
 }
-function load(gtfs){
+function load(gtfs,efeFeed=null){
   gtfs.routeMap=Object.fromEntries(gtfs.routes.map(r=>[r.id,r]));
   const stationByKey=new Map(gtfs.stations.map(s=>[s.key,s]));
-  const names=['activeServices','metroChristmasRule','isMetroRoute','buildIndex','displayStationName','resolveStation','stationName','routeMeta','findJourneys','journeySignature','findLatestFewerTransfers','findLatestJourneys','findMetroTransferAlternatives','expressAvailable','plannerExpressColor','findExpressTransferAlternatives','findJourneysByLine','adaptL5Express'];
+  const names=['activeServices','metroChristmasRule','isMetroRoute','buildIndex','displayStationName','resolveStation','stationName','routeMeta','findJourneys','journeySignature','findLatestFewerTransfers','findLatestJourneys','findMetroTransferAlternatives','expressAvailable','plannerExpressColor','findExpressTransferAlternatives','findTrenNosInterchangeAlternatives','findJourneysByLine','adaptL5Express','efeName','integrateEfe','efeRoute'];
   const globals=source.slice(source.indexOf('const norm='),source.indexOf('const {formatTime'));
-  return new Function('gtfs','stationByKey','timetableCache','$',globals+'\n'+names.map(extract).join('\n')+'\nreturn {'+names.join(',')+'};')(gtfs,stationByKey,new Map(),()=>({checked:true}));
+  const efeStations=source.match(/const efeStations=\[[^\n]+/)[0];
+  return new Function('gtfs','stationByKey','timetableCache','$','efeFeed','parseTime',globals+'\n'+efeStations+'\n'+names.map(extract).join('\n')+'\nreturn {'+names.join(',')+'};')(gtfs,stationByKey,new Map(),()=>({checked:true}),efeFeed,s=>{const [h,m]=s.split(':').map(Number);return h*3600+m*60;});
 }
 function assertJourney(gtfs,j,origin,target,minTransfer){
   const visited=new Set();
@@ -138,4 +139,38 @@ if(current.version==='V173.20261226'){
  const midday=expressApi.findJourneysByLine('Inés de Suárez','Vicente Valdés',weekday,12*3600,margin).journeys;
  assert.ok(midday.length>0&&midday.every(j=>j.legs.every(l=>!l.express)));
  console.log('V173 express: both colors via Ñuble and Plaza Egaña, exact times, pickup/dropoff and margins; no incompatible colors or off-peak alternatives.');
+}
+
+const efeToday=JSON.parse(fs.readFileSync(path.join(__dirname,'..','efe-trips.json'),'utf8'));
+if(current.version==='V173.20261226'&&efeToday.date==='2026-12-28'){
+ const real=JSON.parse(fs.readFileSync(path.join(__dirname,'..','gtfs-data.json'),'utf8'));
+ const railApi=load(real,efeToday);railApi.adaptL5Express(real);railApi.integrateEfe();
+ const date=efeToday.date,start=7*3600,margin=5;
+ const mixed=railApi.findJourneysByLine('Inés de Suárez','Rancagua',date,start,margin).journeys;
+ const viaNos=mixed.filter(j=>j.legs.map(l=>l.routeId).join('>')==='L6>MTN>MTR');
+ assert.equal(viaNos.length,2);
+ const terminal=Object.fromEntries(viaNos.map(j=>[j.legs[1].to,j]));
+ assert.deepEqual(Object.keys(terminal).sort(),['Estación Central','San Bernardo']);
+ for(const j of viaNos){
+   assert.equal(j.legs[0].to,'Lo Valledor');assert.equal(j.legs[1].approximate,true);assert.equal(j.legs[2].source,'EFE');
+   assertJourney(real,j,'ISU','EFE:estacionrancagua',margin);
+   assert.equal(j.time,8*3600+55*60);
+ }
+ assert.equal(terminal['Estación Central'].legs[2].departure,7*3600+45*60);
+ assert.equal(terminal['San Bernardo'].legs[2].departure,7*3600+59*60);
+ assert.ok(mixed.some(j=>j.legs.map(l=>l.routeId).join('>')==='L6>L1>MTR'));
+ assert.equal(new Set(mixed.map(railApi.journeySignature)).size,mixed.length);
+ const sf=railApi.findJourneysByLine('Inés de Suárez','San Fernando',date,start,margin).journeys.filter(j=>j.legs.map(l=>l.routeId).join('>')==='L6>MTN>EFE-SF');
+ assert.deepEqual(new Set(sf.map(j=>j.legs[1].to)),new Set(['Estación Central','San Bernardo']));
+ for(const j of sf)assertJourney(real,j,'ISU','efe:San Fernando',margin);
+ const reverse=railApi.findJourneysByLine('Rancagua','Inés de Suárez',date,start,margin).journeys.filter(j=>j.legs.map(l=>l.routeId).join('>').match(/^(?:MTR|EFE-SF)>MTN>L6$/));
+ assert.ok(reverse.some(j=>j.legs[0].to==='San Bernardo'));assert.ok(reverse.some(j=>j.legs[0].to==='Estación Central'));
+ for(const j of reverse)assertJourney(real,j,'EFE:estacionrancagua','ISU',margin);
+ const sanBernardo=railApi.findJourneysByLine('Inés de Suárez','San Bernardo',date,start,margin).journeys;
+ assert.ok(sanBernardo.some(j=>j.legs.map(l=>l.routeId).join('>')==='L6>MTN'));
+ const fallback=railApi.findJourneysByLine('Inés de Suárez','Rancagua','2026-12-29',start,margin).journeys.filter(j=>j.legs.map(l=>l.routeId).join('>')==='L6>MTN>MTR');
+ assert.deepEqual(new Set(fallback.map(j=>j.legs[1].to)),new Set(['Estación Central','San Bernardo']));
+ for(const j of fallback){assert.equal(j.legs.at(-1).source,'GTFS (respaldo)');assertJourney(real,j,'ISU','EFE:estacionrancagua',margin);}
+ assert.equal(railApi.findTrenNosInterchangeAlternatives(railApi.buildIndex('2026-12-29'),railApi.resolveStation('Inés de Suárez'),railApi.resolveStation('San Fernando'),'2026-12-29',start,margin,[]).length,0);
+ console.log('V173 + EFE: both Lo Valledor connections to Rancagua and San Fernando, reverse, direct San Bernardo, date-specific fallback.');
 }

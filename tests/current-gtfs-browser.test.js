@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const {chromium}=require('playwright');
 const {selectMode}=require('./helpers/navigation.cjs');
 const marker=JSON.parse(fs.readFileSync('gtfs-source.json','utf8'));
+const efe=JSON.parse(fs.readFileSync('efe-trips.json','utf8'));
 const site=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
 const day=d=>new Date(d+'T12:00:00Z').getUTCDay();
 const plus=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
@@ -80,6 +81,22 @@ assert.ok(dates.length>=3,'El feed debe cubrir días distintos');
         await p.locator('#plannerResults .route-card').first().waitFor();
         out.planner.cards=await p.locator('#plannerResults .route-card').count();
         assert.ok(out.planner.cards>0);assert.deepEqual(errors,[]);
+        if(marker.version==='V173.20261226'&&efe.date==='2026-12-28'){
+          await p.locator('#latestDepartureMode').uncheck();
+          await p.locator('#originInput').fill('Inés de Suárez');
+          await p.locator('#destinationInput').fill('Rancagua');
+          await p.locator('#plannerDate').fill(efe.date);
+          await p.locator('#plannerTime').fill('07:00');
+          await p.locator('#transferMinutes').selectOption('5');
+          await p.locator('#searchRoute').click();
+          await p.locator('#plannerResults .route-card').first().waitFor();
+          const mixed=await p.locator('#plannerResults .route-card').allTextContents();
+          const viaNos=mixed.filter(x=>x.includes('Tren Nos')&&x.includes('Lo Valledor')&&x.includes('Tren Rancagua'));
+          assert.ok(viaNos.some(x=>/Vía Estación Central.*Lo Valledor → Estación Central.*Estación Central → Rancagua/s.test(x)));
+          assert.ok(viaNos.some(x=>/Vía San Bernardo.*Lo Valledor → San Bernardo.*San Bernardo → Rancagua/s.test(x)));
+          assert.ok(viaNos.every(x=>x.includes('08:55')&&x.includes('frecuencia estimada')));
+          assert.deepEqual(errors,[]);
+        }
         console.log(JSON.stringify(out));
       }finally{await ctx.close();}
     }

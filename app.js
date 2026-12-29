@@ -157,9 +157,10 @@ function renderNewYearNotice(){
       'red-116':'<p><b>RED · 116 con X, viernes 01/01, 07:00–08:00.</b> Refuerzo desde Santa Clara con Los Jardines hacia el centro de Santiago. <a href="https://www.red.cl/red-comunica/red-movilidad-refuerza-el-recorrido-116-para-la-fiesta-de-fin-de-ano-de-anyma-en-espacio-riesco/" target="_blank" rel="noopener noreferrer">Anuncio del 116</a>.</p>'
     };
     const icon='<svg class="warning-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.5 2.4 18a1.7 1.7 0 0 0 1.5 2.5h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 4.5a1.7 1.7 0 0 0-3.4 0Z"/><path d="M12 9v6"/><circle cx="12" cy="17.5" r=".6" fill="currentColor" stroke="none"/></svg>';
-    notice.innerHTML='<strong>'+icon+'<span>Operación especial · Año Nuevo 2027</span></strong>'+keys.map(key=>blocks[key]).join('')+
+    const expanded=notice.querySelector('details')?.open===true;
+    notice.innerHTML='<details'+(expanded?' open':'')+'><summary>'+icon+'<strong>Operación especial · Año Nuevo 2027</strong><span class="notice-toggle-show" aria-hidden="true">Mostrar</span><span class="notice-toggle-hide" aria-hidden="true">Ocultar</span></summary><div class="newyear-details">'+keys.map(key=>blocks[key]).join('')+
       (keys.some(key=>['red-day','red-night-long','red-night-short'].includes(key))?'<p><a href="https://www.red.cl/red-comunica/red-movilidad-implementa-plan-especial-para-fiestas-de-fin-de-ano/" target="_blank" rel="noopener noreferrer">Plan especial RED</a>.</p>':'')+
-      '<p>Operación anunciada, no horarios de paso confirmados. Las tablas GTFS y PO pueden no incluir estos refuerzos o extensiones. Verifica la operación con el operador.</p>';
+      '<p>Operación anunciada, no horarios de paso confirmados. Las tablas GTFS y PO pueden no incluir estos refuerzos o extensiones. Verifica la operación con el operador.</p></div></details>';
     notice.dataset.noticeKey=state;
   }
   if(notice.nextElementSibling!==target)target.before(notice);

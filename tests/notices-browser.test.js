@@ -25,6 +25,19 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await page.getByText('Estación sin detención').waitFor();
   assert.equal(requests,1);
   assert.match(await page.locator('#avisosPanel #newYearNotice').innerText(),/Año Nuevo 2027/);
+  const disclosure=page.locator('#avisosPanel #newYearNotice details');
+  const toggle=disclosure.locator('summary');
+  const compact=await disclosure.boundingBox();
+  assert.equal(await disclosure.evaluate(el=>el.open),false);
+  assert.match(await toggle.innerText(),/Mostrar/);
+  await toggle.click();
+  assert.equal(await disclosure.evaluate(el=>el.open),true);
+  assert.ok((await disclosure.boundingBox()).height>compact.height);
+  assert.match(await toggle.innerText(),/Ocultar/);
+  await toggle.click();
+  assert.equal(await disclosure.evaluate(el=>el.open),false);
+  console.log('Aviso compacto '+width+'px: '+compact.height+'px.');
+
   assert.match(await page.locator('#noticeResults').innerText(),/15:00/);
   assert.equal(await page.locator('#noticeResults img').count(),0);
   await page.locator('#noticeOperator').selectOption('metro');

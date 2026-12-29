@@ -128,6 +128,12 @@ async function assertData(page) {
     // Fresh profile: download without visiting any data tabs first.
     context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow',timezoneId:'America/Santiago'});
     const errors=[];page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+    let noticesDuringOutage=0;
+    // WebKit's portable offline fixture keeps navigator.onLine true while
+    // the origin returns 503. The app must not make external notice requests
+    // under either kind of disconnection, even from contextual rail panels.
+    const noticesUrl='https://red-transporte-backend.onrender.com/api/notices';
+    context.on('request',req=>{if(originUnavailable&&req.url()===noticesUrl)noticesDuringOutage++;});
     await page.clock.setFixedTime(new Date(queryDate+'T12:00:00-03:00'));
     requests.length=0;
     await page.goto(site,{waitUntil:'load'});await ready(page);
@@ -183,6 +189,14 @@ async function assertData(page) {
     if(await page.locator('html').getAttribute('data-theme')!=='dark')await page.locator('#themeToggle').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
     originUnavailable=true;
+    // Simular una caída del origen manteniendo navigator.onLine=true antes
+    // de la desconexión emulada: el aviso contextual debe abstenerse de
+    // consultar el backend aun teniendo la aplicación en la caché.
+    assert.equal(await page.evaluate(()=>navigator.onLine),true);
+    await selectMode(page,'planner');
+    await page.waitForFunction(()=>document.querySelector('#noticeLoadStatus')?.textContent.includes('No se pudieron actualizar'));
+    assert.equal(noticesDuringOutage,0);
+    await selectMode(page,'arrivals');
     if(engine!=='webkit')await context.setOffline(true);
     requests.length=0;served.length=0;
     // New navigation in the same isolated device cache: every mode must work.
@@ -221,6 +235,7 @@ async function assertData(page) {
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>/GTFS vencido/.test(document.querySelector('#offlineStatus')?.textContent));
     assert.deepEqual(errors,[]);
+    assert.equal(noticesDuringOutage,0,'No consulta externa de avisos mientras el origen está inaccesible');
     assert.equal(served.length,0,'No successful origin response during disconnected queries');
     // Attempted requests are diagnostic: no successful network response,
     // intact cached results and the offline UI are the portable acceptance criteria.

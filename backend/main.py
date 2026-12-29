@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError
 from fastapi import FastAPI, HTTPException, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
+from backend.alerts import notices
 from scripts.probe_red_predictor import request, token_from_page, BASE, PAGE, API
 
 
@@ -198,3 +199,8 @@ async def predictions(stop: str = Path(pattern=r"^[A-Za-z0-9]{2,12}$"), service:
         return await asyncio.wait_for(asyncio.shield(wait), timeout=RESPONSE_TIMEOUT)
     except Exception:
         raise HTTPException(status_code=503, detail="RED predictor unavailable") from None
+
+
+@app.get("/api/notices")
+def service_notices():
+    return notices.snapshot()

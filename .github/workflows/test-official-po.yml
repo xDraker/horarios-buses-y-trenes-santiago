@@ -7,6 +7,9 @@ on:
       - '.github/workflows/test-official-po.yml'
       - 'tools/update_official_po.py'
       - 'tools/redts_headless.go'
+      - 'tools/update_special_po.py'
+      - 'tools/patch_special_engine.py'
+      - '.github/workflows/update-special-po.yml'
       - 'tools/build_bus_data.py'
 permissions:
   contents: read
@@ -71,5 +74,32 @@ jobs:
         with:
           name: PO-ordinario-publicacion-prueba
           path: ${{ runner.temp }}/po-preview/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compilar y probar motor especial con PO histórico de Año Nuevo
+        run: |
+          python tools/patch_special_engine.py .redts-engine
+          cp tools/redts_headless.go .redts-engine/headless_cli.go
+          (cd .redts-engine && go build -o "$RUNNER_TEMP/redts-special" .)
+          PYTHONPATH=tools python - <<'PYTEST'
+          from pathlib import Path
+          import os, update_official_po
+          p=Path(os.environ['RUNNER_TEMP'])/'ano-nuevo-2026.zip'
+          update_official_po.download('https://www.dtpm.cl/descargas/especiales/PO%202026(01Ene)_rectificado2.zip',p)
+          PYTEST
+          python tools/update_special_po.py --engine "$RUNNER_TEMP/redts-special" --artifact "$RUNNER_TEMP/special-preview" --test-archive "$RUNNER_TEMP/ano-nuevo-2026.zip" --dates 2026-01-01
+          python - <<'PYTEST'
+          import json,os
+          from pathlib import Path
+          groups=json.loads((Path(os.environ['RUNNER_TEMP'])/'special-preview/fixture.json').read_text())
+          assert len(groups)==1 and groups[0]['dates']==['2026-01-01']
+          assert any(row[0]=='24:10:00' or row[1]=='24:10:00' for r in groups[0]['routes'] for rows in r['groups'].values() for row in rows)
+          assert groups[0]['annex1']
+          PYTEST
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PO-especial-fixture-ano-nuevo-2026
+          path: ${{ runner.temp }}/special-preview/
           if-no-files-found: error
           retention-days: 14

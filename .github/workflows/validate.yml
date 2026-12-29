@@ -96,6 +96,7 @@ jobs:
           node tests/source-hygiene.test.js
           node tests/po-nearby.test.js
           node tests/po-ts.test.js
+          node tests/po-special.test.js
           node tests/scheduled-window.test.js
           node tests/bus-holidays.test.js
           node --test tests/visitor-counter.test.js

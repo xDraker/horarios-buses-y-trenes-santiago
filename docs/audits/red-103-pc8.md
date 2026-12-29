@@ -1,0 +1,9 @@
+# Servicio 103: destino RED/GTFS en PC8
+
+La captura del 29/12/2026 (12:46 Santiago) muestra el 103 «San Joaquín» en RED, sin buses que se dirijan al paradero, y el 103 «San Luis De Macul» en PO/GTFS. El 117 ya se asocia correctamente. La regla anterior aplicaba esta equivalencia solamente a PC7.
+
+La [ficha oficial RED](https://www.red.cl/jsonPO/servicio_103.json?v=20261229_1), consultada el 29/12, identifica ida San Joaquín, PC7 y PC8 consecutivos (posiciones 7 y 8), y terminal PD620 (Avenida Las Torres / Los Verduleros). El regreso indica Providencia y no incluye PC7/PC8. En el índice de bus V173.20261226, ambos paraderos comparten 29 patrones de ida con destino San Luis De Macul; los 29 tienen PD620 como último paradero según el máximo desplazamiento del patrón. La evidencia reducida contiene el SHA-256 de la ficha, secuencia RED y terminal GTFS comprobado.
+
+La asociación se permite para el código exacto 103 si todos los patrones de ese paradero son de ida, San Luis De Macul y sirven el terminal verificado PD620; debe existir una sola fila de cada fuente, con sentido explícito Ida o RED 1. Si cambia sentido, destino, terminal, falta información o aparecen otras variantes/candidatas, se mantienen separadas. Se muestran ambas etiquetas (principal PO/GTFS, secundaria RED) y el estado RED original.
+
+No se alteran horas ni importadores. Las horas exactas de la captura se ejercitan como fixture de agrupación; el navegador reproduce el cálculo con los datos cargados en la revisión (sus estimaciones pueden diferir de la captura por ventanas y datos). Una consulta posterior al backend agotó el tiempo, por lo que las predicciones de la prueba son las de la captura y no una afirmación de estado actual. Chromium: 320, 390 y 1280 px; una fila 103 con estado RED sin buses, una fila 117 con sus dos estimaciones, sin errores JavaScript. Las pruebas históricas de 245 filas / 205 pares ambiguos conservan las 227 asociaciones previas.

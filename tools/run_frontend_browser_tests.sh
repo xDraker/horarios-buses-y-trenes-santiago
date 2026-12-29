@@ -60,6 +60,7 @@ stop_server
 echo 'Regresiones con fuentes actuales, sin reemplazar archivos del checkout'
 start_server "$root"
 node tests/current-gtfs-browser.test.js
+node tests/pc8-arrival-browser.test.js
 node tests/po-special-browser.test.js
 node tests/bus-exact-search-browser.test.js
 node tests/l5-express-browser.test.js

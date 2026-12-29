@@ -2982,11 +2982,39 @@ function redIndexedStopPatterns(data,stop){
   }
   return [...ids].map(id=>data.poPatterns[id]).filter(Boolean);
 }
-// La etiqueta histórica del 103 en PC7 no equivale al destino de PO.
-function hasPc7Route103Proof(data,stop){
-  if(stop!=='pc7')return false;
+// El índice es inmutable durante la vida de poGtfs. Calcular, una sola vez
+// por feed, el último desplazamiento de los patrones de ida del 103. Una
+// parada intermedia (o empate entre terminales) no acredita la equivalencia.
+function route103TerminalPatterns(data){
+  const cache=route103TerminalPatterns.cache??=new WeakMap();
+  if(cache.has(data))return cache.get(data);
+  const terminalIds=new Set(data.s.filter(s=>busNorm(s[0])==='pd620'||busNorm(s[2])==='pd620').map(s=>String(s[6])));
+  const ends=new Map();
+  data.poPatterns.forEach((p,id)=>{
+    if(busNorm(data.r[p[0]]?.[0])==='103'&&p[1]===0&&redDestinationKey(data.d[p[3]])==='san luis de macul')
+      ends.set(id,{max:-1,terminal:false,invalid:false});
+  });
+  if(terminalIds.size&&ends.size)for(const [stop,offsets] of Object.entries(data.poStopOffsets)){
+    const terminal=terminalIds.has(stop);
+    for(const [id,offset] of offsets){
+      const end=ends.get(id);if(!end)continue;
+      if(!Number.isFinite(offset)||offset<0){end.invalid=true;continue;}
+      if(offset>end.max){end.max=offset;end.terminal=terminal;}
+      else if(offset===end.max&&!terminal)end.terminal=false;
+    }
+  }
+  const proven=new Set([...ends].filter(([,end])=>end.terminal&&!end.invalid).map(([id])=>data.poPatterns[id]));
+  cache.set(data,proven);
+  return proven;
+}
+// RED publica San Joaquín como ida del 103; en V173 los patrones
+// correspondientes a San Luis de Macul terminan en PD620. Revalidar
+// sentido, destino y terminal final del patrón en cada paradero.
+function hasRoute103DestinationProof(data,stop){
   const patterns=redIndexedStopPatterns(data,stop).filter(p=>busNorm(data.r[p[0]]?.[0])==='103');
-  return patterns.length>0&&patterns.every(p=>p[1]===0&&redDestinationKey(data.d[p[3]])==='san luis de macul');
+  if(!patterns.length||!patterns.every(p=>p[1]===0&&redDestinationKey(data.d[p[3]])==='san luis de macul'))return false;
+  const proven=route103TerminalPatterns(data);
+  return patterns.every(p=>proven.has(p));
 }
 function redStopDestinationAliasProof(data,stop){
   let patterns;
@@ -3059,7 +3087,7 @@ function mergeDuplicateRedServices(services){
   }
   return result.filter((_,i)=>!omit.has(i));
 }
-function matchRedArrivalRows(services,groups,pc7Route103Proof=false,aliasProof=()=>false){
+function matchRedArrivalRows(services,groups,route103DestinationProof=false,aliasProof=()=>false){
   const rows=mergeDuplicateRedServices(services).map(service=>({service:service.service||'',destination:service.destination||'',live:service,po:null}));
   const candidates=groups.map(group=>rows.flatMap((row,index)=>{
     const live=row.live, route=busNorm(row.service);
@@ -3072,9 +3100,9 @@ function matchRedArrivalRows(services,groups,pc7Route103Proof=false,aliasProof=(
     const abbr=(group.direction===0||group.direction===1)&&redDestinationKey(row.destination,true)===redDestinationKey(group.destination,true);
     const aliasKey=!exact&&!abbr?redDestinationAliasKey(group.destination,route):'';
     const verifiedAlias=aliasKey&&redDestinationAliasKey(row.destination,route)===aliasKey&&aliasProof(route,group.direction,aliasKey);
-    // No confundir la etiqueta histórica en PC7 con un terminal equivalente.
-    const pc7ObservedIda=direction===0||String(live.direction??'').trim()==='1';
-    const historical=pc7Route103Proof&&pc7ObservedIda&&route==='103'&&group.direction===0&&
+    // La numeración 1 solo se acepta para esta equivalencia comprobada del 103.
+    const observed103Ida=direction===0||String(live.direction??'').trim()==='1';
+    const historical=route103DestinationProof&&observed103Ida&&route==='103'&&group.direction===0&&
       liveKey==='san joaquin'&&poKey==='san luis de macul'&&
       rows.filter(other=>busNorm(other.service)==='103').length===1&&
       groups.filter(other=>busNorm(other.route)==='103').length===1;
@@ -3120,7 +3148,7 @@ function renderUnifiedBusArrivals(){
   box.dataset.scrollStop=code;
   const live=liveArrivalData?.code===code?liveArrivalData:null,po=show&&scheduledArrivalData?.code===code?scheduledArrivalData:null;
   if(!live&&!po)return;
-  const {rows,separate}=matchRedArrivalRows(live?.services||[],po?.groups||[],live&&po&&hasPc7Route103Proof(poGtfs,code),redStopDestinationAliasProof(poGtfs,code));
+  const {rows,separate}=matchRedArrivalRows(live?.services||[],po?.groups||[],live&&po&&hasRoute103DestinationProof(poGtfs,code),redStopDestinationAliasProof(poGtfs,code));
   const signal='<svg class="red-live-signal" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" style="vertical-align:middle;margin-right:6px"><circle cx="12" cy="12" r="2" fill="#166534"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
   const clock='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   const redHeading=live?.stale?'Guardadas · RED':live?'En vivo · RED':'Predicciones RED';

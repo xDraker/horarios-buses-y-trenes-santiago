@@ -37,6 +37,7 @@ async function overflow(page) {
 async function verifyRed(page) {
   const count=page.locator('#redtsResultCount');
   await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
+  if(await page.locator('#redtsSpecialField').isVisible())await page.locator('#redtsSpecialDate').selectOption('');
   for(const [query,exact,want] of [
     ['211',false,expected('211',false)],['211',true,expected('211',true)],
     ['211c',false,expected('211C',false)],['21:15',false,0]

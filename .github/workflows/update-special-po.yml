@@ -70,7 +70,8 @@ jobs:
       - name: Publicar solo el conjunto especial validado
         if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || !inputs.dry_run)
         run: |
-          git add po-special-data.json.gz
+          python tools/po_special_badge.py
+          git add po-special-data.json.gz po-special-source.json
           if git diff --cached --quiet; then exit 0; fi
           python tools/bump_version.py
           git add index.html manifest.json README.md service-worker.js

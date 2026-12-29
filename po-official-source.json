@@ -1,0 +1,28 @@
+{
+  "source": "https://www.dtpm.cl/descargas/poss26/PO-vigente_12Dic2026.zip",
+  "sha256": "f79e4f8d8ffc588248a1cee5c491c5bb7e5725bd1ec9e6e89284eb3ca203d94b",
+  "http": {
+    "etag": "\"4a87426-6625d9b3bb0e8\"",
+    "lastModified": "Fri, 11 Dec 2026 15:47:16 GMT",
+    "length": "78148646"
+  },
+  "engine": "c5faafb4ff01612da2293394b479135a40735774",
+  "units": [
+    "2",
+    "3",
+    "4",
+    "5",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "18",
+    "19"
+  ],
+  "routes": 436
+}

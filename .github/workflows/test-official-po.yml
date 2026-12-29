@@ -1,0 +1,75 @@
+name: Probar actualización PO oficial
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-official-po.yml'
+      - '.github/workflows/test-official-po.yml'
+      - 'tools/update_official_po.py'
+      - 'tools/redts_headless.go'
+      - 'tools/build_bus_data.py'
+permissions:
+  contents: read
+concurrency:
+  group: test-official-po-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: xDraker/RED-TS-Updater-GO
+          ref: c5faafb4ff01612da2293394b479135a40735774
+          path: .redts-engine
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Compilar motor real
+        run: |
+          cp tools/redts_headless.go .redts-engine/headless_cli.go
+          cd .redts-engine
+          go mod tidy
+          go mod verify
+          go build -o "$RUNNER_TEMP/redts-headless" .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl==3.1.5
+      - name: Descargar y ejecutar la actualización real en el runner aislado
+        run: |
+          python tools/update_official_po.py --engine "$RUNNER_TEMP/redts-headless" --archive-output "$RUNNER_TEMP/PO-consolidado.zip" --force
+          test -s "$RUNNER_TEMP/PO-consolidado.zip"
+          test -s po-official-source.json
+          git add po-data.json redts-data.json.gz.b64 bus-data.json.gz po-official-source.json
+          if git diff --cached --quiet; then echo 'No se generó una actualización de prueba'; exit 1; fi
+          python tools/bump_version.py
+          git add index.html manifest.json README.md service-worker.js
+          git config user.name 'PO integration test'
+          git config user.email 'po-integration@example.invalid'
+          git commit -m 'Prueba aislada de publicación PO'
+      - name: Repetir la actualización y verificar que no modifica datos
+        run: |
+          python tools/update_official_po.py --engine "$RUNNER_TEMP/redts-headless" --archive-output "$RUNNER_TEMP/PO-consolidado.zip"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Preparar evidencia de publicación
+        run: |
+          mkdir -p "$RUNNER_TEMP/po-preview"
+          cp "$RUNNER_TEMP/PO-consolidado.zip" po-data.json redts-data.json.gz.b64 bus-data.json.gz po-official-source.json "$RUNNER_TEMP/po-preview/"
+          git show --stat --format=fuller HEAD > "$RUNNER_TEMP/po-preview/commit-preview.txt"
+          cd "$RUNNER_TEMP/po-preview"
+          sha256sum PO-consolidado.zip po-data.json redts-data.json.gz.b64 bus-data.json.gz po-official-source.json > SHA256SUMS
+          cat po-official-source.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PO-ordinario-publicacion-prueba
+          path: ${{ runner.temp }}/po-preview/
+          if-no-files-found: error
+          retention-days: 14

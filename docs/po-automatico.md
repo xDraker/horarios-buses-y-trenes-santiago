@@ -8,6 +8,10 @@ El ZIP se conserva como artefacto de Actions durante 14 días; no se suben Excel
 
 La ejecución manual tiene `dry_run=true` por defecto: produce ZIP y verifica todos los datos, sin publicar. `force=true` permite revalidar el mismo origen. La ejecución diaria programada publica únicamente los datasets validados si hay modificación. El flujo normal de Excel permanece disponible.
 
+## Prueba de extremo a extremo antes de publicar
+
+El CI `Probar actualización PO oficial` descarga el PO real, ejecuta el motor y el importador en un checkout aislado sin permisos de escritura, prepara un commit local con los datos y versiones de caché, repite la importación para verificar idempotencia y publica el ZIP, datasets, marcador y SHA-256 como artefacto. No realiza push ni modifica producción. Después de autorizar el merge, la primera ejecución manual con `dry_run=false` verificará el commit remoto y el despliegue publicado; no se considerará validada la publicación web por el artefacto solamente.
+
 ## Días especiales: alcance distinto
 
 La fuente [Días Especiales Programados 2026](https://www.dtpm.cl/index.php/programas-de-operaciones/dias-especiales-programados-2026) no es el consolidado. Se comprobó el ZIP Navidad/Apoyo U8–U9 24–25/12/2026 y el Año Nuevo 01/01/2026 (histórico): los miembros de un mismo ZIP pueden repetirse por unidad y anexo con fechas diferentes, incluir archivos de paradas que también se llaman Anexo 4, y algunos Anexos 8 conservan fechas internas antiguas (por ejemplo U4 del 25/12/2026). También faltan Anexos 1 para determinadas unidades/días. A 29/12/2026 no se encontró el ZIP oficial específico de Año Nuevo 2027.

@@ -396,3 +396,6 @@ footer .creator-copyright{color:#5c6b7e}
 :root[data-theme="dark"] .excel :is(td,th)[data-theme-neutral]{
   background:var(--theme-panel)!important;color:var(--excel-dark-fg,var(--theme-fg))!important
 }
+
+/* Anexo 1: identificar el registro temporal sin añadir una columna. */
+.redts-row-source{display:block;font-size:12px;line-height:1.3;font-weight:400;margin-top:2px}

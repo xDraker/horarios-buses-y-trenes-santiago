@@ -18,10 +18,10 @@ async function redFailureAndRetry(){
   const element=()=>({children:[],textContent:'',append(...c){this.children.push(...c);},replaceChildren(...c){this.children=c;},addEventListener(_,fn){this.click=fn;}});
   const wrap=element();
   let attempts=0,rendered=0;
-  const attempt=new Function('$','document','loadRedts','renderRedts','console',
+  const attempt=new Function('$','document','loadRedts','renderRedts','console','ensureSpecialPoData','configureRedtsSpecialDates',
     'let redWorkbookRequest,redts;const pendingAutoRefreshState=null;'+source.slice(start,end)+';return ensureRedWorkbook;')(
       ()=>wrap,{createElement:element},()=>{attempts++;return attempts===1?Promise.reject(Error('503')):Promise.resolve({rows:[]});},
-      ()=>{rendered++;wrap.replaceChildren();},{warn(){}});
+      ()=>{rendered++;wrap.replaceChildren();},{warn(){}},()=>Promise.resolve(null),()=>{});
   const first=attempt();
   assert.equal(first,attempt());
   await first;

@@ -440,6 +440,10 @@ footer .creator-copyright{color:#5c6b7e}
 .notice-disclosure summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .notice-disclosure .notice-detail{padding:0 4px 10px}
 .notice-list li.notice-priority{margin:6px 0;padding:10px;border:1px solid #df9696;border-left:4px solid #b3262e;background:#fff0f0;color:#7a2525}
+.metro-context.operational-warning{border-color:#df9696;border-left-color:#b3262e;background:#fff0f0;color:#7a2525}
+.metro-context.operational-warning a{color:inherit}
+:root[data-theme="dark"] .metro-context.operational-warning{background:var(--theme-error-bg)!important;color:var(--theme-error-fg)!important;border-color:#db8791!important}
+:root[data-theme="dark"] .metro-context.operational-warning a{color:var(--theme-error-fg)!important}
 .notice-priority-label{display:block;font-size:13px;margin-bottom:3px}
 .notice-priority :is(.notice-kind,.notice-muted,a){color:inherit}
 :root[data-theme="dark"] .notice-list li.notice-priority{background:var(--theme-error-bg);color:var(--theme-error-fg);border-color:#db8791}

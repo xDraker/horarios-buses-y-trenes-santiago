@@ -38,6 +38,9 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.match(await contextSummary.innerText(),/Mostrar/);
   assert.equal(await contextual.locator('.operational-details').isVisible(),false);
   assert.ok(await page.locator('#arrivalsPanel .metro-context').isVisible());
+  const colours=locator=>locator.evaluate(el=>{const css=getComputedStyle(el);return [css.backgroundColor,css.color]});
+  assert.deepEqual(await colours(contextual),['rgb(255, 240, 240)','rgb(122, 37, 37)']);
+  assert.equal((await colours(page.locator('#newYearNotice')))[0],'rgb(255, 244, 206)');
 
   await selectMode(page,'daily');
   assert.ok(await page.locator('#dailyPanel .metro-context').isVisible());
@@ -140,6 +143,8 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.equal(await metroUrgent.getByText('Incidencia guardada').isVisible(),true);
   assert.doesNotMatch(await page.locator('#noticeResults').innerText(),/Sin incidencias informadas/);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+  assert.deepEqual(await colours(metroUrgent),['rgb(67, 33, 41)','rgb(255, 208, 208)']);
+  assert.deepEqual(await colours(contextual),await colours(metroUrgent));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
   await page.locator('[data-mode=arrivals]').click();
   assert.ok(await page.locator('#avisosPanel').isHidden());

@@ -136,7 +136,15 @@ def validate_units(routes, today=None):
 def convert_products(root, folder):
     baseline=json.loads((root/'po-data.json').read_text(encoding='utf-8'))
     incoming=update_po.convert(folder/EXCELS[1]);validate_units(update_po.validate_routes(incoming))
-    new_po=update_po.retain_history(baseline,incoming,False)
+    special_pairs=[]
+    special_file=root/'po-special-data.json.gz'
+    if special_file.exists():
+        with gzip.open(special_file,'rt',encoding='utf-8') as stream:special=json.load(stream)
+        if special.get('schema')!=1:raise ValueError('Metadatos PO especial inválidos')
+        for package in special['packages']:
+            if not official(package['source']):raise ValueError('Fuente especial no oficial')
+            for group in package['groups']:special_pairs.extend(group.get('reassignments',[]))
+    new_po=update_po.retain_history(baseline,incoming,False,official_full=True,observed_on=update_gtfs.today_santiago().isoformat(),special_pairs=special_pairs)
     # El histórico PO conserva los intervalos anteriores sin modificar el ordinario por fecha.
     po_bytes=json.dumps(new_po,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode()
     table=update_excel.convert(folder/EXCELS[0]);redts_bytes=base64.b64encode(gzip.compress(json.dumps(table,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode(),mtime=0))

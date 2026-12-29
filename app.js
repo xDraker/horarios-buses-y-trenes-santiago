@@ -2311,7 +2311,7 @@ if(cleanUrl.searchParams.has('refresh')){
 
 var poRoutes=null, poLoading=null, poHistory=null;
 var poSpecialData=null, poSpecialRequest=null, poColorData=null;
-function poIdentity(r){return String(r.unit).replace(/^U/i,'').trim()+'|'+String(r.ts).trim().toUpperCase();}
+function poIdentity(r){return String(r.unit).trim().replace(/^U/i,'')+'|'+String(r.ts).trim().toUpperCase();}
 function poSpecialGroups(data,date){
   return (data?.packages||[]).flatMap(p=>(p.groups||[]).filter(g=>g.dates.includes(date)).map(g=>({...g,source:p.source,label:p.label,downloadedAt:p.downloadedAt}))).sort((a,b)=>b.dates.length-a.dates.length);
 }
@@ -2378,25 +2378,51 @@ function showPoCoverage(meta,failed=false){
 function poRouteValidityText(r){return r.special?'PO especial · '+dateLabel(r.special.date)+' · '+r.special.label+(r.special.previous?.length?' · TS anterior: '+r.special.previous.map(p=>p.ts).join(' / '):''):r.specialUnverified?'PO ordinario · variante especial sin equivalencia confirmada · '+r.validity:r.specialPartial?'PO ordinario · sentido no sustituido · '+r.validity:'Vigencia PO: '+r.validity;}
 function poTransportBadge(r){return r.special?transportBadge(r.route,RED_UNIT_COLORS[String(r.unit).replace(/^U/i,'')]||'#AF2B1E'):transportBadge(r.route);}
 
-function poRoutesForDate(date,day,snapshot=null){
+function poOrdinaryLineage(r,data){
+  const explicit={'U15_B03':'U8_B03','U15_B30N':'U8_B30N','U15_105':'U8_105',
+    'U15_B20':'U8_B20','U15_B29':'U8_B29','U4_105C':'U8_105C','U15_B04':'U9_B04',
+    'U4_F06':'U9_F06','U14_F25':'U9_F25','U15_F25E':'U9_F25E'};
+  const id=String(r.id).trim().toUpperCase();
+  return data.ordinary_lineages?.[poIdentity(r)]||r.lineage||explicit[id]||id;
+}
+function poOrdinaryForDate(data,date){
   const selected=new Map();
-  for(const r of (snapshot?(snapshot.history||snapshot.routes):(poHistory||poRoutes))||[]){
+  for(const r of data.history||data.routes||[]){
     const m=String(r.validity).match(/^(\d{2})-(\d{2})-(\d{2}) al (\d{2})-(\d{2})-(\d{2})$/);
     const start=r.valid_from||(m?'20'+m[3]+'-'+m[1]+'-'+m[2]:null),end=r.valid_to||(m?'20'+m[6]+'-'+m[4]+'-'+m[5]:null);
     if(!start||!end||date<start||date>end)continue;
-    const old=selected.get(r.id);
-    if(!old||start>=old.start)selected.set(r.id,{start,route:r});
+    const key=poIdentity(r),old=selected.get(key);
+    if(!old||start>=old.start)selected.set(key,{start,route:r});
   }
-  const ordinary=[...selected.values()].map(x=>x.route);
+  const families=new Map();
+  for(const item of selected.values()){
+    const key=poOrdinaryLineage(item.route,data);
+    if(!families.has(key))families.set(key,[]);
+    families.get(key).push(item);
+  }
+  const ordinary=[];
+  for(const [key,rows] of families){
+    const assigned=(data.ordinary_assignments?.[key]||[]).filter(e=>e.from<=date).sort((a,b)=>b.from.localeCompare(a.from))[0];
+    if(assigned){ordinary.push(...rows.filter(x=>poIdentity(x.route)===assigned.identity).map(x=>x.route));continue;}
+    if(rows.length>1){
+      const latest=rows.map(x=>x.start).sort().at(-1);
+      ordinary.push(...rows.filter(x=>x.start===latest).map(x=>x.route));
+    }else ordinary.push(...rows.map(x=>x.route));
+  }
+  return ordinary;
+}
+function poRoutesForDate(date,day,snapshot=null){
+  const data=snapshot||(typeof poColorData!=='undefined'&&poColorData?poColorData:{routes:poRoutes||[],history:poHistory||undefined});
+  const ordinary=poOrdinaryForDate(data,date);
   if(typeof poSpecialData==='undefined'||!poSpecialData)return ordinary;
   const actual=poDayInfo(date).day;
   return day&&day!==actual?ordinary:mergeSpecialPoRoutes(ordinary,poSpecialData,date,actual);
 }
 function refreshPoOperatorColors(snapshot){
   if(!snapshot?.routes)return;
-  const effective=poRoutesForDate(dateISO(),null,snapshot);
-  const codes=new Set(effective.filter(r=>r.special).map(r=>busNorm(r.route)));
-  setRedRouteUnits([...snapshot.routes.filter(r=>!codes.has(busNorm(r.route))),...effective.filter(r=>codes.has(busNorm(r.route)))]);
+  // Operator colors reflect today, never a future dated PO or an
+  // expired replacement. An unavailable assignment does not imply a bus.
+  setRedRouteUnits(poRoutesForDate(dateISO(),null,snapshot));
 }
 var poDestinations=null,poDestinationsLoading=null,poGtfs=null;
 function ensurePoDestinations(){
@@ -2439,7 +2465,7 @@ function ensurePoData(){
     poRoutes=data.routes;
     poHistory=Array.isArray(data.history)?data.history:null;
     poColorData=data;refreshPoOperatorColors(data);
-    const selectable=[...poRoutes,...(poSpecialData?.packages||[]).flatMap(p=>p.groups.flatMap(g=>g.routes))];
+    const selectable=[...(poHistory||poRoutes),...(poSpecialData?.packages||[]).flatMap(p=>p.groups.flatMap(g=>g.routes))];
     const codes=[...new Set(selectable.map(r=>r.route))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
     const routeKeys=new Set(codes.map(busNorm));
     const tsRoutes=new Map();

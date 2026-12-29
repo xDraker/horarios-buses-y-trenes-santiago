@@ -6,7 +6,7 @@ function extract(name){
  assert.ok(start>=0,name);
  return source.slice(start,source.indexOf('\n}',start)+2);
 }
-const helpers=['poIdentity','poSpecialGroups','poSpecialDayRoutes','mergeSpecialPoRoutes','poDisplayTime','findPoRoutes','poRoutesForDate'];
+const helpers=['poIdentity','poSpecialGroups','poSpecialDayRoutes','mergeSpecialPoRoutes','poDisplayTime','findPoRoutes','poOrdinaryLineage','poOrdinaryForDate','poRoutesForDate'];
 const data=JSON.parse(zlib.gunzipSync(fs.readFileSync('po-special-data.json.gz')));
 const po=JSON.parse(fs.readFileSync('po-data.json'));
 const setup=`const poRoutes=sourcePo.routes,poHistory=sourcePo.history;
@@ -45,7 +45,7 @@ function extractLine(name){
  const i=source.indexOf('function '+name+'('),line=source.slice(i).split('\n')[0];
  return line.endsWith('}')?line:extract(name);
 }
-const busNames=['busNorm','busDateKey','activeFrom','busService','busDayTypeIndex','busDepartureField','poIdentity','poSpecialGroups','poSpecialDayRoutes','mergeSpecialPoRoutes','poRoutesForDate','specialBusContext','busTimeForStop','busFmtTime'];
+const busNames=['busNorm','busDateKey','activeFrom','busService','busDayTypeIndex','busDepartureField','poIdentity','poSpecialGroups','poSpecialDayRoutes','mergeSpecialPoRoutes','poOrdinaryLineage','poOrdinaryForDate','poRoutesForDate','specialBusContext','busTimeForStop','busFmtTime'];
 const busSetup=`let mode='first';const poSpecialData=special,poRoutes=po.routes,poHistory=po.history,busData=data;
 const poDayInfo=d=>({day:'Domingo y Festivos'});const document={getElementById:()=>({value:mode})};`;
 const b=new Function('data','po','special',busSetup+busNames.map(extractLine).join('\n')+'\nreturn {'+busNames.join(',')+',setMode:v=>mode=v}')(busData,po,data);
@@ -64,3 +64,27 @@ if(busData.m.source==='V173.20261226'){
  }
 }
 console.log('PO especial + GTFS: G37 09:00–23:00 y G15 sin pasos inventados.');
+
+// #126: normalized lineage, no perpetual reassignment without a full
+// official ordinary source. Test the actual frontend selector rather than
+// matching strings in Python output.
+const old={id:'U8_b03',unit:'8',ts:'803',route:'B03',validity:'11-14-26 al 11-12-27'};
+const temp={id:'U15_B03',unit:'15',ts:'1503',route:'B03',validity:'12-26-26 al 01-08-27'};
+const changed={...temp,validity:'01-09-27 al 01-31-27'};
+const ordinary={history:[old,temp]};
+assert.equal(f.poOrdinaryForDate(ordinary,'2026-12-25')[0].ts,'803');
+assert.equal(f.poOrdinaryForDate(ordinary,'2026-12-26')[0].ts,'1503');
+assert.equal(f.poOrdinaryForDate(ordinary,'2027-01-09')[0].ts,'803');
+const confirmed={history:[old,temp,changed],ordinary_assignments:{U8_B03:[{from:'2027-01-09',identity:'15|1503'}]}};
+assert.equal(f.poOrdinaryForDate(confirmed,'2027-01-09')[0].ts,'1503');
+assert.deepEqual(f.poOrdinaryForDate(confirmed,'2027-02-01'),[]);
+confirmed.ordinary_assignments.U8_B03.push({from:'2027-02-05',identity:'8|803'});
+assert.equal(f.poOrdinaryForDate(confirmed,'2027-02-05')[0].ts,'803');
+const dynamic={history:[
+ {id:'U9_F05',unit:'9',ts:'925',route:'F05',validity:'11-14-26 al 11-12-27'},
+ {id:'U2_F05',unit:'2',ts:'295',route:'F05',validity:'01-09-27 al 01-31-27'},
+],ordinary_lineages:{'9|925':'U9_F05','2|295':'U9_F05'},ordinary_assignments:{U9_F05:[{from:'2027-01-09',identity:'2|295'}]}};
+assert.equal(f.poOrdinaryForDate(dynamic,'2027-01-08')[0].ts,'925');
+assert.equal(f.poOrdinaryForDate(dynamic,'2027-01-09')[0].ts,'295');
+assert.deepEqual(f.poOrdinaryForDate(dynamic,'2027-02-01'),[]);
+console.log('PO ordinario: reasignaciones fechadas, confirmación oficial, caducidad y recuperación sin colores anticipados.');

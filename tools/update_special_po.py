@@ -253,13 +253,7 @@ def temporary_reassignments(label, group, ordinary_data):
     if not match:return [],[]
     old_units=set(match.groups())
     first=min(group['dates'])
-    selected={}
-    for r in ordinary_data.get('history',ordinary_data.get('routes',[])):
-        start,end=(r.get('valid_from'),r.get('valid_to'))
-        if not start or not end:start,end=update_po.validity_range(r)
-        if start<=first<=end:
-            key=route_key(r)
-            if key not in selected or start>=selected[key][0]:selected[key]=(start,r)
+    selected={route_key(r):(None,r) for r in update_po.select_ordinary_routes(ordinary_data,first)}
     olds=[r for _,r in selected.values() if str(r['unit']).lstrip('U') in old_units]
     news=[r for r in group['routes'] if str(r['unit']).lstrip('U') not in old_units]
     newkeys={route_key(r) for r in group['routes']}

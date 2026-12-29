@@ -128,6 +128,14 @@ async function assertData(page) {
     // Fresh profile: download without visiting any data tabs first.
     context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow',timezoneId:'America/Santiago'});
     const errors=[];page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+    let noticesDuringOutage=0;
+    // WebKit's portable offline fixture keeps navigator.onLine true and serves
+    // 503 at the origin. Isolate the newly consulted external source as well.
+    // Do not send any requests to the actual operator/backend in this test.
+    await context.route('https://red-transporte-backend.onrender.com/api/notices',route=>{
+      if(originUnavailable)noticesDuringOutage++;
+      return route.fulfill({status:503,body:'Unavailable',headers:{'Access-Control-Allow-Origin':new URL(site).origin}});
+    });
     await page.clock.setFixedTime(new Date(queryDate+'T12:00:00-03:00'));
     requests.length=0;
     await page.goto(site,{waitUntil:'load'});await ready(page);
@@ -221,6 +229,7 @@ async function assertData(page) {
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>/GTFS vencido/.test(document.querySelector('#offlineStatus')?.textContent));
     assert.deepEqual(errors,[]);
+    if(engine!=='webkit')assert.equal(noticesDuringOutage,0,'No consulta de avisos cuando navigator.onLine es false');
     assert.equal(served.length,0,'No successful origin response during disconnected queries');
     // Attempted requests are diagnostic: no successful network response,
     // intact cached results and the offline UI are the portable acceptance criteria.

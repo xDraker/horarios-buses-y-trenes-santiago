@@ -4,7 +4,7 @@ const path=require('node:path');
 const app=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
 const helper=app.slice(app.indexOf('function redDestinationKey'),app.indexOf('function renderUnifiedBusArrivals'));
 const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const {matchRedArrivalRows:match,mergeDuplicateRedServices:dedup,redStopDestinationAliasProof:proof,hasPc7Route103Proof:pc7}=new Function('busNorm',helper+';return {matchRedArrivalRows,mergeDuplicateRedServices,redStopDestinationAliasProof,hasPc7Route103Proof};')(norm);
+const {matchRedArrivalRows:match,mergeDuplicateRedServices:dedup,redStopDestinationAliasProof:proof,hasRoute103DestinationProof:pc7}=new Function('busNorm',helper+';return {matchRedArrivalRows,mergeDuplicateRedServices,redStopDestinationAliasProof,hasRoute103DestinationProof};')(norm);
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/red-destination-audit-v171.json'),'utf8'));
 const terminalEvidence=require('./fixtures/red-terminal-audit-20261225.json');
 for(const evidence of terminalEvidence.routes){
@@ -27,6 +27,12 @@ function makeData(stop,groups){
     const route=norm(code),terminal=norm(terminalCode);
     const matches=poPatterns.flatMap((p,i)=>norm(r[p[0]][0])===route&&p[1]===0&&d[p[3]]===destination?[[i,3600]]:[]);
     if(matches.length){const ti=s.length;s.push([terminal,'','',null,null,null,ti]);poStopOffsets[ti]=matches;}
+  }
+  // PC7 fixture represents the observed ida of route 103, independently
+  // verified in the official RED route and V173 index (PD620).
+  if(stop==='pc7'){
+    const matches=poPatterns.flatMap((p,i)=>norm(r[p[0]][0])==='103'&&p[1]===0&&d[p[3]]==='San Luis De Macul'?[[i,3600]]:[]);
+    if(matches.length){const ti=s.length;s.push(['pd620','','',null,null,null,ti]);poStopOffsets[ti]=matches;}
   }
   return {r,d,poPatterns,s,poStopOffsets};
 }

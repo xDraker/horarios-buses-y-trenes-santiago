@@ -223,8 +223,8 @@ footer .creator-copyright{color:#5c6b7e}
 }
 
 /* Opción de búsqueda RED: parcial por defecto; exacta si el usuario la activa. */
-#redtsPanel .redts-search-exact{display:flex;align-items:center;gap:9px;min-height:36px;margin:6px 0 10px;cursor:pointer}
-#redtsPanel .redts-search-exact input{width:17px;height:17px;flex:none;accent-color:#174d7a}
+.service-search-exact{display:flex;align-items:center;gap:9px;min-height:36px;margin:6px 0 10px;cursor:pointer}
+.service-search-exact input{width:17px;height:17px;flex:none;accent-color:#174d7a}
 
 /* Los encabezados semánticos mantienen la presentación original del Excel. */
 .excel th{font-weight:normal;text-align:inherit;}
@@ -377,7 +377,7 @@ footer .creator-copyright{color:#5c6b7e}
 :root[data-theme="dark"] .feed-notice--expired{background:var(--theme-error-bg)!important;color:var(--theme-error-fg)!important;border-color:#db8791!important}
 :root[data-theme="dark"] .estimate-tag{color:#ffda8b}
 :root[data-theme="dark"] main a:not(.brand),:root[data-theme="dark"] footer a{color:var(--theme-link)}
-:root[data-theme="dark"] :is(.planner-latest-option input,#redtsPanel .redts-search-exact input,.offline-panel progress){accent-color:#7ec4ff}
+:root[data-theme="dark"] :is(.planner-latest-option input,.service-search-exact input,.offline-panel progress){accent-color:#7ec4ff}
 :root[data-theme="dark"] :where(button,a,input,select,[tabindex]):focus-visible{outline-color:var(--theme-focus)}
 :root[data-theme="dark"] :is(.mode-button,.group-button,.table-wrap):focus-visible{outline-color:var(--theme-focus)}
 :root[data-theme="dark"] .skip-link{background:var(--theme-panel);color:var(--theme-heading)}

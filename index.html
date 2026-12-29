@@ -175,6 +175,7 @@
       <div class="field"><label for="busDate">Fecha de consulta</label><input id="busDate" type="date"></div>
     </div>
     <div class="field bus-query"><label for="busSearchInput">Número o nombre del servicio</label><input id="busSearchInput" type="search" placeholder="Ej.: 506 o Maipú"></div>
+    <label id="busExactSearchField" class="service-search-exact"><input id="busExactSearch" type="checkbox"> Coincidencia exacta del código</label>
     <div class="field bus-query" id="busStopFilterField" hidden><label for="busStopFilterInput">Filtrar por paradero del servicio</label><input id="busStopFilterInput" type="search" placeholder="Ej.: PA1 o nombre del paradero"></div>
     <div class="field" id="busDestinationField" hidden><label for="busDestinationSelect">Destino</label><select id="busDestinationSelect"><option value="">Todos los destinos</option></select></div>
     <div class="calendar-note" id="busCalendarNote">La vigencia se informará al cargar los horarios GTFS de buses.</div>
@@ -207,7 +208,7 @@
     <div class="controls">
       <label for="redtsSearchInput">Buscar por servicio</label>
       <div class="tools"><input id="redtsSearchInput" type="search" placeholder="Ej.: 211 o G09" aria-label="Buscar por servicio"><button id="redtsClearSearch" type="button">Limpiar</button></div>
-      <label class="redts-search-exact"><input id="redtsExactSearch" type="checkbox"> Coincidencia exacta del código</label>
+      <label class="service-search-exact"><input id="redtsExactSearch" type="checkbox"> Coincidencia exacta del código</label>
       <div id="redtsSpecialField" hidden><label for="redtsSpecialDate">Horario de referencia</label><div class="select-wrap"><select id="redtsSpecialDate"><option value="auto">Vigente hoy (automático)</option><option value="">Ordinario</option></select><span aria-hidden="true">⌄</span></div></div>
       <label for="redtsDaySelect">Mostrar horarios de</label>
       <div class="select-wrap"><select id="redtsDaySelect" aria-label="Seleccionar tipo de día"><option value="todos" selected>Todos</option><option value="laboral">Laboral (DLN)</option><option value="sabado">Sábado</option><option value="domingo">Domingo</option></select><span aria-hidden="true">⌄</span></div>

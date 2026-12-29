@@ -44,6 +44,13 @@ if(marker.version!=='V173.20261226'){console.log('L5 V173 browser case not appli
      }
     }
     assert.match(await page.locator('#dailyResults').innerText(),/cambio de paradas/);
+    const notice=page.locator('#dailyResults details[data-warning-key="l5-estimated"]');
+    assert.equal(await notice.evaluate(el=>el.open),false);
+    assert.match(await notice.locator('summary').innerText(),/Mostrar/);
+    await notice.locator('summary').click();
+    assert.match(await notice.innerText(),/las estimaciones no son horarios oficiales confirmados/i);
+    await notice.locator('summary').click();
+    assert.equal(await notice.locator('.operational-details').isVisible(),false);
     const counts=await page.evaluate(({name,date})=>{
       const rows=upcomingDepartures(resolveStation(name).key,'metro',date,0,Infinity);
       return [...new Set(rows.filter(r=>r.trip[7]===1).map(r=>r.trip[2]))];

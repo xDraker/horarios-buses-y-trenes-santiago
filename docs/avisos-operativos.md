@@ -18,3 +18,9 @@ El adaptador se incluye en main para sus pruebas de contrato y debe integrarse
 en un PR complementario de esa rama, sin reemplazar su motor de predicciones.
 No activar el endpoint en producción hasta aprobar ese PR. Antes de fusionar
 la pestaña, validar el endpoint de Render y el CORS de los orígenes autorizados.
+
+### Mostrar y ocultar avisos
+
+El título y el estado se mantienen visibles. Los avisos informativos (incluido el último tren desde las 22:00, Navidad y los ajustes de Línea 5) se muestran contraídos inicialmente. En Metro, el resumen recuerda que las 23:00 son una referencia de ingreso, no una garantía de embarque. Las incidencias activas y las contingencias urgentes se abren inicialmente y también pueden contraerse. Los cambios de pestaña y las actualizaciones de resultados mantienen la elección; una nueva incidencia activa vuelve a tener prioridad visual. Los errores de consulta y la ausencia de resultados se mantienen visibles como estados, no como avisos desplegables.
+
+Las fuentes, horarios, vencimientos, estados y advertencias se conservan. No se modifican los cálculos de horarios ni los criterios de activación de avisos.

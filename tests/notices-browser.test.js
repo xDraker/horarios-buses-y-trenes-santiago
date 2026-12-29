@@ -31,9 +31,19 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await contextual.getByText('Incidencias actuales de Metro').waitFor();
   assert.match(await contextual.innerText(),/Los Héroes.*Estación sin detención/s);
   assert.equal(requests,1);
+  const contextDetails=contextual.locator('details'),contextSummary=contextDetails.locator('summary');
+  assert.equal(await contextDetails.evaluate(el=>el.open),true);
+  await contextSummary.click();
+  assert.equal(await contextDetails.evaluate(el=>el.open),false);
+  assert.match(await contextSummary.innerText(),/Mostrar/);
+  assert.equal(await contextual.locator('.operational-details').isVisible(),false);
   assert.ok(await page.locator('#arrivalsPanel .metro-context').isVisible());
+
   await selectMode(page,'daily');
   assert.ok(await page.locator('#dailyPanel .metro-context').isVisible());
+  assert.equal(await contextDetails.evaluate(el=>el.open),false);
+  await contextSummary.click();
+  assert.equal(await contextDetails.evaluate(el=>el.open),true);
   await page.locator('#dailyDate').fill('2027-01-02');
   assert.equal(await contextual.isVisible(),false);
   await page.locator('#dailyDate').fill('2026-12-29');
@@ -79,6 +89,21 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.equal(await metroUrgent.isVisible(),true);
   assert.equal(await redUrgent.isVisible(),true);
   assert.equal(await page.locator('li.notice-priority').count(),2);
+  for(const urgent of [metroUrgent,redUrgent]){
+    const d=urgent.locator('details');
+    assert.equal(await d.evaluate(e=>e.open),true);
+    await d.locator('summary').click();
+    assert.equal(await d.evaluate(e=>e.open),false);
+    assert.match(await d.locator('summary').innerText(),/Mostrar/);
+    assert.equal(await d.locator('.notice-detail').isVisible(),false);
+  }
+  await page.locator('#noticeRefresh').click();
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  assert.equal(await metroUrgent.locator('details').evaluate(e=>e.open),false);
+  assert.equal(await redUrgent.locator('details').evaluate(e=>e.open),false);
+  await metroUrgent.locator('summary').click();
+  await redUrgent.locator('summary').click();
+
   assert.equal(await redNotice.evaluate(e=>e.open),false);
   assert.equal(await redOld.evaluate(e=>e.open),false);
   assert.equal(await redWork.evaluate(e=>e.open),false);

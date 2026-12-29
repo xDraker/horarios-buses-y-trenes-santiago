@@ -11,7 +11,7 @@
   const names={metro:'Metro',red:'RED Movilidad',efe:'EFE'};
   const labels={active:'Vigente según fuente',published:'Publicado, sin fecha de término',upcoming:'Programado',resolved:'Normalización observada','scheduled-ended':'Fecha de término cumplida',unconfirmed:'Vigencia no confirmada'};
   let snapshot=null, saved=false, pending=false, lastAttempt=0;
-  const expanded=new Set();
+  const expanded=new Map();
   const format=value=>{
     if(!Number.isFinite(Date.parse(value)))return 'Hora no informada';
     return new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
@@ -53,6 +53,11 @@
     body.append(element('p',(n.resolvedAt?'Normalización observada: ':'Detectado/consultado: ')+format(n.resolvedAt||n.observedAt||stamp)+' h','notice-muted'));
     body.append(safeLink(n.url,'Ver aviso oficial'));return body;
   }
+  function toggleLabels(){
+    const show=element('span','Mostrar','notice-toggle-show'),hide=element('span','Ocultar','notice-toggle-hide');
+    show.setAttribute('aria-hidden','true');hide.setAttribute('aria-hidden','true');
+    return [show,hide];
+  }
   function section(operator){
     const list=element('section',null,'notice-section');list.append(element('h3',names[operator]));
     const source=operator==='efe'?snapshot?.red:snapshot?.[operator];
@@ -80,18 +85,19 @@
     for(const n of [...selected].sort((a,b)=>Number(priority(operator,b,usable))-Number(priority(operator,a,usable)))){
       const item=element('li');const kind=element('strong',(usable?'':'Guardado · ')+labels[n.status],'notice-kind');
       const body=renderDetails(n,stamp);
-      if(priority(operator,n,usable)){
-        item.className='notice-priority';
-        item.append(element('h4',n.title),element('strong',usable?'Incidencia operativa':'Incidencia guardada','notice-priority-label'),kind,body);
-      }else{
-        item.className='notice-ordinary';
-        const disclosure=element('details',null,'notice-disclosure');
-        disclosure.dataset.noticeId=noticeId(operator,n);disclosure.open=expanded.has(disclosure.dataset.noticeId);
-        const summary=element('summary'),copy=element('span',null,'notice-summary-copy');
-        copy.append(element('strong',n.title,'notice-summary-title'),kind);
-        const arrow=element('span',null,'notice-chevron');arrow.setAttribute('aria-hidden','true');
-        summary.append(copy,arrow);disclosure.append(summary,body);item.append(disclosure);
-      }
+      const urgent=priority(operator,n,usable);
+      item.className=urgent?'notice-priority':'notice-ordinary';
+      const disclosure=element('details',null,'notice-disclosure');
+      disclosure.dataset.noticeId=noticeId(operator,n);
+      disclosure.dataset.disclosureKey=disclosure.dataset.noticeId+':'+urgent;
+      disclosure.open=expanded.get(disclosure.dataset.disclosureKey)??urgent;
+      const summary=element('summary'),copy=element('span',null,'notice-summary-copy');
+      copy.append(element('strong',n.title,'notice-summary-title'));
+      if(urgent)copy.append(element('strong',usable?'Incidencia operativa':'Incidencia guardada','notice-priority-label'));
+      copy.append(kind);
+      summary.append(copy,...toggleLabels());
+      const arrow=element('span',null,'notice-chevron');arrow.setAttribute('aria-hidden','true');
+      summary.append(arrow);disclosure.append(summary,body);item.append(disclosure);
       items.append(item);
     }
     list.append(items);return list;
@@ -112,10 +118,12 @@
     return null;
   }
   let contextNotice;
+  let contextIncidentKey='';
   function renderMetroContext(){
     const target=contextualTarget(),source=snapshot?.metro;
     const incidents=source?.notices?.filter(n=>n.status==='active')||[];
-    if(!target||!incidents.length){if(contextNotice)contextNotice.hidden=true;return;}
+    if(!incidents.length){contextIncidentKey='';if(contextNotice){contextNotice.hidden=true;delete contextNotice.dataset.key;}return;}
+    if(!target){if(contextNotice)contextNotice.hidden=true;return;}
     if(!contextNotice){
       contextNotice=element('aside',null,'metro-context operational-warning');
       contextNotice.setAttribute('aria-label','Incidencias de Metro');
@@ -125,7 +133,13 @@
     const label=usable?'Incidencias actuales de Metro':'Incidencias de Metro guardadas';
     const key=JSON.stringify([usable,source.observedAt,incidents.map(n=>[n.title,n.detail,n.observedAt])]);
     if(contextNotice.dataset.key!==key){
-      const title=element('strong',label);
+      const identities=JSON.stringify(incidents.map(n=>noticeId('metro',n)).sort());
+      const open=contextIncidentKey!==identities||contextNotice.querySelector('details')?.open!==false;
+      contextIncidentKey=identities;
+      const details=element('details',null,'operational-disclosure');details.open=open;
+      const summary=element('summary'),title=element('strong',label+' ('+incidents.length+')');
+      summary.append(title,...toggleLabels());
+      const content=element('div',null,'operational-details');
       const list=element('ul',null,'metro-context-list');
       for(const n of incidents){
         const li=element('li');li.append(element('b',n.title),document.createTextNode(': '+n.detail));list.append(li);
@@ -135,7 +149,7 @@
       const link=safeLink('https://www.metro.cl/','Fuente oficial Metro');
       const all=element('button','Ver todos los avisos','metro-notices-link');
       all.type='button';all.addEventListener('click',()=>document.querySelector('[data-mode="avisos"]')?.click());
-      contextNotice.replaceChildren(title,list,time,foot,link,all);contextNotice.dataset.key=key;
+      content.append(list,time,foot,link,all);details.append(summary,content);contextNotice.replaceChildren(details);contextNotice.dataset.key=key;
     }
     const newYear=document.getElementById('newYearNotice');
     const anchor=newYear&&!newYear.hidden&&newYear.nextElementSibling===target?newYear:target;
@@ -145,7 +159,7 @@
   function render(){
     const focus=document.activeElement?.closest('summary')?.parentElement?.dataset.noticeId;
     results.querySelectorAll('details.notice-disclosure').forEach(d=>{
-      if(d.open)expanded.add(d.dataset.noticeId);else expanded.delete(d.dataset.noticeId);
+      expanded.set(d.dataset.disclosureKey,d.open);
     });
     results.replaceChildren(...Object.keys(names).filter(operator=>filter.value==='all'||filter.value===operator).map(section));
     if(focus)Array.from(results.querySelectorAll('details.notice-disclosure')).find(d=>d.dataset.noticeId===focus)?.querySelector('summary')?.focus({preventScroll:true});

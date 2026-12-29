@@ -115,8 +115,8 @@ function newYearNoticeKeys(now,mode,transport,selectedDate){
   // Llegadas y tablas sin fecha: aviso anticipado. Consultas fechadas:
   // solo 31 de diciembre y 1 de enero.
   if(selectedDate&&!['2026-12-31','2027-01-01'].includes(selectedDate))return [];
-  const red=['po','bus','redts'].includes(mode)||(mode==='arrivals'&&transport==='bus');
-  const metro=['last','planner','sheets'].includes(mode)||(['arrivals','daily'].includes(mode)&&['metro','all'].includes(transport));
+  const red=['po','bus','redts'].includes(mode)||(mode==='arrivals'&&transport==='bus')||(mode==='avisos'&&['red','all'].includes(transport));
+  const metro=['last','planner','sheets'].includes(mode)||(['arrivals','daily'].includes(mode)&&['metro','all'].includes(transport))||(mode==='avisos'&&['metro','all'].includes(transport));
   const keys=[];
   if(metro&&before(3600))keys.push('metro');
   if(red){
@@ -131,9 +131,9 @@ function renderNewYearNotice(){
   const mode=document.querySelector('.mode-button.active')?.dataset.mode||'arrivals';
   const dateId={daily:'dailyDate',po:'poDate',planner:'plannerDate',last:'lastDate',bus:'busDate',redts:'redtsSpecialDate'}[mode];
   const selected=dateId?$(dateId)?.value||'':'',date=/^\d{4}-\d{2}-\d{2}$/.test(selected)?selected:null;
-  const transport=mode==='arrivals'?$('arrivalMode')?.value:mode==='daily'?$('dailyMode')?.value:null;
+  const transport=mode==='arrivals'?$('arrivalMode')?.value:mode==='daily'?$('dailyMode')?.value:mode==='avisos'&&$('noticeStatusFilter')?.value!=='ended'?$('noticeOperator')?.value:null;
   const keys=newYearNoticeKeys(santiagoNow(),mode,transport,date);
-  const target=$({arrivals:'arrivalResults',daily:'dailyResults',po:'poResults',planner:'plannerResults',last:'lastTrainResults',bus:'busResults',sheets:'tableWrap',redts:'redtsTableWrap'}[mode]);
+  const target=$({arrivals:'arrivalResults',daily:'dailyResults',po:'poResults',planner:'plannerResults',last:'lastTrainResults',bus:'busResults',sheets:'tableWrap',redts:'redtsTableWrap',avisos:'noticeResults'}[mode]);
   let notice=$('newYearNotice');
   if(!target||!keys.length){
     if(notice)notice.hidden=true;
@@ -157,9 +157,10 @@ function renderNewYearNotice(){
       'red-116':'<p><b>RED · 116 con X, viernes 01/01, 07:00–08:00.</b> Refuerzo desde Santa Clara con Los Jardines hacia el centro de Santiago. <a href="https://www.red.cl/red-comunica/red-movilidad-refuerza-el-recorrido-116-para-la-fiesta-de-fin-de-ano-de-anyma-en-espacio-riesco/" target="_blank" rel="noopener noreferrer">Anuncio del 116</a>.</p>'
     };
     const icon='<svg class="warning-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.5 2.4 18a1.7 1.7 0 0 0 1.5 2.5h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 4.5a1.7 1.7 0 0 0-3.4 0Z"/><path d="M12 9v6"/><circle cx="12" cy="17.5" r=".6" fill="currentColor" stroke="none"/></svg>';
-    notice.innerHTML='<strong>'+icon+'<span>Operación especial · Año Nuevo 2027</span></strong>'+keys.map(key=>blocks[key]).join('')+
+    const expanded=notice.querySelector('details')?.open===true;
+    notice.innerHTML='<details'+(expanded?' open':'')+'><summary>'+icon+'<strong>Operación especial · Año Nuevo 2027</strong><span class="notice-toggle-show" aria-hidden="true">Mostrar</span><span class="notice-toggle-hide" aria-hidden="true">Ocultar</span></summary><div class="newyear-details">'+keys.map(key=>blocks[key]).join('')+
       (keys.some(key=>['red-day','red-night-long','red-night-short'].includes(key))?'<p><a href="https://www.red.cl/red-comunica/red-movilidad-implementa-plan-especial-para-fiestas-de-fin-de-ano/" target="_blank" rel="noopener noreferrer">Plan especial RED</a>.</p>':'')+
-      '<p>Operación anunciada, no horarios de paso confirmados. Las tablas GTFS y PO pueden no incluir estos refuerzos o extensiones. Verifica la operación con el operador.</p>';
+      '<p>Operación anunciada, no horarios de paso confirmados. Las tablas GTFS y PO pueden no incluir estos refuerzos o extensiones. Verifica la operación con el operador.</p></div></details>';
     notice.dataset.noticeKey=state;
   }
   if(notice.nextElementSibling!==target)target.before(notice);
@@ -2017,7 +2018,7 @@ function setMode(mode){
   if(mode==='bus')ensureBusData();
   if(mode==='sheets')ensureMetroWorkbook();
   if(mode==='redts')ensureRedWorkbook();
-  ['arrivals','daily','po','planner','last','bus','sheets','redts'].forEach(key=>$(key+'Panel').hidden=key!==mode);
+  ['arrivals','daily','po','planner','last','bus','sheets','redts','avisos'].forEach(key=>$(key+'Panel').hidden=key!==mode);
   document.querySelectorAll('.mode-button').forEach(button=>{const active=button.dataset.mode===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
 function initializeQueryDates(){
@@ -3204,5 +3205,7 @@ window.addEventListener('pageshow',renderNewYearNotice);
 renderNewYearNotice();
 window.setInterval(renderNewYearNotice,60000);
 
+$('noticeOperator')?.addEventListener('change',renderNewYearNotice);
+$('noticeStatusFilter')?.addEventListener('change',renderNewYearNotice);
 let displayedSpecialDay=dateISO();
 window.setInterval(()=>{const date=dateISO();if(date!==displayedSpecialDay){displayedSpecialDay=date;if(poSpecialData)showPoSpecialCoverage(poSpecialData);if(poColorData)refreshPoOperatorColors(poColorData);if(redts&&$('redtsSpecialDate')?.value==='auto'){setRedtsDateDay();renderRedts();}}},60000);

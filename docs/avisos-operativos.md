@@ -1,0 +1,18 @@
+# Avisos operativos
+
+La quinta categoría consulta un endpoint de solo lectura del backend existente,
+`GET /api/notices`. No cambia GTFS, PO, EFE ni las predicciones.
+
+- Metro: API oficial `https://www.metro.cl/api/estadoRedDetalle.php`. Una respuesta incompleta no confirma normalidad. Se registran las observaciones y las normalizaciones únicamente al pasar de un estado no operativo a normal, dentro de la memoria del proceso. No es un historial completo ni una hora oficial de inicio.
+- RED: `https://www.red.cl/estado-del-servicio/`. Se conserva el texto publicado, fecha/rango y enlace; una fecha de término vencida no confirma que las obras estén resueltas. Los anuncios sin término se distinguen de la vigencia confirmada.
+- EFE: solo estado general de Nos publicado por RED. Rancagua y San Fernando tienen enlaces a los canales oficiales, no un estado inferido. No se utiliza API de X ni servicios de pago.
+- Actualización: al abrir la pestaña, botón manual o cada 120 segundos mientras está visible. El servidor comparte caché por fuente (Metro 120 s, RED 300 s) y limita el tamaño de la respuesta de origen. Si falla, se mantiene la última información con una advertencia de antigüedad.
+- Offline: el código de la pestaña se descarga con la PWA; si ya se consultaron avisos, se muestra la última instantánea local explícitamente como guardada.
+
+## Despliegue
+
+La web se despliega desde main, pero Render utiliza `backend/red-predictor`.
+El adaptador se incluye en main para sus pruebas de contrato y debe integrarse
+en un PR complementario de esa rama, sin reemplazar su motor de predicciones.
+No activar el endpoint en producción hasta aprobar ese PR. Antes de fusionar
+la pestaña, validar el endpoint de Render y el CORS de los orígenes autorizados.

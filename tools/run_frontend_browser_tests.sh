@@ -67,6 +67,7 @@ node tests/l5-express-browser.test.js
 node tests/frontend-audit2-browser.test.js
 node tests/newyear-notices-browser.test.js
 for engine in chromium firefox webkit; do
+  TEST_ENGINE="$engine" node tests/notices-browser.test.js
   TEST_ENGINE="$engine" EVIDENCE_DIR=/tmp/frontend-audit-evidence node tests/offline-download-browser.test.js
   TEST_ENGINE="$engine" EVIDENCE_DIR=/tmp/frontend-audit-evidence node tests/frontend-audit-regression.test.js
 done

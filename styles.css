@@ -280,6 +280,18 @@ footer .creator-copyright{color:#5c6b7e}
 .operational-warning .warning-icon{flex:none;width:20px;height:20px;margin-top:1px}
 .operational-warning p{margin:5px 0 0}
 .operational-warning a{color:#684900;text-decoration:underline}
+#newYearNotice{padding:0 10px}
+#newYearNotice summary{display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 0;cursor:pointer;list-style:none}
+#newYearNotice summary::-webkit-details-marker{display:none}
+#newYearNotice summary strong{flex:1;min-width:0;font-size:13px;line-height:1.3}
+#newYearNotice summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);flex:none;margin:0 3px 4px 1px}
+#newYearNotice details[open] summary::after{transform:rotate(225deg);margin-bottom:0}
+#newYearNotice summary :is(.notice-toggle-show,.notice-toggle-hide){font-size:12px;font-weight:600;white-space:nowrap}
+#newYearNotice summary .notice-toggle-hide,#newYearNotice details[open] .notice-toggle-show{display:none}
+#newYearNotice details[open] .notice-toggle-hide{display:inline}
+#newYearNotice summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#newYearNotice .newyear-details{border-top:1px solid currentColor;padding:4px 0 10px}
+
 
 /* PO filters: independent responsive grid, with room for geolocation controls. */
 #poPanel .daily-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px}
@@ -399,3 +411,22 @@ footer .creator-copyright{color:#5c6b7e}
 
 /* Anexo 1: identificar el registro temporal sin añadir una columna. */
 .redts-row-source{display:block;font-size:12px;line-height:1.3;font-weight:400;margin-top:2px}
+
+/* Avisos: una lista de incidencias, sin alterar los colores de los operadores. */
+.mode-switch .category-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:375px){.mode-switch .category-row>[data-mode="avisos"]{grid-column:1/-1}}
+@media(min-width:376px){.mode-switch .category-row{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:376px) and (max-width:700px){.mode-switch .category-row>button{font-size:11px}}
+.notice-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.notice-controls label{flex:1 1 120px;min-width:0}
+.notice-controls select{display:block;width:100%;min-height:44px;margin-top:4px}
+.notice-controls button{min-height:44px}
+.notice-section{padding-block:14px;border-bottom:1px solid #cbd6e2}
+.notice-section h3,.notice-section h4{margin:0 0 6px}
+.notice-muted{color:var(--text-muted);font-size:var(--type-note);line-height:1.45}
+.notice-list{list-style:none;padding:0;margin:10px 0 0}
+.notice-list li{padding:12px 0;border-top:1px solid #cbd6e2;overflow-wrap:anywhere}
+.notice-list p{margin:5px 0}
+.notice-kind{font-size:13px;color:#805000}
+:root[data-theme="dark"] .notice-kind{color:#ffd684}
+:root[data-theme="dark"] :is(.notice-section,.notice-list li){border-color:var(--theme-border)}

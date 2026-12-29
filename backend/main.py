@@ -4,6 +4,7 @@ import threading
 from collections import OrderedDict
 from fastapi import FastAPI, HTTPException, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
+from backend.alerts import notices
 from scripts.probe_red_predictor import request, token_from_page, BASE, PAGE, API
 
 app = FastAPI(title="RED predictions")
@@ -60,3 +61,8 @@ def predictions(stop: str = Path(pattern=r"^[A-Za-z0-9]{2,12}$"), service: str =
             return result
         except Exception:
             raise HTTPException(status_code=503, detail="RED predictor unavailable")
+
+
+@app.get("/api/notices")
+def service_notices():
+    return notices.snapshot()

@@ -13,6 +13,15 @@ assert.equal(proof(raw,'pc7'),true);
 assert.equal(proof(raw,'pc8'),true);
 assert.equal(proof(raw,'not-a-stop'),false);
 assert.equal(proof({...raw,poStopOffsets:{...raw.poStopOffsets,7:[]}},'pc8'),false);
+// PD620 como parada intermedia, empate al final o un desplazamiento
+// incompleto no acreditan el terminal. Tampoco basta una sola variante.
+const later={...raw,s:[...raw.s,['ZZ9','','',null,null,null,8]],poStopOffsets:{...raw.poStopOffsets,8:[[0,3601]]}};
+assert.equal(proof(later,'pc8'),false);
+assert.equal(proof({...later,poStopOffsets:{...later.poStopOffsets,8:[[0,3600]]}},'pc8'),false);
+assert.equal(proof({...later,poStopOffsets:{...later.poStopOffsets,8:[[0]]}},'pc8'),false);
+const alternate={...later,poPatterns:[...raw.poPatterns,[0,0,null,0]],poStopOffsets:{...later.poStopOffsets,6:[[0,110],[1,160],[2,100]],7:[[0,3600],[2,3550]],8:[[2,3601]]}};
+assert.equal(proof(alternate,'pc8'),false);
+
 assert.equal(proof({...raw,poPatterns:[...raw.poPatterns,[0,1,null,0]],poStopOffsets:{...raw.poStopOffsets,6:[[0],[2]]}},'pc8'),false);
 assert.equal(proof({...raw,poPatterns:[[0,1,null,0],raw.poPatterns[1]]},'pc7'),false);
 assert.equal(proof({...raw,poPatterns:[[0,0,null,1],raw.poPatterns[1]]},'pc7'),false);
@@ -143,3 +152,30 @@ assert.deepEqual(row103.po.steps.map(x=>x.time),pc8.expected103Times);
 assert.deepEqual(labels(row103),{primary:'San Luis De Macul',redAlias:'San Joaquín'});
 assert.equal(match([{...pc8.services[1],direction:'2'}],[capturedGroup],proof(raw,'pc8')).rows.length,2);
 console.log('PC8 103: 3→2 filas totales con horas de captura intactas, sin inventar una predicción.');
+
+// Auditoría integral de las 149 paradas, ligada a V173; una futura
+// revisión del feed no hereda afirmaciones sobre sus datos actuales.
+const data=JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(__dirname,'../bus-data.json.gz'))));
+if(data.m.source===pc8.routeEvidence.gtfsVersion){
+ const audit=pc8.routeEvidence.fullRouteAudit;
+ const actual=[new Set(),new Set()];
+ for(const stop of data.s)for(const [id] of data.poStopOffsets[stop[6]]||[]){
+  const p=data.poPatterns[id];
+  if(norm(data.r[p[0]]?.[0])==='103')actual[p[1]].add(stop[0]);
+ }
+ for(const [dir,side] of ['ida','regreso'].entries()){
+  assert.deepEqual([...actual[dir]].sort(),audit[side].gtfsStops);
+  assert.deepEqual([...audit[side].redStops].sort(),audit[side].gtfsStops);
+  for(const code of actual[dir]){
+   assert.equal(proof(data,norm(code)),dir===0,code);
+   if(dir===0){
+    assert.equal(match([live('103','San Joaquín','1')],[po('103','San Luis De Macul')],proof(data,norm(code))).rows.length,1);
+   }else{
+    assert.equal(match([live('103','Providencia','2')],[po('103','Providencia',1)],proof(data,norm(code))).rows.length,1);
+    assert.equal(match([live('103','San Joaquín','1')],[po('103','Providencia',1)],proof(data,norm(code))).rows.length,2);
+   }
+  }
+ }
+ assert.equal([...actual[0]].filter(stop=>actual[1].has(stop)).length,0);
+ console.log('V173: 76/76 ida y 73/73 regreso asociados correctamente, 0 paraderos ambiguos.');
+}

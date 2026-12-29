@@ -2982,14 +2982,39 @@ function redIndexedStopPatterns(data,stop){
   }
   return [...ids].map(id=>data.poPatterns[id]).filter(Boolean);
 }
+// El índice es inmutable durante la vida de poGtfs. Calcular, una sola vez
+// por feed, el último desplazamiento de los patrones de ida del 103. Una
+// parada intermedia (o empate entre terminales) no acredita la equivalencia.
+function route103TerminalPatterns(data){
+  const cache=route103TerminalPatterns.cache??=new WeakMap();
+  if(cache.has(data))return cache.get(data);
+  const terminalIds=new Set(data.s.filter(s=>busNorm(s[0])==='pd620'||busNorm(s[2])==='pd620').map(s=>String(s[6])));
+  const ends=new Map();
+  data.poPatterns.forEach((p,id)=>{
+    if(busNorm(data.r[p[0]]?.[0])==='103'&&p[1]===0&&redDestinationKey(data.d[p[3]])==='san luis de macul')
+      ends.set(id,{max:-1,terminal:false,invalid:false});
+  });
+  if(terminalIds.size&&ends.size)for(const [stop,offsets] of Object.entries(data.poStopOffsets)){
+    const terminal=terminalIds.has(stop);
+    for(const [id,offset] of offsets){
+      const end=ends.get(id);if(!end)continue;
+      if(!Number.isFinite(offset)||offset<0){end.invalid=true;continue;}
+      if(offset>end.max){end.max=offset;end.terminal=terminal;}
+      else if(offset===end.max&&!terminal)end.terminal=false;
+    }
+  }
+  const proven=new Set([...ends].filter(([,end])=>end.terminal&&!end.invalid).map(([id])=>data.poPatterns[id]));
+  cache.set(data,proven);
+  return proven;
+}
 // RED publica San Joaquín como ida del 103; en V173 los patrones
 // correspondientes a San Luis de Macul terminan en PD620. Revalidar
-// sentido, destino y pertenencia al terminal del patrón en cada paradero.
+// sentido, destino y terminal final del patrón en cada paradero.
 function hasRoute103DestinationProof(data,stop){
   const patterns=redIndexedStopPatterns(data,stop).filter(p=>busNorm(data.r[p[0]]?.[0])==='103');
-  if(!patterns.length)return false;
-  const terminalPatterns=new Set(redIndexedStopPatterns(data,'pd620'));
-  return patterns.every(p=>p[1]===0&&redDestinationKey(data.d[p[3]])==='san luis de macul'&&terminalPatterns.has(p));
+  if(!patterns.length||!patterns.every(p=>p[1]===0&&redDestinationKey(data.d[p[3]])==='san luis de macul'))return false;
+  const proven=route103TerminalPatterns(data);
+  return patterns.every(p=>proven.has(p));
 }
 function redStopDestinationAliasProof(data,stop){
   let patterns;

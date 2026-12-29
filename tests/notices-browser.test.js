@@ -1,11 +1,16 @@
 const assert=require('node:assert/strict');
 const {chromium,firefox,webkit}=require('playwright');
+const {selectMode}=require('./helpers/navigation.cjs');
 const stamp='2026-12-29T18:00:00Z';
 const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
 {id:'metro:l1',operator:'metro',title:'Línea 1 · Los Héroes',detail:'Estación sin detención',status:'active',source:'Metro',url:'https://www.metro.cl/',observedAt:stamp},
 {id:'metro:l5',operator:'metro',title:'Línea 5 · Baquedano',detail:'Incidencia anterior',status:'resolved',source:'Metro',url:'https://www.metro.cl/',observedAt:stamp,resolvedAt:stamp}
 ]},red:{status:'ok',observedAt:stamp,nos:{state:'Sin alteraciones',detail:''},notices:[
-{id:'red:211',operator:'red',title:'211 · Santiago',detail:'<img src=x onerror=alert(1)> Desvío anunciado',status:'published',period:'29 Dic 2026 - Hasta que terminen las obras',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp}
+{id:'red:211',operator:'red',title:'211 · Santiago',detail:'<img src=x onerror=alert(1)> Desvío anunciado',status:'published',period:'29 Dic 2026 - Hasta que terminen las obras',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
+{id:'red:urgent',operator:'red',title:'102 · Santiago',detail:'Desvío por emergencia en servicio',status:'published',period:'29 Dic 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
+{id:'red:old',operator:'red',title:'103 · Santiago',detail:'Desvío por incendio',status:'published',period:'15 Dic 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
+{id:'red:work',operator:'red',title:'104 · Santiago',detail:'Desvío por trabajos programados',status:'active',period:'29 Dic 2026 - 30 Dic 2026',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp}
+
 ]}};
 (async()=>{
  const names=process.env.TEST_ENGINE?[process.env.TEST_ENGINE]:['chromium'];
@@ -21,8 +26,34 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await page.clock.install({time:new Date('2026-12-29T18:00:00Z')});
   await page.goto('http://127.0.0.1:4173/');
   assert.equal(requests,0);
-  await page.locator('[data-mode=avisos]').click();
-  await page.getByText('Estación sin detención').waitFor();
+  await page.locator('#arrivalMode').selectOption('metro');
+  const contextual=page.locator('.metro-context');
+  await contextual.getByText('Incidencias actuales de Metro').waitFor();
+  assert.match(await contextual.innerText(),/Los Héroes.*Estación sin detención/s);
+  assert.equal(requests,1);
+  assert.ok(await page.locator('#arrivalsPanel .metro-context').isVisible());
+  await selectMode(page,'daily');
+  assert.ok(await page.locator('#dailyPanel .metro-context').isVisible());
+  await page.locator('#dailyDate').fill('2027-01-02');
+  assert.equal(await contextual.isVisible(),false);
+  await page.locator('#dailyDate').fill('2026-12-29');
+  assert.ok(await contextual.isVisible());
+  await page.locator('#dailyMode').selectOption('tren');
+  assert.equal(await contextual.isVisible(),false);
+  await page.locator('#dailyMode').selectOption('metro');
+  await selectMode(page,'planner');
+  assert.ok(await page.locator('#plannerPanel .metro-context').isVisible());
+  await page.locator('#plannerDate').fill('2027-01-02');
+  assert.equal(await contextual.isVisible(),false);
+  await page.locator('#plannerDate').fill('2026-12-29');
+  assert.ok(await contextual.isVisible());
+  await selectMode(page,'last');
+  assert.ok(await page.locator('#lastPanel .metro-context').isVisible());
+  await selectMode(page,'sheets');
+  assert.ok(await page.locator('#sheetsPanel .metro-context').isVisible());
+  await contextual.getByRole('button',{name:'Ver todos los avisos'}).click();
+  await page.locator('#noticeResults').getByText('Estación sin detención').waitFor();
+  assert.equal(await contextual.isVisible(),false);
   assert.equal(requests,1);
   assert.match(await page.locator('#avisosPanel #newYearNotice').innerText(),/Año Nuevo 2027/);
   const disclosure=page.locator('#avisosPanel #newYearNotice details');
@@ -40,24 +71,56 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
 
   assert.match(await page.locator('#noticeResults').innerText(),/15:00/);
   assert.equal(await page.locator('#noticeResults img').count(),0);
+  const redNotice=page.locator('details[data-notice-id="red:red:211"]');
+  const redOld=page.locator('details[data-notice-id="red:red:old"]');
+  const redWork=page.locator('details[data-notice-id="red:red:work"]');
+  const metroUrgent=page.locator('li.notice-priority').filter({hasText:'Los Héroes'});
+  const redUrgent=page.locator('li.notice-priority').filter({hasText:'102 · Santiago'});
+  assert.equal(await metroUrgent.isVisible(),true);
+  assert.equal(await redUrgent.isVisible(),true);
+  assert.equal(await page.locator('li.notice-priority').count(),2);
+  assert.equal(await redNotice.evaluate(e=>e.open),false);
+  assert.equal(await redOld.evaluate(e=>e.open),false);
+  assert.equal(await redWork.evaluate(e=>e.open),false);
+  assert.equal(await redNotice.locator('.notice-detail').isVisible(),false);
+  assert.equal(await redNotice.locator('summary').getByText('211 · Santiago').isVisible(),true);
+  assert.match(await redNotice.locator('summary').innerText(),/Publicado, sin fecha de término/);
+  await redNotice.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await redNotice.evaluate(e=>e.open),true);
+  assert.equal(await redNotice.getByText('Ver aviso oficial').isVisible(),true);
+  await page.locator('#noticeRefresh').click();
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  assert.equal(await redNotice.evaluate(e=>e.open),true);
+  await redNotice.locator('summary').click();
+  assert.equal(await redNotice.evaluate(e=>e.open),false);
+  await redNotice.locator('summary').click();
+
   await page.locator('#noticeOperator').selectOption('metro');
   assert.equal(await page.getByText('211 · Santiago').count(),0);
   await page.locator('#noticeStatusFilter').selectOption('ended');
   assert.ok(await page.locator('#avisosPanel #newYearNotice').isHidden());
   await page.getByText('Normalización observada',{exact:true}).waitFor();
+  assert.equal(await page.locator('details[data-notice-id="metro:metro:l5"]').evaluate(e=>e.open),false);
   await page.locator('#noticeOperator').selectOption('efe');
   assert.match(await page.locator('#noticeResults').innerText(),/sin fuente automatizada verificada/);
   await page.locator('#noticeOperator').selectOption('all');
   await page.locator('#noticeStatusFilter').selectOption('current');
+  assert.equal(await redNotice.evaluate(e=>e.open),true);
   failed=true;
   await page.locator('#noticeRefresh').click();
   await page.getByText('No se pudieron actualizar los avisos.',{exact:false}).waitFor();
   assert.match(await page.locator('#noticeResults').innerText(),/Información guardada/);
+  assert.equal(await page.locator('details[data-notice-id="red:red:urgent"]').evaluate(e=>e.open),false);
+  assert.equal(await metroUrgent.getByText('Incidencia guardada').isVisible(),true);
   assert.doesNotMatch(await page.locator('#noticeResults').innerText(),/Sin incidencias informadas/);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
   await page.locator('[data-mode=arrivals]').click();
   assert.ok(await page.locator('#avisosPanel').isHidden());
+  assert.match(await contextual.innerText(),/Estado actual no confirmado/);
+  await page.locator('#arrivalMode').selectOption('bus');
+  assert.equal(await contextual.isVisible(),false);
   assert.deepEqual(errors,[]);
   await ctx.close();
   console.log('Avisos: '+width+' px, filtros, hora Santiago, caché, fallo, navegación.');

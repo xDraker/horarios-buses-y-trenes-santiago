@@ -7,7 +7,9 @@ La quinta categoría consulta un endpoint de solo lectura del backend existente,
 - RED: `https://www.red.cl/estado-del-servicio/`. Se conserva el texto publicado, fecha/rango y enlace; una fecha de término vencida no confirma que las obras estén resueltas. Los anuncios sin término se distinguen de la vigencia confirmada.
 - EFE: solo estado general de Nos publicado por RED. Rancagua y San Fernando tienen enlaces a los canales oficiales, no un estado inferido. No se utiliza API de X ni servicios de pago.
 - Actualización: al abrir la pestaña, botón manual o cada 120 segundos mientras está visible. El servidor comparte caché por fuente (Metro 120 s, RED 300 s) y limita el tamaño de la respuesta de origen. Si falla, se mantiene la última información con una advertencia de antigüedad.
-- Offline: el código de la pestaña se descarga con la PWA; si ya se consultaron avisos, se muestra la última instantánea local explícitamente como guardada.
+- Presentación: avisos ordinarios y finalizados plegados, con título y estado visibles; se conserva su apertura entre filtros y actualizaciones. Incidencias activas de Metro y contingencias expresas de RED publicadas el mismo día permanecen desplegadas. RED no proporciona gravedad estructurada: no se interpreta una obra vigente como urgente ni se eleva un aviso guardado de RED a incidencia actual.
+- Contexto Metro: las incidencias activas se muestran en llegadas de Metro, salidas de trenes y planificador/primeros y últimos trenes para hoy, y tablas Metro. Las consultas de fecha futura y los modos exclusivos de buses/EFE no muestran contingencias actuales. Se comparte la consulta ya existente y se identifica si está guardada; nunca altera el algoritmo de horarios.
+- Offline: antes de consultar avisos desde una PWA controlada por el service worker se comprueba la conexión al origen con HEAD, que no usa la caché ni descarga horarios. Si la conexión no está disponible no se consulta el backend. El código de la pestaña se descarga con la PWA; si ya se consultaron avisos, se muestra la última instantánea local explícitamente como guardada.
 
 ## Despliegue
 

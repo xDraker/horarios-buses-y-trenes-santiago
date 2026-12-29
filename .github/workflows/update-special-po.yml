@@ -1,0 +1,81 @@
+name: Actualizar PO especial DTPM
+on:
+  schedule:
+    - cron: '45 9 * * *'
+      timezone: America/Santiago
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validar sin publicar
+        type: boolean
+        default: true
+      force:
+        description: Revalidar aunque el ZIP no cambie
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: excel-publish
+  cancel-in-progress: false
+  queue: max
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/checkout@v7
+        with:
+          repository: xDraker/RED-TS-Updater-GO
+          ref: c5faafb4ff01612da2293394b479135a40735774
+          path: .redts-engine
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl==3.1.5
+      - name: Compilar motor con horas operacionales extendidas
+        run: |
+          python tools/patch_special_engine.py .redts-engine
+          cp tools/redts_headless.go .redts-engine/headless_cli.go
+          cd .redts-engine
+          go mod tidy
+          go mod verify
+          go build -o "$RUNNER_TEMP/redts-special" .
+      - name: Descargar y validar PO especiales por fecha
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          args=()
+          if [[ "$DRY_RUN" == 'true' ]]; then args+=(--dry-run); fi
+          if [[ "$FORCE" == 'true' ]]; then args+=(--force); fi
+          python tools/update_special_po.py --engine "$RUNNER_TEMP/redts-special" --artifact "$RUNNER_TEMP/po-special" "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PO-especial-validado
+          path: ${{ runner.temp }}/po-special/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Publicar solo el conjunto especial validado
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || !inputs.dry_run)
+        run: |
+          git add po-special-data.json.gz
+          if git diff --cached --quiet; then exit 0; fi
+          python tools/bump_version.py
+          git add index.html manifest.json README.md service-worker.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Actualizar PO especial oficial por fecha'
+          git pull --rebase origin main
+          git push origin HEAD:main

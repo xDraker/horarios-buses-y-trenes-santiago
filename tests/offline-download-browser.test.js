@@ -10,7 +10,7 @@ const {selectMode}=require('./helpers/navigation.cjs');
 const root=path.resolve(__dirname,'..');
 const marker=JSON.parse(fs.readFileSync(path.join(root,'gtfs-source.json')));
 const efe=JSON.parse(fs.readFileSync(path.join(root,'efe-trips.json')));
-const assets=['gtfs-source.json','gtfs-data.json','bus-data.json.gz','po-data.json','efe-trips.json','data.json','redts-data.json.gz.b64','redts-first-departures.json.gz.b64','gtfs-data.json.gz.b64'];
+const assets=['gtfs-source.json','gtfs-data.json','bus-data.json.gz','po-data.json','po-official-source.json','po-special-data.json.gz','efe-trips.json','data.json','redts-data.json.gz.b64','redts-first-departures.json.gz.b64','gtfs-data.json.gz.b64'];
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.gz':'application/gzip','.b64':'text/plain'};
 const version=fs.readFileSync(path.join(root,'service-worker.js'),'utf8').match(/APP_ASSET_VERSION = '([^']+)'/)[1];
 const requests=[],served=[];

@@ -13,10 +13,14 @@ import json
 import re
 import subprocess
 import tempfile
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
 from html.parser import HTMLParser
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import update_po
@@ -50,7 +54,14 @@ def request(url, method='GET'):
     if not official(url):
         raise ValueError('URL no oficial')
     req = urllib.request.Request(url, method=method, headers={'User-Agent':'HorariosPOUpdater/1.0'})
-    return urllib.request.build_opener(OfficialRedirect()).open(req, timeout=120)
+    opener=urllib.request.build_opener(OfficialRedirect())
+    for attempt,delay in enumerate((15,45,0)):
+        try:return opener.open(req,timeout=120)
+        except (urllib.error.URLError,TimeoutError) as exc:
+            if isinstance(exc,urllib.error.HTTPError) and exc.code not in (429,502,503,504):raise
+            if not delay:raise
+            print(f'DTPM temporalmente indisponible; reintento {attempt+1} en {delay}s')
+            time.sleep(delay)
 
 
 class ConsolidatedLinks(HTMLParser):
@@ -125,7 +136,15 @@ def validate_units(routes, today=None):
 def convert_products(root, folder):
     baseline=json.loads((root/'po-data.json').read_text(encoding='utf-8'))
     incoming=update_po.convert(folder/EXCELS[1]);validate_units(update_po.validate_routes(incoming))
-    new_po=update_po.retain_history(baseline,incoming,False)
+    special_pairs=[]
+    special_file=root/'po-special-data.json.gz'
+    if special_file.exists():
+        with gzip.open(special_file,'rt',encoding='utf-8') as stream:special=json.load(stream)
+        if special.get('schema')!=1:raise ValueError('Metadatos PO especial inválidos')
+        for package in special['packages']:
+            if not official(package['source']):raise ValueError('Fuente especial no oficial')
+            for group in package['groups']:special_pairs.extend(group.get('reassignments',[]))
+    new_po=update_po.retain_history(baseline,incoming,False,official_full=True,observed_on=update_gtfs.today_santiago().isoformat(),special_pairs=special_pairs)
     # El histórico PO conserva los intervalos anteriores sin modificar el ordinario por fecha.
     po_bytes=json.dumps(new_po,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode()
     table=update_excel.convert(folder/EXCELS[0]);redts_bytes=base64.b64encode(gzip.compress(json.dumps(table,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode(),mtime=0))
@@ -153,13 +172,14 @@ def run(engine, archive_output, dry_run=False, force=False):
     with tempfile.TemporaryDirectory(prefix=".po-auto-",dir=root) as temp:
         folder=Path(temp);archive=folder/'consolidado.zip'
         sha,meta=download(url,archive)
+        downloaded_at=datetime.now(ZoneInfo("America/Santiago")).isoformat()
         if not force and previous.get('sha256')==sha and previous.get('engine')==ENGINE_SHA:
             print('PO oficial sin cambios (SHA-256)');return False
         products=folder/'productos.zip'
         subprocess.run([str(engine),'-source',str(archive),'-output',str(products),'-units',','.join(UNITS)],check=True)
         extract_products(products,folder)
         payloads=convert_products(root,folder)
-        metadata={'source':url,'sha256':sha,'http':meta,'engine':ENGINE_SHA,'units':list(UNITS),'routes':len(json.loads(payloads['po-data.json'])['routes'])}
+        metadata={'source':url,'sha256':sha,'http':meta,'engine':ENGINE_SHA,'units':list(UNITS),'routes':len(json.loads(payloads['po-data.json'])['routes']),'downloadedAt':downloaded_at}
         payloads[SOURCE_MARKER]=(json.dumps(metadata,ensure_ascii=False,indent=2)+'\n').encode()
         archive_output.parent.mkdir(parents=True,exist_ok=True);archive_output.write_bytes(products.read_bytes())
         if dry_run:

@@ -59,9 +59,38 @@ def is_partial_source(path):
     return bool(re.search(r"\bparcial\b", path.stem.replace("_", " "), re.IGNORECASE))
 
 
+# The ten explicitly reviewed families in PR #126. This is a lineage,
+# not a declaration of permanent operator transfers. Keep all physical
+# unit/TS variants and the original named worksheets.
+REASSIGNMENTS = {
+    "U15_B03": "U8_B03", "U15_B30N": "U8_B30N",
+    "U15_105": "U8_105", "U15_B20": "U8_B20", "U15_B29": "U8_B29",
+    "U4_105C": "U8_105C", "U15_B04": "U9_B04", "U4_F06": "U9_F06",
+    "U14_F25": "U9_F25", "U15_F25E": "U9_F25E",
+}
+
+
+def physical_identity(route):
+    return str(route["unit"]).strip().upper().removeprefix("U")+"|"+str(route["ts"]).strip().upper()
+
+
+def sheet_identity(route):
+    return str(route["id"]).strip().upper()
+
+
+def lineage(route, aliases=None):
+    key=sheet_identity(route)
+    return (aliases or {}).get(physical_identity(route),route.get("lineage") or REASSIGNMENTS.get(key,key))
+
+
+def known_lineage(route,aliases=None):
+    key=sheet_identity(route)
+    return key in REASSIGNMENTS or key in REASSIGNMENTS.values() or physical_identity(route) in (aliases or {})
+
+
 def validate_routes(data):
     routes = data["routes"]
-    if not routes or len({r["id"] for r in routes}) != len(routes):
+    if not routes or len({sheet_identity(r) for r in routes}) != len(routes) or len({physical_identity(r) for r in routes}) != len(routes):
         raise ValueError("Empty or duplicate PO routes")
     expected = {d+"|"+p for d in ("Laboral", "Sábado", "Domingo y Festivos")
                 for p in ("Diurno", "Nocturno")}
@@ -81,9 +110,9 @@ def merge_partial(existing, incoming):
         raise ValueError("Incomplete existing PO baseline")
     if any(not any(r["groups"].values()) for r in updates):
         raise ValueError("Partial PO contains a route without departures")
-    by_id = {r["id"]: r for r in updates}
+    by_id = {physical_identity(r): r for r in updates}
     # Keep original ordering and preserve every route absent from the workbook.
-    merged = [by_id.pop(r["id"], r) for r in previous]
+    merged = [by_id.pop(physical_identity(r), r) for r in previous]
     merged.extend(by_id.values())
     result = {**existing, "routes": merged}
     validate_routes(result)
@@ -101,13 +130,113 @@ def validity_range(route):
     return start, end
 
 
-def retain_history(existing, incoming, partial):
+def select_ordinary_routes(data, day):
+    """Use dated records; permanent assignment events only come from the
+    verified ordinary consolidated workflow. No expiry is extended."""
+    selected={}
+    for route in data.get("history",data.get("routes",[])):
+        start,end=validity_range(route)
+        if not start<=day<=end:continue
+        key=physical_identity(route)
+        if key not in selected or start>=selected[key][0]:selected[key]=(start,route)
+    families={}
+    for start,route in selected.values():families.setdefault(lineage(route,data.get("ordinary_lineages",{})),[]).append((start,route))
+    result=[]
+    assignments=data.get("ordinary_assignments",{})
+    for key,rows in families.items():
+        events=[e for e in assignments.get(key,[]) if e["from"]<=day]
+        if events:
+            assigned=max(events,key=lambda e:e["from"])["identity"]
+            result.extend(r for _,r in rows if physical_identity(r)==assigned)
+        elif len(rows)>1:
+            # Newer dated ordinary/partial timetable takes priority only
+            # within its own validity. Keep equally dated variants distinct.
+            latest=max(start for start,_ in rows)
+            result.extend(r for start,r in rows if start==latest)
+        else:result.extend(r for _,r in rows)
+    return result
+
+
+def verified_ordinary_lineages(existing,incoming,special_pairs):
+    """Link exact historical special pairs only upon their subsequent
+    appearance in the complete ordinary consolidated PO. Neither a special
+    package on its own nor an equal public code establishes permanence."""
+    aliases=dict(existing.get("ordinary_lineages",{}))
+    prior=[*existing.get("history",[]),*existing.get("routes",[])]
+    def exact(route,ref):
+        return physical_identity(route)==physical_identity(ref) and str(route["route"]).strip().upper()==str(ref["route"]).strip().upper()
+    for pair in special_pairs:
+        before=[r for r in prior if exact(r,pair["from"])]
+        after=[r for r in incoming["routes"] if exact(r,pair["to"])]
+        if not before or len(after)!=1:continue
+        old,new=before[-1],after[0]
+        key=lineage(old,aliases)
+        target=lineage(new,aliases)
+        if known_lineage(new,aliases) and target!=key:
+            raise ValueError("Asignación ordinaria incompatible para "+physical_identity(new))
+        aliases[physical_identity(old)]=key
+        aliases[physical_identity(new)]=key
+    return aliases
+
+
+def confirm_ordinary_assignments(existing,incoming,observed_on,aliases):
+    """Full official ordinary import only: exactly one member of a known
+    family in that consolidated PO, with previous evidence of another unit/TS.
+    Store effective assignments as a timeline, not an eternal fixed map.
+    A later ordinary source may confirm the previous identity again."""
+    events={key:[dict(e) for e in values] for key,values in existing.get("ordinary_assignments",{}).items()}
+    previous=[*existing.get("history",[]),*existing.get("routes",[])]
+    for key in set(REASSIGNMENTS.values())|set(aliases.values()):
+        candidates=[r for r in incoming["routes"] if lineage(r,aliases)==key]
+        if len(candidates)!=1:continue
+        route=candidates[0];start,end=validity_range(route)
+        if end<observed_on:continue
+        identity=physical_identity(route)
+        # The explicit lineage must also agree on the public service code.
+        former=[r for r in previous if lineage(r,aliases)==key and physical_identity(r)!=identity
+                and str(r["route"]).strip().upper()==str(route["route"]).strip().upper()]
+        if not former and key not in events:continue
+        timeline=sorted(events.get(key,[]),key=lambda e:e["from"])
+        # Retract a not-yet-effective announcement only upon a verified
+        # replacement, never when a special PO or incomplete source arrives.
+        timeline=[e for e in timeline if e["from"]<=observed_on or e["identity"]==identity]
+        if timeline and timeline[-1]["identity"]==identity:
+            events[key]=timeline
+            continue
+        if (timeline and start<=timeline[-1]["from"]) or any(validity_range(r)[0]>start for r in former):
+            # Old spreadsheet validity can predate a subsequent change.
+            # Observed ordinary replacement must not rewrite past assignments.
+            start=max(observed_on,start)
+        event={"from":start,"identity":identity,"unit":str(route["unit"]),
+               "ts":str(route["ts"]),"source":"PO ordinario oficial"}
+        if timeline and timeline[-1]["from"]==start:timeline[-1]=event
+        else:timeline.append(event)
+        events[key]=timeline
+    return {key:values for key,values in events.items() if values}
+
+
+def retain_history(existing, incoming, partial, official_full=False, observed_on=None, special_pairs=()):
     current = merge_partial(existing, incoming) if partial else incoming
+    aliases=existing.get("ordinary_lineages",{})
+    if official_full:
+        if partial or observed_on is None:raise ValueError("Reasignación definitiva requiere PO ordinario consolidado oficial")
+        aliases=verified_ordinary_lineages(existing,incoming,special_pairs)
     history = {}
     for route in [*existing.get("history", []), *existing.get("routes", []), *incoming["routes"]]:
         start, end = validity_range(route)
-        history[(route["id"], start, end)] = {**route, "valid_from": start, "valid_to": end}
-    return {**current, "history": list(history.values())}
+        item={**route,"valid_from":start,"valid_to":end}
+        if known_lineage(route,aliases):item["lineage"]=lineage(route,aliases)
+        history[(physical_identity(route),start,end)] = item
+    assignments=existing.get("ordinary_assignments",{})
+    if official_full:
+        if partial or observed_on is None:raise ValueError("Reasignación definitiva requiere PO ordinario consolidado oficial")
+        assignments=confirm_ordinary_assignments(existing,incoming,observed_on,aliases)
+    result={**current,"history":list(history.values())}
+    if aliases:result["ordinary_lineages"]=aliases
+    else:result.pop("ordinary_lineages",None)
+    if assignments:result["ordinary_assignments"]=assignments
+    else:result.pop("ordinary_assignments",None)
+    return result
 
 
 def main():

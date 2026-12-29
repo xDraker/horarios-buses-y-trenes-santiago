@@ -3,7 +3,7 @@
 //   así se ve el horario más reciente con conexión y sigue funcionando sin ella.
 // - Archivos versionados (?v=...): caché primero, porque su URL cambia al publicar.
 // Sube APP_ASSET_VERSION en cada publicación para renovar la caché.
-const APP_ASSET_VERSION = '20261229-1315';
+const APP_ASSET_VERSION = '20261229-po-special-lineage';
 const CACHE = 'horarios-' + APP_ASSET_VERSION;
 const NETWORK_TIMEOUT_MS = 3500;
 
@@ -15,6 +15,7 @@ const OFFLINE_FILES = [
   './', 'aviso-legal.html', 'favicon.png', 'ai-label-symbol-assisted.svg',
   'ai-label-assisted-es.svg', 'transit-icon.svg',
   'gtfs-source.json', 'gtfs-data.json', 'bus-data.json.gz', 'po-data.json',
+  'po-official-source.json', 'po-special-data.json.gz',
   'efe-trips.json', 'data.json', 'redts-data.json.gz.b64',
   'redts-first-departures.json.gz.b64', 'gtfs-data.json.gz.b64',
   ...['app.js', 'transit-clock.js', 'visitor-counter.js', 'offline-download.js',
@@ -170,6 +171,11 @@ async function checkOfflineAsset(file, bytes, details) {
     if (b.length !== 8 || b[0] !== 137 || b[1] !== 80 || b[2] !== 78 || b[3] !== 71) throw new Error('Imagen inválida');
     return;
   }
+  if (name === 'po-special-data.json.gz') {
+    const data = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    if (data.schema !== 1 || !Array.isArray(data.packages) || data.packages.some(p => !Array.isArray(p.groups) || !p.downloadedAt)) throw new Error('PO especial inválido');
+    return;
+  }
   if (name.endsWith('.gz')) {
     const b = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
     if (b.length !== 2 || b[0] !== 31 || b[1] !== 139) throw new Error('Datos de buses inválidos');
@@ -210,6 +216,8 @@ async function checkOfflineAsset(file, bytes, details) {
       details.feedVersion = data.version; details.feedStart = data.feedStart; details.feedEnd = data.feedEnd;
     } else if (name === 'gtfs-data.json') {
       if (data.feedStart !== details.feedStart || data.feedEnd !== details.feedEnd || !data.trips?.length) throw new Error('GTFS ferroviario y marcador no coinciden');
+    } else if (name === 'po-official-source.json') {
+      if (!data.source || !/^[a-f0-9]{64}$/.test(data.sha256)) throw new Error('Metadatos PO inválidos');
     } else if (name === 'po-data.json') {
       if (!data.routes?.length) throw new Error('PO sin recorridos');
     } else if (name === 'data.json') {

@@ -38,6 +38,13 @@ git archive HEAD | tar -x -C "$lab"
 for source in gtfs-data.json gtfs-source.json bus-data.json.gz po-data.json efe-trips.json data.json redts-data.json.gz.b64 redts-first-departures.json.gz.b64 gtfs-data.json.gz.b64; do
   git show "$fixture_sha:$source" > "$lab/$source"
 done
+# Historical regression fixtures represent the original ordinary timetable.
+# Special overlays are tested separately with the current real-source fixture.
+python - "$lab" <<'PYFIXTURE'
+from pathlib import Path
+import gzip,sys
+Path(sys.argv[1],'po-special-data.json.gz').write_bytes(gzip.compress(b'{"schema":1,"packages":[]}',mtime=0))
+PYFIXTURE
 echo "Regresiones históricas: aplicación candidata con datos congelados en $fixture_sha"
 start_server "$lab"
 (
@@ -53,6 +60,7 @@ stop_server
 echo 'Regresiones con fuentes actuales, sin reemplazar archivos del checkout'
 start_server "$root"
 node tests/current-gtfs-browser.test.js
+node tests/po-special-browser.test.js
 node tests/l5-express-browser.test.js
 node tests/frontend-audit2-browser.test.js
 for engine in chromium firefox webkit; do

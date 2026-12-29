@@ -21,6 +21,7 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   await page.route('**/gtfs-source.json',r=>{markerHits++;return r.fulfill({json:{...marker,version:'V-MARKER-FIXTURE'}});});
   await page.clock.setFixedTime(new Date('2026-12-28T07:30:00-03:00'));
   await page.goto(site,{waitUntil:'domcontentloaded'});
+  await page.locator('#sourcesCoverage summary').click();
   await page.waitForFunction(()=>document.querySelector('#railFeedCoverage').textContent.includes('V-MARKER-FIXTURE'));
   assert.match(await page.locator('#railFeedCoverage').innerText(),/GTFS ferroviario \(metadatos\)/);
   assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses (metadatos): V-MARKER-FIXTURE · '+dateFmt(marker.feedStart)+' a '+dateFmt(marker.feedEnd));

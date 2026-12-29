@@ -1303,10 +1303,15 @@ function redtsEffectiveDate(){
   const choice=$('redtsSpecialDate')?.value;
   return choice==='auto'?dateISO():choice||'';
 }
+function redtsAutomaticDay(){
+  return redtsDayKey(poDayInfo(redtsEffectiveDate()||dateISO()).day);
+}
 function setRedtsDateDay(){
-  const date=redtsEffectiveDate();
-  const active=date&&poSpecialGroups(poSpecialData,date).some(g=>g.annex1?.some(r=>redtsDayKey(r[3])===redtsDayKey(poDayInfo(date).day)));
-  $('redtsDaySelect').value=active?redtsDayKey(poDayInfo(date).day):'todos';
+  const select=$('redtsDaySelect'),day=redtsAutomaticDay();
+  const labels={laboral:'Laboral (DLN)',sabado:'Sábado',domingo:'Domingo y festivos'};
+  const auto=select?.querySelector('option[value="auto"]');
+  if(auto)auto.textContent='Automático · '+labels[day];
+  return select?.value==='auto'?day:select?.value||'todos';
 }
 function configureRedtsSpecialDates(){
   const select=$('redtsSpecialDate');if(!select)return;
@@ -1314,8 +1319,12 @@ function configureRedtsSpecialDates(){
   const previous=pendingAutoRefreshState?.fields.redtsSpecialDate?.value??select.value;
   select.replaceChildren(new Option('Vigente hoy (automático)','auto'),new Option('Ordinario',''),...dates.map(d=>new Option('Vigente el '+dateLabel(d),d)));
   select.value=['auto','',...dates].includes(previous)?previous:'auto';
-  const savedAt=pendingAutoRefreshState?.savedAt;
-  if(!pendingAutoRefreshState?.fields.redtsDaySelect||(select.value==='auto'&&Number.isFinite(savedAt)&&santiagoNow(new Date(savedAt)).date!==dateISO()))setRedtsDateDay();
+  const date=redtsEffectiveDate(),day=redtsAutomaticDay();
+  const active=date&&poSpecialGroups(poSpecialData,date).some(g=>g.annex1?.some(r=>redtsDayKey(r[3])===day));
+  // Mantener la selección manual; el PO especial inicia en automático como antes
+  // iniciaba en el tipo de día efectivo, pero ahora sigue el calendario.
+  if(!pendingAutoRefreshState?.fields.redtsDaySelect&&active&&$('redtsDaySelect').value==='todos')$('redtsDaySelect').value='auto';
+  setRedtsDateDay();
   const field=$('redtsSpecialField');if(field)field.hidden=!dates.length;
 }
 function renderRedts(){
@@ -1325,7 +1334,7 @@ function renderRedts(){
   redtsDisplaySheet=sheet;
   const target=document.getElementById('redtsTableWrap');
   // La recarga restaura los controles antes de cargar la hoja.
-  redtsSelectedDay=$('redtsDaySelect').value||'todos';
+  redtsSelectedDay=setRedtsDateDay();
   configureRedtsColumns(sheet);
   const download=redtsDownloadDate(redts,redtsHeaderRowIndex);
   const sheetName=String(sheet.name??'').trim();
@@ -1392,8 +1401,8 @@ function applyRedtsSearch(){
     resultCount.textContent='No se reconoció la columna de código de servicio.';
     return;
   }
-  const dayLabel={todos:'Todos',laboral:'Laboral (DLN)',sabado:'Sábado',domingo:'Domingo'}[redtsSelectedDay];
-  resultCount.textContent=hasQuery?shown+' de '+total+' registros':shown.toLocaleString('es-CL')+' registros · '+dayLabel;
+  const dayLabel={todos:'Todos',laboral:'Laboral (DLN)',sabado:'Sábado',domingo:'Domingo y festivos'}[redtsSelectedDay];
+  resultCount.textContent=hasQuery?shown+' de '+total+' registros':shown.toLocaleString('es-CL')+' registros · '+($('redtsDaySelect').value==='auto'?'Automático · ':'')+dayLabel;
 }
 function loadRedts(){return fetch('redts-data.json.gz.b64').then(r=>{if(!r.ok)throw Error('No se pudo cargar redts-data.json.gz.b64');return r.text()}).then(async b64=>{const bytes=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const payload=await new Response(stream).json();const sheet=Array.isArray(payload.sheets)?payload.sheets[0]:payload;if(!sheet||!Array.isArray(sheet.rows))throw Error('La estructura de la tabla RED no es válida');sheet.rows=sheet.rows.map(row=>row.map(cell=>cell&&typeof cell==='object'&&Object.prototype.hasOwnProperty.call(cell,'v')?cell:{v:cell}));return sheet})}
 function busDateKey(value){return value.replaceAll('-','');}
@@ -2385,7 +2394,7 @@ arrivalOptions();
 initRailStartup();
 loadEfe();
 $('redtsSpecialDate')?.addEventListener('change',()=>{setRedtsDateDay();if(redts)renderRedts();});
-$('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsExactSearch')?.addEventListener('change',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{redtsSelectedDay=$('redtsDaySelect').value;if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
+$('redtsSearchInput').addEventListener('input',applyRedtsSearch);$('redtsExactSearch')?.addEventListener('change',applyRedtsSearch);$('redtsDaySelect').addEventListener('change',()=>{if(redts)renderRedts();});$('redtsClearSearch').addEventListener('click',()=>{$('redtsSearchInput').value='';applyRedtsSearch();});
 $('swapStations').addEventListener('click',()=>{const a=$('originInput'),b=$('destinationInput');[a.value,b.value]=[b.value,a.value];});
 ['originInput','destinationInput','plannerTime'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runPlanner();}));
 
@@ -3208,4 +3217,4 @@ window.setInterval(renderNewYearNotice,60000);
 $('noticeOperator')?.addEventListener('change',renderNewYearNotice);
 $('noticeStatusFilter')?.addEventListener('change',renderNewYearNotice);
 let displayedSpecialDay=dateISO();
-window.setInterval(()=>{const date=dateISO();if(date!==displayedSpecialDay){displayedSpecialDay=date;if(poSpecialData)showPoSpecialCoverage(poSpecialData);if(poColorData)refreshPoOperatorColors(poColorData);if(redts&&$('redtsSpecialDate')?.value==='auto'){setRedtsDateDay();renderRedts();}}},60000);
+window.setInterval(()=>{const date=dateISO();if(date!==displayedSpecialDay){displayedSpecialDay=date;if(poSpecialData)showPoSpecialCoverage(poSpecialData);if(poColorData)refreshPoOperatorColors(poColorData);if(redts&&($('redtsSpecialDate')?.value==='auto'||($('redtsSpecialDate')?.value===''&&$('redtsDaySelect')?.value==='auto'))){renderRedts();}}},60000);

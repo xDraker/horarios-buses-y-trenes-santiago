@@ -107,6 +107,64 @@ function dateLabel(dateValue){
   const d=new Date(dateValue+'T12:00:00');
   return new Intl.DateTimeFormat('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);
 }
+// Avisos de Año Nuevo 2027: información publicada por los operadores,
+// separada de GTFS/PO. Las horas y el vencimiento se evalúan en Santiago.
+function newYearNoticeKeys(now,mode,transport,selectedDate){
+  if(now.date<'2026-12-29'||now.date>'2027-01-01')return [];
+  const before=seconds=>now.date<'2027-01-01'||now.seconds<seconds;
+  // Llegadas y tablas sin fecha: aviso anticipado. Consultas fechadas:
+  // solo 31 de diciembre y 1 de enero.
+  if(selectedDate&&!['2026-12-31','2027-01-01'].includes(selectedDate))return [];
+  const red=['po','bus','redts'].includes(mode)||(mode==='arrivals'&&transport==='bus');
+  const metro=['last','planner','sheets'].includes(mode)||(['arrivals','daily'].includes(mode)&&['metro','all'].includes(transport));
+  const keys=[];
+  if(metro&&before(3600))keys.push('metro');
+  if(red){
+    if(now.date<'2027-01-01'&&selectedDate!=='2027-01-01')keys.push('red-day');
+    if(before(5*3600+30*60))keys.push('red-night-long');
+    if(before(3600))keys.push('red-night-short');
+    if(before(8*3600))keys.push('red-116');
+  }
+  return keys;
+}
+function renderNewYearNotice(){
+  const mode=document.querySelector('.mode-button.active')?.dataset.mode||'arrivals';
+  const dateId={daily:'dailyDate',po:'poDate',planner:'plannerDate',last:'lastDate',bus:'busDate',redts:'redtsSpecialDate'}[mode];
+  const selected=dateId?$(dateId)?.value||'':'',date=/^\d{4}-\d{2}-\d{2}$/.test(selected)?selected:null;
+  const transport=mode==='arrivals'?$('arrivalMode')?.value:mode==='daily'?$('dailyMode')?.value:null;
+  const keys=newYearNoticeKeys(santiagoNow(),mode,transport,date);
+  const target=$({arrivals:'arrivalResults',daily:'dailyResults',po:'poResults',planner:'plannerResults',last:'lastTrainResults',bus:'busResults',sheets:'tableWrap',redts:'redtsTableWrap'}[mode]);
+  let notice=$('newYearNotice');
+  if(!target||!keys.length){
+    if(notice)notice.hidden=true;
+    return;
+  }
+  // Mantener los controles de consulta sobre el aviso y reutilizar un solo
+  // elemento para que la navegación y los lectores de pantalla no dupliquen.
+  if(!notice){
+    notice=document.createElement('aside');
+    notice.id='newYearNotice';notice.className='other-routes operational-warning';
+    notice.setAttribute('aria-label','Aviso de operación Año Nuevo 2027');
+    notice.setAttribute('aria-live','polite');
+  }
+  const state=keys.join('|');
+  if(notice.dataset.noticeKey!==state){
+    const blocks={
+      metro:'<p><b>Metro · 31/12 → 01/01, hasta las 01:00.</b> Extensión de L1 y L3, con combinación en Universidad de Chile. Ingreso solo por Los Héroes, Universidad de Chile, Santa Lucía, Universidad Católica y Parque Almagro. <a href="https://www.munistgo.cl/ano-nuevo-2027-conoce-la-programacion-desvios-y-medidas-de-seguridad-para-la-celebracion-en-la-torre-entel/" target="_blank" rel="noopener noreferrer">Anuncio municipal</a>.</p>',
+      'red-day':'<p><b>RED · jueves 31/12, desde las 12:30.</b> Aumento de oferta de buses.</p>',
+      'red-night-long':'<p><b>RED · viernes 01/01, 00:00–05:29.</b> Salidas adicionales: 104, 107, 201, 203n, 210, 301, 303, 346n, 401, 426, 506, 513, 712 y B30n.</p>',
+      'red-night-short':'<p><b>RED · viernes 01/01, 00:00–00:59.</b> Salidas adicionales: 119, 207, 405, 428, 508, 516 y B31n.</p>',
+      'red-116':'<p><b>RED · 116 con X, viernes 01/01, 07:00–08:00.</b> Refuerzo desde Santa Clara con Los Jardines hacia el centro de Santiago. <a href="https://www.red.cl/red-comunica/red-movilidad-refuerza-el-recorrido-116-para-la-fiesta-de-fin-de-ano-de-anyma-en-espacio-riesco/" target="_blank" rel="noopener noreferrer">Anuncio del 116</a>.</p>'
+    };
+    const icon='<svg class="warning-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.5 2.4 18a1.7 1.7 0 0 0 1.5 2.5h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 4.5a1.7 1.7 0 0 0-3.4 0Z"/><path d="M12 9v6"/><circle cx="12" cy="17.5" r=".6" fill="currentColor" stroke="none"/></svg>';
+    notice.innerHTML='<strong>'+icon+'<span>Operación especial · Año Nuevo 2027</span></strong>'+keys.map(key=>blocks[key]).join('')+
+      (keys.some(key=>['red-day','red-night-long','red-night-short'].includes(key))?'<p><a href="https://www.red.cl/red-comunica/red-movilidad-implementa-plan-especial-para-fiestas-de-fin-de-ano/" target="_blank" rel="noopener noreferrer">Plan especial RED</a>.</p>':'')+
+      '<p>Operación anunciada, no horarios de paso confirmados. Las tablas GTFS y PO pueden no incluir estos refuerzos o extensiones. Verifica la operación con el operador.</p>';
+    notice.dataset.noticeKey=state;
+  }
+  if(notice.nextElementSibling!==target)target.before(notice);
+  notice.hidden=false;
+}
 function buildIndex(dateValue,filterExpress=false){
   const includeExpress=(!filterExpress||expressAvailable(dateValue))&&$('showExpress')?.checked!==false;
   const cacheKey=dateValue+'|filterExpress:'+filterExpress+'|express:'+includeExpress;
@@ -3105,6 +3163,18 @@ Promise.all([fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO unavailable
 
 fetch('po-official-source.json').then(r=>{if(!r.ok)throw Error('PO no disponible');return r.json();}).then(meta=>showPoCoverage(meta)).catch(()=>showPoCoverage(null,true));
 ensureSpecialPoData();
+
+// El aviso también se actualiza al usar la navegación de respaldo,
+// cambiar los filtros, recuperar la app o cruzar un límite horario.
+const newYearNav=document.querySelector('.mode-switch');
+if(newYearNav)new MutationObserver(renderNewYearNotice).observe(newYearNav,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
+document.addEventListener('change',event=>{
+  if(['arrivalMode','dailyMode','dailyDate','poDate','plannerDate','lastDate','busDate','redtsSpecialDate'].includes(event.target.id))renderNewYearNotice();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderNewYearNotice();});
+window.addEventListener('pageshow',renderNewYearNotice);
+renderNewYearNotice();
+window.setInterval(renderNewYearNotice,60000);
 
 let displayedSpecialDay=dateISO();
 window.setInterval(()=>{const date=dateISO();if(date!==displayedSpecialDay){displayedSpecialDay=date;if(poSpecialData)showPoSpecialCoverage(poSpecialData);if(poColorData)refreshPoOperatorColors(poColorData);if(redts&&$('redtsSpecialDate')?.value==='auto'){setRedtsDateDay();renderRedts();}}},60000);

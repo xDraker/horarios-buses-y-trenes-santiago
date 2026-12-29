@@ -97,6 +97,7 @@ jobs:
           node tests/po-nearby.test.js
           node tests/po-ts.test.js
           node tests/po-special.test.js
+          node tests/newyear-notices.test.js
           node tests/redts-special-annex1.test.js
           node tests/lazy-workbooks.test.js
           node tests/scheduled-window.test.js

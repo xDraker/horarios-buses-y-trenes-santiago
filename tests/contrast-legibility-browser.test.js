@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
 const site=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
 const baseline=process.env.TEST_BASELINE==='1';
 const evidence=process.env.EVIDENCE_DIR;
-const modes=['arrivals','daily','po','planner','last','bus','sheets','redts'];
+const modes=['arrivals','daily','po','planner','last','bus','sheets','redts',...(baseline?[]:['avisos'])];
 const services=[
   {service:'103',destination:'San Joaquín',direction:'1',buses:[{eta:'En menos de 4 min',distance:1222}]},
   {service:'117',destination:'Departamental Ote.',direction:'1',buses:[{eta:'En menos de 2 min',distance:536}]}
@@ -92,7 +92,7 @@ function check(s,minimumSizes={}){
       if(!baseline)assert.ok(Number.parseFloat(results.prose.maxWidth)>0&&results.prose.width<=Number.parseFloat(results.prose.maxWidth)+1);
       results.cta=await page.locator('#searchArrivals').evaluate(e=>({bottom:e.getBoundingClientRect().bottom,height:innerHeight}));
       check(results.home,{'.source':12,'.brand small':11,'#arrivalSourceNote':13,'#arrivalsPanel .method-note p':14,'main > .footnote':13});
-      assert.equal(await page.locator('.mode-button').count(),8);
+      assert.equal(await page.locator('.mode-button').count(),baseline?8:9);
       if(!baseline)assert.ok(results.cta.bottom<=results.cta.height+(width===320?8:0),JSON.stringify(results.cta));
       await snap(page,'#arrivalsPanel .method-note','home',width);
       // The navigation and forms remain intact at all seven CSS widths.

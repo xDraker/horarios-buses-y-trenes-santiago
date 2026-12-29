@@ -286,7 +286,7 @@ const assert = require('node:assert/strict');
         await layout.goto('http://127.0.0.1:4173/', {waitUntil:'domcontentloaded'});
         assert.equal(await layout.getByRole('heading', {level:1}).count(), 1);
         assert.equal(await layout.locator('h1').innerText(), 'Horarios de Buses y Trenes en Santiago');
-        assert.equal(await layout.locator('.mode-switch .mode-button').count(), 8);
+        assert.equal(await layout.locator('.mode-switch .mode-button').count(), 9);
         assert.equal(await layout.locator('.panel-heading .eyebrow').count(), 0);
         const dimensions = await layout.evaluate(() => {
           const query = document.getElementById('searchArrivals').getBoundingClientRect();
@@ -295,7 +295,7 @@ const assert = require('node:assert/strict');
         assert.ok(dimensions.overflow <= 1, 'Desbordamiento del documento: '+width);
         assert.ok(dimensions.bottom <= dimensions.viewport + (width===320 ? 8 : 0),
           'La consulta RED debe quedar visible en el viewport: '+JSON.stringify({width,...dimensions}));
-        for (const mode of ['arrivals','daily','po','planner','last','bus','sheets','redts']) {
+        for (const mode of ['arrivals','daily','po','planner','last','bus','sheets','redts','avisos']) {
           await selectMode(layout,mode);
           assert.equal(await layout.locator('#'+mode+'Panel').isVisible(), true);
           assert.equal(await layout.locator('.mode-button[aria-pressed="true"]').count(), 1);

@@ -3,7 +3,7 @@
 //   así se ve el horario más reciente con conexión y sigue funcionando sin ella.
 // - Archivos versionados (?v=...): caché primero, porque su URL cambia al publicar.
 // Sube APP_ASSET_VERSION en cada publicación para renovar la caché.
-const APP_ASSET_VERSION = '20261229-newyear-notices';
+const APP_ASSET_VERSION = '20261229-avisos';
 const CACHE = 'horarios-' + APP_ASSET_VERSION;
 const NETWORK_TIMEOUT_MS = 3500;
 
@@ -18,7 +18,7 @@ const OFFLINE_FILES = [
   'po-official-source.json', 'po-special-data.json.gz',
   'efe-trips.json', 'data.json', 'redts-data.json.gz.b64',
   'redts-first-departures.json.gz.b64', 'gtfs-data.json.gz.b64',
-  ...['app.js', 'transit-clock.js', 'visitor-counter.js', 'offline-download.js',
+  ...['app.js', 'avisos.js', 'transit-clock.js', 'visitor-counter.js', 'offline-download.js',
     'styles.css', 'manifest.json', 'favicon.png', 'apple-touch-icon.png',
     'icon-192.png', 'icon-512.png'].map(file => file + '?v=' + APP_ASSET_VERSION)
 ];

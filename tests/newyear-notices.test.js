@@ -29,3 +29,7 @@ check('2027-01-01',28800,'arrivals','bus',null,[]);
 check('2027-01-02',0,'arrivals','metro',null,[]);
 check('2028-01-01',0,'arrivals','bus',null,[]);
 console.log('Avisos Año Nuevo: fecha de Santiago, transporte, consulta de otra fecha, expiración 00:00/01:00/05:30/08:00 y no repetición anual.');
+check('2026-12-29',0,'avisos','all',null,['metro',...allRed]);
+check('2026-12-29',0,'avisos','red',null,allRed);
+check('2026-12-29',0,'avisos','efe',null,[]);
+check('2027-01-02',0,'avisos','all',null,[]);

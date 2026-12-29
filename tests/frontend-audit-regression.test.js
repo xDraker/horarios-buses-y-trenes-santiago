@@ -8,7 +8,7 @@ const {selectMode} = require('./helpers/navigation.cjs');
 const site = process.env.TEST_SITE_URL || 'http://127.0.0.1:4173/';
 const engine = process.env.TEST_ENGINE || 'chromium';
 const widths = [320,375,390,430,600,601,768,1024,1440];
-const modes = ['arrivals','daily','po','planner','last','bus','sheets','redts'];
+const modes = ['arrivals','daily','po','planner','last','bus','sheets','redts','avisos'];
 const workbook = JSON.parse(zlib.gunzipSync(Buffer.from(
   fs.readFileSync('redts-data.json.gz.b64','utf8').trim(),'base64')));
 const rows = workbook.sheets[0].rows;
@@ -79,7 +79,7 @@ async function runMatrix(browser) {
       await page.clock.install({time:new Date('2026-12-24T20:30:00Z')});
       await page.goto(site,{waitUntil:'domcontentloaded'});
       assert.match(await page.locator('#arrivalResults').innerText(),/código de parada.*PA1/i);
-      assert.equal(await page.locator('.mode-button').count(),8);
+      assert.equal(await page.locator('.mode-button').count(),9);
       const home = await page.evaluate(()=>{
         const nav=document.querySelector('.mode-switch'),cta=document.querySelector('#searchArrivals');
         const buttons=[...nav.querySelectorAll('button')].filter(b=>b.getClientRects().length);

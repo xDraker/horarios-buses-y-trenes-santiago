@@ -87,10 +87,6 @@ function operationalDisclosure(key,title,body,initialOpen=false){
   const open=operationalDisclosureState.get(key)??initialOpen;
   return '<details class="operational-disclosure" data-warning-key="'+key+'"'+(open?' open':'')+'><summary>'+title+'<span class="notice-toggle-show" aria-hidden="true">Mostrar</span><span class="notice-toggle-hide" aria-hidden="true">Ocultar</span></summary><div class="operational-details">'+body+'</div></details>';
 }
-document.addEventListener('toggle',event=>{
-  const key=event.target.dataset?.warningKey;
-  if(key)operationalDisclosureState.set(key,event.target.open);
-},true);
 function metroChristmasNotice(date){
   if(date!=='2026-12-25')return '';
   return '<aside class="other-routes operational-warning" aria-label="Advertencia de horario Metro">'+operationalDisclosure('metro-christmas','<strong><svg class="warning-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.5 2.4 18a1.7 1.7 0 0 0 1.5 2.5h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 4.5a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5"/><circle cx="12" cy="17" r=".7" fill="currentColor" stroke="none"/></svg><span>Metro en Navidad: verifica el horario oficial</span></strong>','<p>Los horarios de Metro que se muestran son referenciales. No se muestran salidas anteriores a las 07:30, la apertura general de festivos publicada por <a href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">Red Movilidad</a>. Esto no confirma la primera salida ni un horario especial de Navidad.</p>')+'</aside>';
@@ -3231,3 +3227,9 @@ $('noticeOperator')?.addEventListener('change',renderNewYearNotice);
 $('noticeStatusFilter')?.addEventListener('change',renderNewYearNotice);
 let displayedSpecialDay=dateISO();
 window.setInterval(()=>{const date=dateISO();if(date!==displayedSpecialDay){displayedSpecialDay=date;if(poSpecialData)showPoSpecialCoverage(poSpecialData);if(poColorData)refreshPoOperatorColors(poColorData);if(redts&&($('redtsSpecialDate')?.value==='auto'||($('redtsSpecialDate')?.value===''&&$('redtsDaySelect')?.value==='auto'))){renderRedts();}}},60000);
+
+// Capturar toggles en la interfaz, fuera de las funciones puras de horarios.
+document.addEventListener('toggle',event=>{
+  const key=event.target.dataset?.warningKey;
+  if(key)operationalDisclosureState.set(key,event.target.open);
+},true);

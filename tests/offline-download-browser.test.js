@@ -194,6 +194,18 @@ async function assertData(page) {
     }
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','La preferencia se conserva sin conexión');
     await assertData(page);
+    // El paquete descargado incluye ambos anexos; seleccionar una fecha
+    // especial y volver al ordinario no requiere comunicación con el origen.
+    await selectMode(page,'redts');
+    if(await page.locator('#redtsSpecialDate option[value="2026-12-29"]').count()){
+      await page.locator('#redtsSpecialDate').selectOption('2026-12-29');
+      await page.locator('#redtsExactSearch').check();
+      await page.locator('#redtsSearchInput').fill('410');
+      assert.match(await page.locator('#redtsTableWrap tr[data-po-annex="especial"]:not([hidden])').first().innerText(),/U5/);
+      await page.locator('#redtsSpecialDate').selectOption('');
+      assert.equal(await page.locator('#redtsTableWrap tr[data-po-annex]').count(),0);
+    }
+
     const start=marker.feedStart.split('-').reverse().join('/'),end=marker.feedEnd.split('-').reverse().join('/');
     assert.equal(await page.locator('#railFeedCoverage').innerText(),'GTFS ferroviario: '+marker.version+' · '+start+' a '+end);
     assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses: '+marker.version+' · '+start+' a '+end);

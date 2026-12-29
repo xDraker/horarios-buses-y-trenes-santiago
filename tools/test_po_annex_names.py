@@ -99,7 +99,7 @@ class POAnnexNamesTest(unittest.TestCase):
             "cancel-in-progress": "false",
             "queue": "max",
         }
-        for workflow in ("update-po.yml", "update-redts.yml", "update-metro.yml"):
+        for workflow in ("update-po.yml", "update-redts.yml", "update-metro.yml", "update-official-po.yml"):
             with self.subTest(workflow=workflow):
                 text = (workflows / workflow).read_text(encoding="utf-8")
                 block = re.search(r"(?m)^concurrency:\n((?:  [^\n]+\n)+)", text)

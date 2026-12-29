@@ -17,8 +17,11 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: build-gtfs-${{ github.ref }}
-  cancel-in-progress: true
+  # In main the GTFS and PO both write bus-data.json.gz. Serialize with
+  # the existing Excel publishers; feature branches remain independent.
+  group: ${{ github.ref == 'refs/heads/main' && 'excel-publish' || format('build-gtfs-{0}', github.ref) }}
+  cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: write
@@ -29,6 +32,9 @@ jobs:
     steps:
       - name: Checkout branch
         uses: actions/checkout@v7
+        with:
+          # Refresh the branch after acquiring the publication queue.
+          ref: ${{ github.ref }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

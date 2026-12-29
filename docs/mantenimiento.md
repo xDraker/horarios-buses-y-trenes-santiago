@@ -23,10 +23,10 @@ En todas las comprobaciones operacionales, usar `America/Santiago`. Un día de E
 ## Actualización de datos
 
 1. **GTFS:** [workflow](../.github/workflows/build-gtfs.yml) a las 12:00 UTC, también manual. El actualizador en `tools/update_gtfs.py` selecciona un feed aplicable. Tras ejecutarlo, comparar fechas, versión y SHA del ZIP en `gtfs-source.json`; comprobar los datasets ferroviario y de buses. Un run verde puede conservar el último feed válido.
-2. **EFE:** [workflow](../.github/workflows/efe-daily.yml) con intentos periódicos; verifica `date`, cobertura y ambos sentidos en la web. Una ejecución programada puede omitir un día que ya tiene snapshot. No disparar otra ejecución si hay una en curso. Un aviso oficial fechado prima sobre una comparación anterior.
+2. **EFE:** [workflow](../.github/workflows/efe-daily.yml) con 16 intentos locales en `America/Santiago` y ajuste automático de hora de verano; verifica `date`, cobertura y ambos sentidos en la web. Una ejecución programada puede omitir un día que ya tiene snapshot. No disparar otra ejecución si hay una en curso. Un aviso oficial fechado prima sobre una comparación anterior.
 3. **PO:** [workflow](../.github/workflows/update-po.yml); usa el Excel de operación y `tools/update_po.py`. Comprobar servicios, sentidos y tipos de día antes de reemplazar datos.
 4. **Metro y REDTS:** [Metro](../.github/workflows/update-metro.yml) y [REDTS](../.github/workflows/update-redts.yml) usan `tools/update_excel.py`. Probar con una copia de la entrada y comparar hojas previstas, filas, encabezados y tiempos con el origen. Los flujos con `--remove-source` retiran el Excel de entrada del árbol tras importar; conservar el original por separado.
-5. Para validar localmente, revisar [CI](../.github/workflows/validate.yml) y los tests `tests/app-logic.test.js`, `tests/browser-smoke.test.js` y `tools/test_*.py`. Usar una copia o fixtures y evitar tráfico externo intensivo. El [probe RED](../.github/workflows/red-predictor-probe.yml) existente contacta al proveedor; no repetirlo como prueba de carga.
+5. Para validar localmente, revisar [CI](../.github/workflows/validate.yml) y los tests `tests/app-logic.test.js`, `tests/browser-smoke.test.js` y `tools/test_*.py`. Usar una copia o fixtures y evitar tráfico externo intensivo. Los contratos de transporte (incluido Excel) y las pruebas unitarias del predictor RED se ejecutan en el CI general. El [probe RED](../.github/workflows/red-predictor-probe.yml) se ejecuta manualmente: contacta al proveedor; no repetirlo como prueba de carga.
 
 ## Descarga manual offline
 
@@ -38,3 +38,9 @@ El botón de la cabecera descarga un paquete completo solo por acción explícit
 - En un incidente, distinguir fallo del frontend, de Render, de RED o de datos vencidos. Registrar commit activo, fecha de cada fuente y últimos runs; un `/health` correcto no descarta una predicción fallida y un build verde no garantiza datos nuevos.
 - Si cambia el frontend, conservar una copia de la versión anterior y comprobar una sesión limpia y otra con la PWA instalada. No usar un cambio de versión de caché como sustituto de probar las escrituras y la actualización del service worker.
 - Recuperar con un PR de reversión hacia la rama afectada; no reescribir ramas públicas. Solicitar aprobación antes del merge o un rollback manual de Render. Confirmar después HTTPS, servicio, datos vigentes y que se recuperó la funcionalidad afectada. Para volver a publicar datos, validar el insumo y confirmar que no se volvería a un calendario vencido.
+
+### Publicación y concurrencia
+
+La actualización GTFS de `main` comparte la cola `excel-publish` con los importadores Metro, RED-TS, PO manual y PO oficial. Así, dos procesos no reemplazan simultáneamente `bus-data.json.gz`; el checkout se hace sobre la rama actual después de adquirir la cola. Se conserva la actualización de GTFS en la rama de pruebas por separado. Los pushes no se fuerzan. EFE publica su propio dataset, mantiene la comprobación de vigencia y los 16 intentos locales ya documentados en el README. El PO oficial conserva su prueba de integración aislada y los Excel manuales siguen siendo un mecanismo de respaldo.
+
+Los antiguos workflows `qa99-po`, `qa99-redts` y `qa99-metro` ya no existen en `main`. Sus ejecuciones históricas de Actions no son una automatización vigente. No se modifica el CI propio de `backend/red-predictor`, GitHub Pages ni Dependabot.

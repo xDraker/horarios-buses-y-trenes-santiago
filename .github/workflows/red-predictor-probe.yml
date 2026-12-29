@@ -1,9 +1,5 @@
 name: RED predictor probe
 on:
-  pull_request:
-    paths:
-      - scripts/probe_red_predictor.py
-      - .github/workflows/red-predictor-probe.yml
   workflow_dispatch:
 permissions:
   contents: read

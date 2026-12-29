@@ -430,3 +430,12 @@ footer .creator-copyright{color:#5c6b7e}
 .notice-kind{font-size:13px;color:#805000}
 :root[data-theme="dark"] .notice-kind{color:#ffd684}
 :root[data-theme="dark"] :is(.notice-section,.notice-list li){border-color:var(--theme-border)}
+#sourcesCoverage summary{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;list-style:none}
+#sourcesCoverage summary::-webkit-details-marker{display:none}
+#sourcesCoverage summary strong{flex:1}
+#sourcesCoverage summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);flex:none;margin:0 5px 4px 0}
+#sourcesCoverage[open] summary::after{transform:rotate(225deg);margin-bottom:0}
+#sourcesCoverage .sources-hide,#sourcesCoverage[open] .sources-show{display:none}
+#sourcesCoverage[open] .sources-hide{display:inline}
+#sourcesCoverage summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#sourcesCoverage .sources-details{padding:4px 0 8px;line-height:1.5}

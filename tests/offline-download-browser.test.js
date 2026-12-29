@@ -53,6 +53,8 @@ async function clickAndWait(page,text) {
   await page.waitForFunction(()=>!document.getElementById('downloadOffline').disabled);
 }
 async function assertData(page) {
+  const sources=page.locator('#sourcesCoverage');
+  if(!await sources.evaluate(el=>el.open))await sources.locator('summary').click();
   await selectMode(page,'daily');
   await page.locator('#dailyMode').selectOption('metro');
   await page.locator('#dailyStation').fill('Los Héroes');

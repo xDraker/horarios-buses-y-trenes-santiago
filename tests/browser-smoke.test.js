@@ -264,7 +264,7 @@ const assert = require('node:assert/strict');
       }
       await selectMode(page,'redts');
       await page.locator('#redtsTableWrap > table').waitFor({state:'visible',timeout:90000});
-      for (const day of ['todos','laboral','sabado','domingo']) {
+      for (const day of ['auto','todos','laboral','sabado','domingo']) {
         await page.locator('#redtsDaySelect').selectOption(day);
         await assertExcelFits('#redtsTableWrap','Excel RED '+day);
       }

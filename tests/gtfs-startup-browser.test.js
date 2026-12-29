@@ -182,6 +182,7 @@ const today=new Date('2026-12-22T14:00:00Z');
       assert.equal(apple.hits.filter(x=>x==='/gtfs-source.json').length,1,'El marcador informa la vigencia de buses también en PWA.');
       assert.equal(apple.hits.filter(x=>x==='/bus-data.json.gz').length,0,'Los horarios completos de buses permanecen diferidos.');
       await apple.page.waitForFunction(()=>document.querySelector('#busFeedCoverage').textContent.includes('(metadatos)'));
+      await apple.page.locator('#sourcesCoverage summary').click();
       assert.match(await apple.page.locator('#busFeedCoverage').innerText(),/GTFS de buses \(metadatos\): /);
       assert.deepEqual(apple.errors,[]);
       console.log('Restored distinct dates and Apple standalone fallback pass in Chromium emulation.');

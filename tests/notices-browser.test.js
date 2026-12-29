@@ -66,6 +66,8 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.ok(await page.locator('#sheetsPanel .metro-context').isVisible());
   await contextual.getByRole('button',{name:'Ver todos los avisos'}).click();
   await page.locator('#noticeResults').getByText('Estación sin detención').waitFor();
+  assert.deepEqual(await page.locator('#noticeResults .notice-section h3').allTextContents(),['Metro','EFE','RED Movilidad']);
+  assert.deepEqual(await page.locator('#noticeOperator option').allTextContents(),['Todos','Metro','EFE','RED Movilidad']);
   assert.equal(await contextual.isVisible(),false);
   assert.equal(requests,1);
   assert.match(await page.locator('#avisosPanel #newYearNotice').innerText(),/Año Nuevo 2027/);

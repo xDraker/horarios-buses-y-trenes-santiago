@@ -8,7 +8,7 @@
   const refresh=document.getElementById('noticeRefresh');
   const key='horarios-notices-v1';
   const endpoint='https://red-transporte-backend.onrender.com/api/notices';
-  const names={metro:'Metro',red:'RED Movilidad',efe:'EFE'};
+  const names={metro:'Metro',efe:'EFE',red:'RED Movilidad'};
   const labels={active:'Vigente según fuente',published:'Publicado, sin fecha de término',upcoming:'Programado',resolved:'Normalización observada','scheduled-ended':'Fecha de término cumplida',unconfirmed:'Vigencia no confirmada'};
   let snapshot=null, saved=false, pending=false, lastAttempt=0;
   const expanded=new Map();

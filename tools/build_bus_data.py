@@ -26,10 +26,10 @@ def norm_code(value):
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
     return "".join(ch for ch in text if ch.isalnum())
 
-def load_redts_rules():
+def load_redts_rules(path=None):
     """Lee Anexo 1 RED-TS; sus horas de inicio/término provienen de itinerarios del Anexo 8."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    path = os.path.join(root, "redts-data.json.gz.b64")
+    path = path if path is not None else os.path.join(root, "redts-data.json.gz.b64")
     if not os.path.exists(path):
         print("Aviso: no se encontró RED-TS; se usan límites de frecuencia GTFS.")
         return {}, {}
@@ -91,8 +91,8 @@ def load_redts_rules():
     print("RED-TS: cargados", len(starts), "límites de operación por servicio, sentido y día.")
     return starts, ends
 
-def main(source, destination):
-    redts_starts, redts_ends = load_redts_rules()
+def main(source, destination, redts_path=None):
+    redts_starts, redts_ends = load_redts_rules(redts_path)
     with zipfile.ZipFile(source) as archive:
         routes = read(archive, "routes.txt")
         trips = read(archive, "trips.txt")

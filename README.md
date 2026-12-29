@@ -56,6 +56,7 @@ El pie de la [web de horarios](https://horariosbustrenmetrostgo.runs-on.dev/) mu
 - `redts-data.json.gz.b64`: tabla RED-TS comprimida.
 - `bus-data.json.gz`: índice GTFS de paraderos, recorridos, primeras/últimas salidas y patrones para estimar horarios por paradero.
 - `po-data.json`: salidas programadas del Programa de Operación (Anexo N.º 8).
+- [Automatización del PO ordinario DTPM](docs/po-automatico.md): consolidación de Anexos 1 y 8 mediante RED-TS Updater GO y publicación de datos validados.
 - `efe-trips.json`: itinerarios de EFE publicados para la fecha indicada en la insignia EFE.
 - `tools/build_gtfs.py` y `tools/build_bus_data.py`: conversores de datos.
 - `.github/workflows/build-gtfs.yml`: reconstruye ambos datasets desde el ZIP GTFS de DTPM y actualiza los archivos generados.

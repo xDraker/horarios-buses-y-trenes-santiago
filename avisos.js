@@ -158,6 +158,13 @@
     pending=true;lastAttempt=Date.now();refresh.disabled=true;status.textContent='Consultando avisos oficiales…';
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
     try{
+      // Una PWA recuperada de caché puede seguir indicando onLine=true
+      // (por ejemplo, cuando el origen no responde). HEAD no pasa por la
+      // caché del service worker y no descarga ningún horario.
+      if(navigator.serviceWorker?.controller){
+        const probe=await fetch(new URL('avisos.js',document.baseURI),{method:'HEAD',cache:'no-store',signal:controller.signal});
+        if(!probe.ok||!navigator.onLine)throw Error('origin unavailable');
+      }
       const response=await fetch(endpoint,{signal:controller.signal,cache:'no-store'});
       if(!response.ok)throw Error('notices unavailable');
       const next=await response.json();

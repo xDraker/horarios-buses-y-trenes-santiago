@@ -183,6 +183,18 @@
     }
     return true;
   }
+  function alignFocus(capture,node){
+    if(!capture?.wasVisible||!canFocus(node))return;
+    const delta=node.getBoundingClientRect().top-capture.top;
+    if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
+  }
+  // El mensaje de carga está por encima de los resultados. Si su altura
+  // cambia, compensar antes de reconstruir los avisos (también en WebKit).
+  function setStatus(value){
+    const focus=captureFocus(results);
+    status.textContent=value;
+    if(focus&&document.activeElement===focus.active)alignFocus(focus,focus.active);
+  }
   function restoreFocus(capture,...candidates){
     if(!capture)return;
     // No mover el foco si ya está en otro control (ni siquiera dentro de Avisos).
@@ -197,8 +209,7 @@
     // misma posición visual, sin desplazar si el foco estaba fuera de pantalla.
     if(capture.wasVisible){
       if(next===candidates[0]){
-        const delta=next.getBoundingClientRect().top-capture.top;
-        if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
+        alignFocus(capture,next);
       }else{
         const rect=next.getBoundingClientRect();
         if(rect.top<0||rect.bottom>innerHeight)next.scrollIntoView({block:'nearest',behavior:'instant'});
@@ -272,8 +283,8 @@
   try{const cached=JSON.parse(localStorage.getItem(key));if(valid(cached)){snapshot=cached;saved=true;render();}}catch{/* Storage can be disabled. */}
   async function load(force=false){
     if((panel.hidden&&!contextualTarget())||pending||(!force&&Date.now()-lastAttempt<120000))return;
-    if(!navigator.onLine){saved=true;status.textContent='Sin conexión. Los avisos guardados no confirman el estado actual.';render();return;}
-    pending=true;lastAttempt=Date.now();refresh.setAttribute('aria-disabled','true');status.textContent='Consultando avisos oficiales…';
+    if(!navigator.onLine){saved=true;setStatus('Sin conexión. Los avisos guardados no confirman el estado actual.');render();return;}
+    pending=true;lastAttempt=Date.now();refresh.setAttribute('aria-disabled','true');setStatus('Consultando avisos oficiales…');
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
     try{
       // Una PWA recuperada de caché puede seguir indicando onLine=true
@@ -293,9 +304,9 @@
         }
       }
       snapshot=next;saved=false;
-      status.textContent=next.metro.status==='ok'&&next.red.status==='ok'?'Avisos consultados. Las horas indicadas corresponden a la fuente o a la consulta.':'Una o más fuentes no están disponibles; se distingue la última información guardada.';
+      setStatus(next.metro.status==='ok'&&next.red.status==='ok'?'Avisos consultados. Las horas indicadas corresponden a la fuente o a la consulta.':'Una o más fuentes no están disponibles; se distingue la última información guardada.');
       try{localStorage.setItem(key,JSON.stringify(next));}catch{/* Keep the in-memory result. */}
-    }catch{saved=true;status.textContent='No se pudieron actualizar los avisos. Consulta los canales oficiales.';}
+    }catch{saved=true;setStatus('No se pudieron actualizar los avisos. Consulta los canales oficiales.');}
     finally{clearTimeout(timeout);pending=false;refresh.removeAttribute('aria-disabled');render();}
   }
   filter.addEventListener('change',render);
@@ -310,7 +321,7 @@
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)onViewChange();});
   window.addEventListener('online',()=>load(true));
-  window.addEventListener('offline',()=>{saved=true;status.textContent='Sin conexión. Estado actual no confirmado.';render();});
+  window.addEventListener('offline',()=>{saved=true;setStatus('Sin conexión. Estado actual no confirmado.');render();});
   setInterval(()=>{if(!document.hidden){if(renderedDay!==santiagoDay())render();else renderMetroContext();load();}},120000);
   onViewChange();
 })();

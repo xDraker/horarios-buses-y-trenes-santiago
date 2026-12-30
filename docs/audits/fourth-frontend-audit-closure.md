@@ -21,7 +21,7 @@ La conservación de la instantánea completa permite validar el esquema recibido
 - `solar-theme-browser.test.js`: fronteras solares, preferencias manuales y aviso legal.
 - `offline-download-browser.test.js`: 29 recursos (22.977.006 bytes), ocho modos, descarga inicial y actualización fallidas no destruyen el último paquete válido. ESLint, sintaxis JS y `git diff --check` aprobados.
 
-Estas ejecuciones se hicieron con Chromium 143.0.7499.0; CI repite las regresiones en Chromium, Firefox y WebKit. La anchura de 640/320 representa el espacio CSS disponible al ampliar una ventana de 1280 al 200/400%; no se certifica el zoom nativo, NVDA, VoiceOver, TalkBack ni horarios efectivamente operados.
+Estas ejecuciones se hicieron con Chromium 143.0.7499.0; CI 52709817783 aprobó las regresiones históricas, Chromium y Firefox. WebKit reprodujo un desplazamiento de 18 px al cambiar de altura el mensaje de estado sobre la lista (foco conservado). Se corrige compensando el cambio del mensaje antes de renderizar: WebKit 26 local aprobó los nueve anchos sin alterar la aserción de posición visual (tolerancia 2 px). CI repite las regresiones en Chromium, Firefox y WebKit. La anchura de 640/320 representa el espacio CSS disponible al ampliar una ventana de 1280 al 200/400%; no se certifica el zoom nativo, NVDA, VoiceOver, TalkBack ni horarios efectivamente operados.
 
 ## Impeccable
 

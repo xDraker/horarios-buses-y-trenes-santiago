@@ -38,6 +38,8 @@ async function verifyRed(page) {
   const count=page.locator('#redtsResultCount');
   await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
   if(await page.locator('#redtsSpecialField').isVisible())await page.locator('#redtsSpecialDate').selectOption('');
+  assert.equal(await page.locator('#redtsDaySelect').inputValue(),'auto');
+  assert.equal(await page.evaluate(()=>redtsSelectedDay===redtsAutomaticDay()),true);
   // Este oráculo usa todos los días del PO ordinario, no el día automático.
   await page.locator('#redtsDaySelect').selectOption('todos');
   for(const [query,exact,want] of [

@@ -40,6 +40,7 @@ async function open(browser, width, payload){
   });
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.install({time:new Date('2026-12-23T15:00:00Z')});
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await selectMode(page,'redts');
   await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
@@ -72,6 +73,16 @@ async function verifyReal(page,value,exact,day='todos'){
     for(const width of [320,390,1280]){
       const {context,page,errors}=await open(browser,width);
       assert.equal(await page.locator('#redtsExactSearch').isChecked(),false);
+      // La revisión histórica no tiene PO especiales: probar el valor inicial
+      // real sin seleccionar manualmente ningún tipo de día.
+      assert.equal(await page.locator('#redtsDaySelect').inputValue(),'auto');
+      assert.equal(await page.locator('#redtsDaySelect option[value=auto]').innerText(),'Automático · Laboral (DLN)');
+      await page.locator('#redtsSearchInput').fill('211');
+      assert.deepEqual((await visibleIndices(page)).filter(i=>i>header),expected('211',false,'laboral').map(r=>r.index));
+      assert.equal(await page.locator('#redtsResultCount').innerText(),expected('211',false,'laboral').length+' de '+expected('',false,'laboral').length+' registros');
+      await page.locator('#redtsExactSearch').check();
+      assert.deepEqual((await visibleIndices(page)).filter(i=>i>header),expected('211',true,'laboral').map(r=>r.index));
+
       const partial=await verifyReal(page,'211',false);
       const exact=await verifyReal(page,'211',true);
       const variant=await verifyReal(page,' 211 c ',false);

@@ -46,6 +46,7 @@ async function snap(page,name,width){
 async function redTable(page){
   await selectMode(page,'redts');
   await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
+  await page.locator('#redtsDaySelect').selectOption('todos'); // El oráculo incluye todos los tipos de día.
   const title=await page.locator('#redtsSheetTitle').innerText();
   // The documentary provenance moved into a disclosure; exercise the visible control
   // before verifying the same source and download-date assertions.

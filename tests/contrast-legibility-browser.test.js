@@ -167,6 +167,7 @@ function check(s,minimumSizes={}){
         results.metroExcelContrast=await stats(page,['#tableWrap :is(td,th)','.sheet-label','.count']);
         await snap(page,'#tableWrap','metro-excel',width);
         await go('redts');await page.locator('#redtsTableWrap table').waitFor();
+        await page.locator('#redtsDaySelect').selectOption('todos'); // Revisar todas las filas.
         results.redExcel=await table(page,'#redtsTableWrap table');
         if(!baseline){await page.locator('#redtsSourceDisclosure summary').click();assert.equal(await page.locator('#redtsSourceDetails').isVisible(),true);}
         results.redExcelContrast=await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','#redtsScheduleSummary','#redtsSourceDisclosure summary','.sheet-label','.count']);

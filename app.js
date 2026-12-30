@@ -1325,11 +1325,7 @@ function configureRedtsSpecialDates(){
   const previous=pendingAutoRefreshState?.fields.redtsSpecialDate?.value??select.value;
   select.replaceChildren(new Option('Vigente hoy (automático)','auto'),new Option('Ordinario',''),...dates.map(d=>new Option('Vigente el '+dateLabel(d),d)));
   select.value=['auto','',...dates].includes(previous)?previous:'auto';
-  const date=redtsEffectiveDate(),day=redtsAutomaticDay();
-  const active=date&&poSpecialGroups(poSpecialData,date).some(g=>g.annex1?.some(r=>redtsDayKey(r[3])===day));
-  // Mantener la selección manual; el PO especial inicia en automático como antes
-  // iniciaba en el tipo de día efectivo, pero ahora sigue el calendario.
-  if(!pendingAutoRefreshState?.fields.redtsDaySelect&&active&&$('redtsDaySelect').value==='todos')$('redtsDaySelect').value='auto';
+  // Automático es el valor inicial del selector. No sustituir elecciones manuales al cargar el PO.
   setRedtsDateDay();
   const field=$('redtsSpecialField');if(field)field.hidden=!dates.length;
 }

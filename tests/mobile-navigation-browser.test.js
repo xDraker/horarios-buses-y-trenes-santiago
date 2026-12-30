@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const {selectMode}=require('./helpers/navigation.cjs');
 const site=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
 const baseline=process.env.TEST_BASELINE==='1';
-const widths=[320,375,390,430,600,601,768,1024,1440];
+const widths=[320,375,376,390,412,430,600,601,768,1024,1280,1440];
 const modes=['arrivals','daily','po','planner','last','bus','sheets','redts',...(baseline?[]:['avisos'])];
 const groups={daily:'horarios',po:'horarios',last:'horarios',bus:'horarios',sheets:'tablas',redts:'tablas'};
 async function open(browser,width,broken=false,restore=false){
@@ -63,6 +63,13 @@ async function shot(page,name){
       assert.equal(m.overflow,0);assert.equal(m.navOverflow,0);
       if(!baseline){
         assert.equal(m.visibleNavButtons,5);assert.ok(m.smallestTap>=44);assert.ok(m.ctaBottom<=m.height);
+        const labels=await page.locator('.category-row > button > span').evaluateAll(nodes=>nodes.map(el=>{
+          const range=document.createRange();range.selectNodeContents(el);
+          const rect=range.getBoundingClientRect(),button=el.closest('button').getBoundingClientRect();
+          return {text:el.textContent,size:parseFloat(getComputedStyle(el).fontSize),fits:rect.left>=button.left-1&&rect.right<=button.right+1};
+        }));
+        assert.equal(labels.length,5);
+        for(const label of labels){assert.ok(label.size>=12,JSON.stringify(label));assert.ok(label.fits,JSON.stringify(label));}
         assert.equal(await page.locator('.mode-switch button svg[aria-hidden=true][focusable=false]').count(),11);
         assert.equal(await page.locator('.mode-switch button [style]').count(),0);
       }

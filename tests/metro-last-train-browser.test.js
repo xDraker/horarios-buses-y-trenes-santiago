@@ -61,13 +61,35 @@ const getTime=(date,hour)=>new Date(date+'T'+hour+':00-03:00');
         const boxId=await box.getAttribute('id');
         await p.waitForFunction(id=>{const el=document.querySelector('#'+id+' .operational-warning');if(!el?.getClientRects().length)return false;const css=getComputedStyle(el);return css.backgroundColor==='rgb(255, 244, 206)'&&css.color==='rgb(104, 73, 0)';},boxId);
         assert.equal(await warning.locator('a[href="https://www.red.cl/mapas-y-horarios/metro/"]').count(),1);
+        const disclosure=warning.locator('details');
+        if(await disclosure.evaluate(e=>e.open))await disclosure.locator('summary').click();
+        assert.equal(await disclosure.locator('.operational-details').isVisible(),false);
+        await disclosure.locator('summary').click();
+        assert.equal(await disclosure.locator('.operational-details').isVisible(),true);
+        await disclosure.locator('summary').click();
       };
       let q=await query('2026-12-23','21:59','metro','Los Héroes');
       assert.ok(q.rows.length);assert.ok(!q.state.includes(note));
       q=await query('2026-12-23','22:00','metro','Los Héroes');
       assert.ok(q.rows.length);assert.ok(q.state.includes(note));
       assert.equal(q.state.includes(oldPromise),baseline);
-      if(!baseline)assert.match(q.state,/no es la hora de paso por tu estación ni garantiza que puedas abordar/i);
+      if(!baseline){
+        const alert=arrival.locator('.last-train-warning details');
+        assert.equal(await alert.evaluate(el=>el.open),false);
+        assert.match(await alert.locator('summary').innerText(),/Mostrar/);
+        assert.equal(await alert.locator('.operational-details').isVisible(),false);
+        await alert.locator('summary').focus();
+        await p.keyboard.press('Enter');
+        assert.equal(await alert.evaluate(el=>el.open),true);
+        assert.match(await alert.locator('summary').innerText(),/Ocultar/);
+        assert.match(await alert.innerText(),/no es la hora de paso por tu estación ni garantiza que puedas abordar/i);
+        await alert.locator('summary').click();
+        assert.equal(await alert.evaluate(el=>el.open),false);
+        await query('2026-12-23','22:00','metro','Los Héroes');
+        assert.equal(await alert.evaluate(el=>el.open),false);
+        await alert.locator('summary').click();
+        assert.equal(await alert.evaluate(el=>el.open),true);
+      }
       q=await query('2026-12-23','23:01','metro','Los Héroes');
       assert.equal(q.rows.length,0);assert.match(q.state,/No quedan salidas programadas para hoy/);
       assert.equal(q.state.includes(oldPromise),baseline);
@@ -77,6 +99,7 @@ const getTime=(date,hour)=>new Date(date+'T'+hour+':00-03:00');
         assert.match(q.state,/Tablas Excel Metro.*pueden diferir del GTFS/s);
         assert.ok(q.state.indexOf('No quedan salidas')<q.state.indexOf(note));
         assert.equal(await arrival.locator('a[href="https://www.metro.cl/el-viaje/horarios-y-tarifas"]').count(),1);
+        assert.equal(await arrival.locator('.last-train-warning details').evaluate(el=>el.open),true);
       }
       if(output)await arrival.screenshot({path:output+'/heroes-'+width+'.png'});
       const senses=await field('arrivalDirection').locator('option').evaluateAll(xs=>xs.slice(1).map(x=>x.value));
@@ -117,6 +140,13 @@ const getTime=(date,hour)=>new Date(date+'T'+hour+':00-03:00');
       assert.match(mixed,/Información sobre el último tren de Tren Nos/);
       q=await query('2026-12-23','22:00','tren','Nos');
       assert.ok(!q.state.includes(note));assert.match(q.state,/Información sobre el último tren de Tren Nos/);
+      if(!baseline){
+        const nosNotice=arrival.locator('.last-train-warning details');
+        assert.equal(await nosNotice.evaluate(e=>e.open),false);
+        await nosNotice.locator('summary').click();
+        assert.match(await nosNotice.innerText(),/Último tren desde la estación Alameda: 23:00/);
+        await nosNotice.locator('summary').click();
+      }
       // First/last panel (results continue to identify GTFS and date).
       await panel('last');
       await field('lastStationInput').fill('Los Héroes');
@@ -145,6 +175,14 @@ const getTime=(date,hour)=>new Date(date+'T'+hour+':00-03:00');
       await plan.locator('.route-card').first().waitFor();
       assert.equal((await plan.innerText()).includes(oldPromise),baseline);
       results.push({planner:'22:00',rows:await plan.locator('.route-card').allTextContents()});
+      if(!baseline){
+        const lateNotice=plan.locator('.last-train-warning details');
+        if(await lateNotice.evaluate(e=>e.open))await lateNotice.locator('summary').click();
+        assert.equal(await lateNotice.locator('.operational-details').isVisible(),false);
+        assert.match(await lateNotice.locator('summary').innerText(),/Mostrar/);
+        await lateNotice.locator('summary').click();
+        assert.match(await lateNotice.locator('summary').innerText(),/Ocultar/);
+      }
       await field('latestDepartureMode').check();
       await field('searchRoute').click();
       await plan.locator('.route-card').first().waitFor();

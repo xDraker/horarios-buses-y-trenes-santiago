@@ -83,7 +83,8 @@ if(actual.version==='V173.20261226'){
 console.log('Temporal L5: pattern guards, no partial change, exact source data unchanged, only added stops estimated; original times retained.');
 
 const warningStart=src.indexOf('function l5AdjustmentNotice(');
-const warning=new Function('gtfs','expressAvailable',src.slice(warningStart,src.indexOf('\n}',warningStart)+2)+';return l5AdjustmentNotice;');
+const disclosureStart=src.indexOf('function operationalDisclosure(');
+const warning=new Function('gtfs','expressAvailable','const operationalDisclosureState=new Map();'+src.slice(disclosureStart,src.indexOf('\n}',disclosureStart)+2)+src.slice(warningStart,src.indexOf('\n}',warningStart)+2)+';return l5AdjustmentNotice;');
 for(const adjustment of ['estimated','unverified','official','not-applicable']){
  for(const expressDay of [true,false]){
   const note=warning({l5ExpressAdjustment:adjustment},()=>expressDay);

@@ -31,9 +31,22 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await contextual.getByText('Incidencias actuales de Metro').waitFor();
   assert.match(await contextual.innerText(),/Los Héroes.*Estación sin detención/s);
   assert.equal(requests,1);
+  const contextDetails=contextual.locator('details'),contextSummary=contextDetails.locator('summary');
+  assert.equal(await contextDetails.evaluate(el=>el.open),true);
+  await contextSummary.click();
+  assert.equal(await contextDetails.evaluate(el=>el.open),false);
+  assert.match(await contextSummary.innerText(),/Mostrar/);
+  assert.equal(await contextual.locator('.operational-details').isVisible(),false);
   assert.ok(await page.locator('#arrivalsPanel .metro-context').isVisible());
+  const colours=locator=>locator.evaluate(el=>{const css=getComputedStyle(el);return [css.backgroundColor,css.color]});
+  assert.deepEqual(await colours(contextual),['rgb(255, 240, 240)','rgb(122, 37, 37)']);
+  assert.equal((await colours(page.locator('#newYearNotice')))[0],'rgb(255, 244, 206)');
+
   await selectMode(page,'daily');
   assert.ok(await page.locator('#dailyPanel .metro-context').isVisible());
+  assert.equal(await contextDetails.evaluate(el=>el.open),false);
+  await contextSummary.click();
+  assert.equal(await contextDetails.evaluate(el=>el.open),true);
   await page.locator('#dailyDate').fill('2027-01-02');
   assert.equal(await contextual.isVisible(),false);
   await page.locator('#dailyDate').fill('2026-12-29');
@@ -53,6 +66,8 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.ok(await page.locator('#sheetsPanel .metro-context').isVisible());
   await contextual.getByRole('button',{name:'Ver todos los avisos'}).click();
   await page.locator('#noticeResults').getByText('Estación sin detención').waitFor();
+  assert.deepEqual(await page.locator('#noticeResults .notice-section h3').allTextContents(),['Metro','EFE','RED Movilidad']);
+  assert.deepEqual(await page.locator('#noticeOperator option').allTextContents(),['Todos','Metro','EFE','RED Movilidad']);
   assert.equal(await contextual.isVisible(),false);
   assert.equal(requests,1);
   assert.match(await page.locator('#avisosPanel #newYearNotice').innerText(),/Año Nuevo 2027/);
@@ -79,6 +94,21 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.equal(await metroUrgent.isVisible(),true);
   assert.equal(await redUrgent.isVisible(),true);
   assert.equal(await page.locator('li.notice-priority').count(),2);
+  for(const urgent of [metroUrgent,redUrgent]){
+    const d=urgent.locator('details');
+    assert.equal(await d.evaluate(e=>e.open),true);
+    await d.locator('summary').click();
+    assert.equal(await d.evaluate(e=>e.open),false);
+    assert.match(await d.locator('summary').innerText(),/Mostrar/);
+    assert.equal(await d.locator('.notice-detail').isVisible(),false);
+  }
+  await page.locator('#noticeRefresh').click();
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  assert.equal(await metroUrgent.locator('details').evaluate(e=>e.open),false);
+  assert.equal(await redUrgent.locator('details').evaluate(e=>e.open),false);
+  await metroUrgent.locator('summary').click();
+  await redUrgent.locator('summary').click();
+
   assert.equal(await redNotice.evaluate(e=>e.open),false);
   assert.equal(await redOld.evaluate(e=>e.open),false);
   assert.equal(await redWork.evaluate(e=>e.open),false);
@@ -115,6 +145,8 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.equal(await metroUrgent.getByText('Incidencia guardada').isVisible(),true);
   assert.doesNotMatch(await page.locator('#noticeResults').innerText(),/Sin incidencias informadas/);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+  assert.deepEqual(await colours(metroUrgent),['rgb(67, 33, 41)','rgb(255, 208, 208)']);
+  assert.deepEqual(await colours(contextual),await colours(metroUrgent));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
   await page.locator('[data-mode=arrivals]').click();
   assert.ok(await page.locator('#avisosPanel').isHidden());

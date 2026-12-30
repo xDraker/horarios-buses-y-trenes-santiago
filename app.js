@@ -81,9 +81,15 @@ function metroChristmasRule(date,serviceDate=date){
   return {omitFriday,openingFloor:date===christmas&&has('F','1')?7*3600+30*60:0};
 }
 function isMetroRoute(route){return /^L[1-6]A?$/.test(route);}
+// Avisos operacionales: título visible y estado conservado al actualizar resultados.
+const operationalDisclosureState = new Map();
+function operationalDisclosure(key,title,body,initialOpen=false){
+  const open=operationalDisclosureState.get(key)??initialOpen;
+  return '<details class="operational-disclosure" data-warning-key="'+key+'"'+(open?' open':'')+'><summary>'+title+'<span class="notice-toggle-show" aria-hidden="true">Mostrar</span><span class="notice-toggle-hide" aria-hidden="true">Ocultar</span></summary><div class="operational-details">'+body+'</div></details>';
+}
 function metroChristmasNotice(date){
   if(date!=='2026-12-25')return '';
-  return '<aside class="other-routes operational-warning" aria-label="Advertencia de horario Metro"><strong><svg class="warning-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.5 2.4 18a1.7 1.7 0 0 0 1.5 2.5h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 4.5a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5"/><circle cx="12" cy="17" r=".7" fill="currentColor" stroke="none"/></svg><span>Metro en Navidad: verifica el horario oficial</span></strong><p>Los horarios de Metro que se muestran son referenciales. No se muestran salidas anteriores a las 07:30, la apertura general de festivos publicada por <a href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">Red Movilidad</a>. Esto no confirma la primera salida ni un horario especial de Navidad.</p></aside>';
+  return '<aside class="other-routes operational-warning" aria-label="Advertencia de horario Metro">'+operationalDisclosure('metro-christmas','<strong><svg class="warning-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.5 2.4 18a1.7 1.7 0 0 0 1.5 2.5h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 4.5a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5"/><circle cx="12" cy="17" r=".7" fill="currentColor" stroke="none"/></svg><span>Metro en Navidad: verifica el horario oficial</span></strong>','<p>Los horarios de Metro que se muestran son referenciales. No se muestran salidas anteriores a las 07:30, la apertura general de festivos publicada por <a href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">Red Movilidad</a>. Esto no confirma la primera salida ni un horario especial de Navidad.</p>')+'</aside>';
 }
 // La ruta expresa solo opera en días laborales normales (DLN).
 // F identifica el calendario festivo del GTFS; LJ/V pueden quedar activos por excepción incompleta.
@@ -938,10 +944,10 @@ function runPlanner(){
   $('plannerResults').insertAdjacentHTML('afterbegin',railPartialNotice(date));
 }
 function metroLastTrainNotice(){
-  return '<aside class="other-routes last-train-warning" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:14px;margin:12px 0"><strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Metro</strong><p>RED informa las 23:00 h como referencia general de ingreso a Metro. No es la hora de paso por tu estación ni garantiza que puedas abordar.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metro</a></small><p>GTFS muestra horarios programados para la consulta. Las Tablas Excel Metro informan horas de paso y combinaciones de referencia; pueden diferir del GTFS y no confirman la operación de esa fecha. Algunas combinaciones pueden haber terminado. Verifica los horarios especiales con Metro.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.metro.cl/el-viaje/horarios-y-tarifas" target="_blank" rel="noopener noreferrer">Metro de Santiago – Horarios y tarifas</a></small></aside>';
+  return '<aside class="other-routes last-train-warning" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:0 10px;margin:12px 0">'+operationalDisclosure('metro-last-train','<strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Metro <span class="warning-reference">23:00: referencia de ingreso, no garantiza embarque.</span></strong>','<p>RED informa las 23:00 h como referencia general de ingreso a Metro. No es la hora de paso por tu estación ni garantiza que puedas abordar.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metro/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metro</a></small><p>GTFS muestra horarios programados para la consulta. Las Tablas Excel Metro informan horas de paso y combinaciones de referencia; pueden diferir del GTFS y no confirman la operación de esa fecha. Algunas combinaciones pueden haber terminado. Verifica los horarios especiales con Metro.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.metro.cl/el-viaje/horarios-y-tarifas" target="_blank" rel="noopener noreferrer">Metro de Santiago – Horarios y tarifas</a></small>')+'</aside>';
 }
 function nosLastTrainNotice(){
-  return '<aside class="other-routes last-train-warning" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:14px;margin:12px 0"><strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Tren Nos</strong><p>Último tren desde la estación Alameda: 23:00 / Último tren desde la estación Nos: 23:00.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metrotren/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metrotren</a></small></aside>';
+  return '<aside class="other-routes last-train-warning" style="color:#713f12;background:#fffbeb;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;padding:0 10px;margin:12px 0">'+operationalDisclosure('nos-last-train','<strong style="font-size:1.05em"><span aria-hidden="true">⚠</span> Información sobre el último tren de Tren Nos</strong>','<p>Último tren desde la estación Alameda: 23:00 / Último tren desde la estación Nos: 23:00.</p><small>Fuente: <a style="color:#92400e;text-decoration:underline" href="https://www.red.cl/mapas-y-horarios/metrotren/" target="_blank" rel="noopener noreferrer">RED Movilidad – Horarios de Metrotren</a></small>')+'</aside>';
 }
 function renderLastTrains(){
   updateLastExpressVisibility();
@@ -1640,8 +1646,8 @@ function railPartialNotice(date){
 }
 function l5AdjustmentNotice(date,station){
   if(!station?.routes.includes('L5')||!['Camino Agrícola','Mirador','Pedrero'].includes(station.name)||!expressAvailable(date))return '';
-  if(gtfs.l5ExpressAdjustment==='estimated')return '<aside class="other-routes operational-warning"><strong>Ruta Expresa L5 · cambio de paradas</strong><p>Desde el 14/12/2026: Pedrero roja, Mirador verde y Camino Agrícola común. Solo las nuevas detenciones tienen horarios estimados a partir del GTFS. Las demás horas se conservan de la fuente original; las estimaciones no son horarios oficiales confirmados. Verifica la señalización en la estación.</p></aside>';
-  if(gtfs.l5ExpressAdjustment==='unverified')return '<aside class="other-routes operational-warning"><strong>Ruta Expresa L5 · verifica las paradas</strong><p>No fue posible comprobar el ajuste del 14/12/2026 para este GTFS. Consulta la señalización y los horarios de Metro.</p></aside>';
+  if(gtfs.l5ExpressAdjustment==='estimated')return '<aside class="other-routes operational-warning">'+operationalDisclosure('l5-estimated','<strong>Ruta Expresa L5 · cambio de paradas</strong>','<p>Desde el 14/12/2026: Pedrero roja, Mirador verde y Camino Agrícola común. Solo las nuevas detenciones tienen horarios estimados a partir del GTFS. Las demás horas se conservan de la fuente original; las estimaciones no son horarios oficiales confirmados. Verifica la señalización en la estación.</p>')+'</aside>';
+  if(gtfs.l5ExpressAdjustment==='unverified')return '<aside class="other-routes operational-warning">'+operationalDisclosure('l5-unverified','<strong>Ruta Expresa L5 · verifica las paradas</strong>','<p>No fue posible comprobar el ajuste del 14/12/2026 para este GTFS. Consulta la señalización y los horarios de Metro.</p>')+'</aside>';
   return '';
 }
 function panelSourceNote(mode,date,station){
@@ -2069,9 +2075,12 @@ function showGtfsCoverage(feed,loaded=true){
   if(notice){
     notice.hidden=!(expired||notStarted);
     notice.classList.toggle('feed-notice--expired',expired);
-    notice.textContent=expired
-      ? 'Aviso: el GTFS ferroviario disponible venció el '+feed.feedEnd+'. No se mostrarán horarios ferroviarios GTFS fuera de vigencia. Puedes consultar fechas cubiertas; buses, EFE y RED en vivo tienen disponibilidad independiente.'
-      : notStarted?'Aviso: el GTFS ferroviario disponible comienza su vigencia el '+feed.feedStart+'. No se mostrarán horarios ferroviarios GTFS para fechas fuera de vigencia.':'';
+    const title=expired?'Aviso: el GTFS ferroviario disponible venció el '+feed.feedEnd+'.':notStarted?'Aviso: el GTFS ferroviario disponible comienza su vigencia el '+feed.feedStart+'.':'';
+    const detail=expired?'No se mostrarán horarios ferroviarios GTFS fuera de vigencia. Puedes consultar fechas cubiertas; buses, EFE y RED en vivo tienen disponibilidad independiente.':'No se mostrarán horarios ferroviarios GTFS para fechas fuera de vigencia.';
+    if(notice.dataset.warningTitle!==title){
+      notice.innerHTML=title?operationalDisclosure(expired?'gtfs-expired':'gtfs-future','<strong>'+esc(title)+'</strong>','<p>'+detail+'</p>',true):'';
+      notice.dataset.warningTitle=title;
+    }
   }
   $('gtfsSource').textContent='GTFS '+feed.version+' · '+feed.feedStart+' a '+feed.feedEnd;
   const coverage=$('railFeedCoverage');
@@ -3218,3 +3227,9 @@ $('noticeOperator')?.addEventListener('change',renderNewYearNotice);
 $('noticeStatusFilter')?.addEventListener('change',renderNewYearNotice);
 let displayedSpecialDay=dateISO();
 window.setInterval(()=>{const date=dateISO();if(date!==displayedSpecialDay){displayedSpecialDay=date;if(poSpecialData)showPoSpecialCoverage(poSpecialData);if(poColorData)refreshPoOperatorColors(poColorData);if(redts&&($('redtsSpecialDate')?.value==='auto'||($('redtsSpecialDate')?.value===''&&$('redtsDaySelect')?.value==='auto'))){renderRedts();}}},60000);
+
+// Capturar toggles en la interfaz, fuera de las funciones puras de horarios.
+document.addEventListener('toggle',event=>{
+  const key=event.target.dataset?.warningKey;
+  if(key)operationalDisclosureState.set(key,event.target.open);
+},true);

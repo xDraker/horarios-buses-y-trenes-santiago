@@ -35,7 +35,7 @@ assert.match(express.expressBadge('Destino (Ruta Roja)',true),/Ruta roja,#c8102e
 assert.match(express.expressBadge('Destino (Ruta Verde)',true),/Ruta verde,#00843d/);
 assert.equal(express.expressBadge('',false),'');
 const setup="const box=globalThis.testResultBox={}; const $=()=>box,esc=String,resolveStation=n=>({routes:n==='Metro'?['L1']:['MTN']});";
-const plans=functions(['renderJourneys','metroLastTrainNotice','metroChristmasNotice'],setup);
+const plans=functions(['renderJourneys','metroLastTrainNotice','metroChristmasNotice','operationalDisclosure'],setup+' const operationalDisclosureState=new Map();');
 for(const [station,seconds,latest,expected] of [
   ['Metro',79199,false,false],['Metro',79200,false,true],['Metro',0,true,true],['Nos',79200,false,false]
 ]){

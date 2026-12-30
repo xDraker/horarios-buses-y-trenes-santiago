@@ -1,3 +1,4 @@
+const {chooseTheme}=require('./helpers/theme.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -61,14 +62,15 @@ async function verifyRed(page) {
   await source.locator('summary').focus();await page.keyboard.press('Enter');
   assert.ok(await page.locator('#redtsSourceDetails').isVisible());
   assert.match(await page.locator('#redtsSourceDetails').innerText(),/tabla Excel de RED Movilidad.*no acredita la vigencia/s);
-  const theme=await page.locator('#themeToggle').getAttribute('aria-pressed');
-  await page.locator('#themeToggle').click();
-  assert.notEqual(await page.locator('#themeToggle').getAttribute('aria-pressed'),theme);
+  const theme=await page.locator('html').getAttribute('data-theme');
+  const preference=await page.locator('html').getAttribute('data-theme-preference');
+  await chooseTheme(page,theme==='light'?'dark':'light');
+  assert.notEqual(await page.locator('html').getAttribute('data-theme'),theme);
   assert.equal(await source.evaluate(e=>e.open),true);
   assert.deepEqual(await page.locator('#redtsTableWrap tr:not([hidden])').allTextContents(),rowsBefore);
   assert.equal(await overflow(page),0);
-  await page.locator('#themeToggle').click();
-  assert.equal(await page.locator('#themeToggle').getAttribute('aria-pressed'),theme);
+  await chooseTheme(page,preference);
+  assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
   await source.locator('summary').click();
   assert.equal(await page.locator('#redtsSourceDetails').isVisible(),false);
 }

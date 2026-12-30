@@ -1,3 +1,4 @@
+const {chooseTheme}=require('./helpers/theme.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -166,7 +167,7 @@ async function assertData(page) {
       await page.setViewportSize({width,height:844});
       const bounds=await page.locator('.top-actions').evaluate(el=>{
         const header=el.closest('.top').getBoundingClientRect();
-        return [...el.querySelectorAll('button')].filter(b=>!b.hidden).map(b=>{
+        return [...el.querySelectorAll('button')].filter(b=>!b.hidden&&b.getClientRects().length).map(b=>{
           const r=b.getBoundingClientRect();
           const style=getComputedStyle(b);
           return {id:b.id,width:r.width,height:r.height,fontSize:style.fontSize,padding:style.padding,inside:r.left>=header.left&&r.right<=header.right&&r.top>=header.top&&r.bottom<=header.bottom};
@@ -185,7 +186,7 @@ async function assertData(page) {
     assert.equal(pack.feedVersion,marker.version);assert.equal(pack.feedEnd,marker.feedEnd);assert.equal(pack.efeDate,efe.date);
     assert.equal(pack.total,pack.keys.length);assert.ok(pack.bytes>10*1024*1024);
     for(const file of assets)assert.ok(pack.keys.includes('/'+file),file);
-    for(const file of ['app.js','offline-download.js','transit-clock.js','visitor-counter.js','manifest.json','styles.css','icon-192.png','icon-512.png','apple-touch-icon.png','favicon.png'])assert.ok(pack.keys.includes('/'+file+'?v='+version),file);
+    for(const file of ['theme.js','app.js','offline-download.js','transit-clock.js','visitor-counter.js','manifest.json','styles.css','icon-192.png','icon-512.png','apple-touch-icon.png','favicon.png'])assert.ok(pack.keys.includes('/'+file+'?v='+version),file);
     assert.ok(pack.keys.includes('/')&&pack.keys.includes('/aviso-legal.html'));
     if(process.env.EVIDENCE_DIR){fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.EVIDENCE_DIR,engine+'-offline-complete-390.png')});}
 
@@ -205,7 +206,7 @@ async function assertData(page) {
     // the origin (including Chromium depending on the build); WPE WebKit may
     // abort offline navigation before its worker. Deny all successful origin
     // responses in every engine, and assert the actual offline UI where supported.
-    if(await page.locator('html').getAttribute('data-theme')!=='dark')await page.locator('#themeToggle').click();
+    await chooseTheme(page,'dark');
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
     originUnavailable=true;
     // Simular una caída del origen manteniendo navigator.onLine=true antes
@@ -248,8 +249,20 @@ async function assertData(page) {
     await page.getByRole('link',{name:/Volver a Horarios/}).click();
     await page.locator('#downloadOffline').waitFor();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
-    await page.locator('#themeToggle').click();
+    await chooseTheme(page,'light');
     assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+    await page.clock.setFixedTime(new Date(queryDate+'T02:00:00-03:00'));
+    await chooseTheme(page,'auto');
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+    await page.reload({waitUntil:'domcontentloaded'});
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+    assert.equal(await page.locator('html').getAttribute('data-theme-preference'),'auto');
+    await page.getByRole('link',{name:'Aviso legal'}).click();
+    await page.getByRole('heading',{name:'Aviso legal y exención de responsabilidad'}).waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','Tema solar offline también en aviso legal');
+    await page.getByRole('link',{name:/Volver a Horarios/}).click();
+    await page.locator('#downloadOffline').waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme-preference'),'auto');
     await page.clock.setFixedTime(new Date(plus(marker.feedEnd,1)+'T12:00:00-03:00'));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>/GTFS vencido/.test(document.querySelector('#offlineStatus')?.textContent));

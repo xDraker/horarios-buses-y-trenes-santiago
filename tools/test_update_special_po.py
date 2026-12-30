@@ -19,6 +19,15 @@ class SpecialPOTest(unittest.TestCase):
         self.assertEqual(sp.member_days('26Dic26 al 08Ene27',entries[1][2]),entries[1][2])
         with self.assertRaises(ValueError):sp.member_days('09Ene27',entries[1][2])
 
+    def test_new_year_index_unicode_filename(self):
+        html = '<a href="/descargas/especiales/DEP%20Previo%20y%20Año%20Nuevo.zip">Previo y Año Nuevo 2027, 31/12/26 al 01/01/27</a>'
+        entries = sp.discover(html, sp.PAGE+'2026')
+        self.assertEqual(entries, [(
+            'https://www.dtpm.cl/descargas/especiales/DEP%20Previo%20y%20Año%20Nuevo.zip',
+            'Previo y Año Nuevo 2027, 31/12/26 al 01/01/27',
+            {date(2026,12,31),date(2027,1,1)},
+        )])
+
     def test_prefer_date_specific_and_refuse_duplicate(self):
         d1,d2=date(2026,12,24),date(2026,12,25)
         broad=('10',4,{d1,d2},'b',b'',{})

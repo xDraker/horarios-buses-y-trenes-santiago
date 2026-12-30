@@ -53,7 +53,15 @@ class OfficialRedirect(urllib.request.HTTPRedirectHandler):
 def request(url, method='GET'):
     if not official(url):
         raise ValueError('URL no oficial')
-    req = urllib.request.Request(url, method=method, headers={'User-Agent':'HorariosPOUpdater/1.0'})
+    # Los índices oficiales pueden mezclar escapes %20 con caracteres UTF-8
+    # sin escapar (p. ej. Año). Codificar solo para el transporte HTTP,
+    # conservando los escapes existentes y la URL original en los metadatos.
+    parts = urllib.parse.urlsplit(url)
+    wire_url = urllib.parse.urlunsplit(parts._replace(
+        path=urllib.parse.quote(parts.path, safe="/%:@!$&'()*+,;="),
+        query=urllib.parse.quote(parts.query, safe="/?%:@!$&'()*+,;="),
+    ))
+    req = urllib.request.Request(wire_url, method=method, headers={'User-Agent':'HorariosPOUpdater/1.0'})
     opener=urllib.request.build_opener(OfficialRedirect())
     for attempt,delay in enumerate((15,45,0)):
         try:return opener.open(req,timeout=120)

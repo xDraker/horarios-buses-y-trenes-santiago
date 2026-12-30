@@ -16,6 +16,25 @@ class OfficialPOTest(unittest.TestCase):
         for bad in ('<a href="https://evil.example/PO.zip">Consolidado PO vigente</a>', '<a href="/descargas/especiales/PO.zip">Consolidado PO vigente</a>', '<a href="/descargas/1.zip">Consolidado PO vigente</a><a href="/descargas/2.zip">Consolidado PO vigente</a>'):
             with self.assertRaises(ValueError): po.discover(bad)
 
+    def test_request_encodes_unicode_without_double_encoding(self):
+        raw = 'https://www.dtpm.cl/descargas/especiales/DEP%20Previo%20y%20Año%20Nuevo.zip'
+        encoded = 'https://www.dtpm.cl/descargas/especiales/DEP%20Previo%20y%20A%C3%B1o%20Nuevo.zip'
+        with patch.object(po.urllib.request, 'build_opener') as build:
+            opener = build.return_value
+            def open_request(req, timeout):
+                req.selector.encode('ascii')
+                self.assertEqual(req.full_url, encoded)
+                self.assertIn(req.get_method(), ('HEAD', 'GET'))
+                return io.BytesIO()
+            opener.open.side_effect = open_request
+            for method in ('HEAD', 'GET'):
+                for url in (raw, encoded):
+                    with po.request(url, method): pass
+            self.assertEqual(opener.open.call_count, 4)
+            for url in ('https://evil.example/Año.zip', raw+'#ref'):
+                with self.assertRaises(ValueError): po.request(url)
+            self.assertEqual(opener.open.call_count, 4)
+
     def test_skip_requires_strong_etag_and_exact_engine(self):
         url='https://www.dtpm.cl/descargas/po.zip'; tag={'etag':'"x"','lastModified':'date','length':'5'}
         old={'source':url,'http':tag,'engine':po.ENGINE_SHA}

@@ -51,7 +51,9 @@ const SolarTheme=(()=>{
 
 // Cargar antes del CSS en portada y aviso legal; mantener el tema al retomar la PWA.
 if(typeof document!=='undefined')(()=>{
-  const key='horarios-theme',root=document.documentElement;
+  // Una nueva preferencia explícita sustituye la selección anterior al
+  // adoptar el automático por defecto, sin borrar otros datos almacenados.
+  const key='horarios-theme-preference-v2',root=document.documentElement;
   const labels={auto:'Automático',light:'Claro',dark:'Oscuro'};
   const read=()=>{try{const saved=localStorage.getItem(key);return saved==='dark'||saved==='light'?saved:'auto';}catch{return 'auto';}};
   let preference=read(),timer;

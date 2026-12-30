@@ -65,11 +65,17 @@
     const stamp=source?.observedAt;
     const note=element('p',null,'notice-muted');
     if(operator==='efe'){
-      note.textContent=source?.nos?.state?(usable?'Tren Nos (estado general informado por RED): ':'Tren Nos (última información guardada, no confirma el estado actual): ')+source.nos.state+'. '+(source.nos.detail||''):'Estado de Tren Nos no disponible.';
-      list.append(note);
+      if(state.value==='ended'){
+        list.append(element('p','No hay un historial verificado de avisos finalizados de EFE.','notice-muted'));
+      }else{
+        list.append(element('h4','Estado general de Tren Nos'));
+        note.textContent=source?.nos?.state?(usable?'Informado por RED: ':'Última información guardada de RED, no confirma el estado actual: ')+source.nos.state+'. '+(source.nos.detail||''):'Estado de Tren Nos no disponible.';
+        list.append(note);
+        if(state.value==='all')list.append(element('p','No hay un historial verificado de avisos finalizados de EFE.','notice-muted'));
+      }
       list.append(element('p','Rancagua y San Fernando: sin fuente automatizada verificada. Consulta los canales oficiales.','notice-muted'));
       const links=element('p',null,'notice-links');links.append(safeLink('https://x.com/EFENos_','EFE Nos'),document.createTextNode(' · '),safeLink('https://x.com/EFE_Rancagua','EFE Rancagua'),document.createTextNode(' · '),safeLink('https://www.efe.cl/','Sitio EFE'));list.append(links);
-      if(stamp)list.append(element('p',(usable?'Consultado: ':'Última consulta guardada: ')+format(stamp)+' h','notice-muted'));
+      if(stamp&&state.value!=='ended')list.append(element('p',(usable?'Consultado: ':'Última consulta guardada: ')+format(stamp)+' h','notice-muted'));
       return list;
     }
     note.textContent=usable?'Consulta a la fuente: '+format(stamp)+' h':stamp?'Información guardada, puede estar desactualizada · '+format(stamp)+' h':'Fuente sin datos disponibles.';

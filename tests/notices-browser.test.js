@@ -9,6 +9,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
 {id:'red:211',operator:'red',title:'211 · Santiago',detail:'<img src=x onerror=alert(1)> Desvío anunciado',status:'published',period:'29 Dic 2026 - Hasta que terminen las obras',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:urgent',operator:'red',title:'102 · Santiago',detail:'Desvío por emergencia en servicio',status:'published',period:'29 Dic 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:old',operator:'red',title:'103 · Santiago',detail:'Desvío por incendio',status:'published',period:'15 Dic 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
+{id:'red:ended',operator:'red',title:'105 · Santiago',detail:'Desvío anterior',status:'scheduled-ended',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:work',operator:'red',title:'104 · Santiago',detail:'Desvío por trabajos programados',status:'active',period:'29 Dic 2026 - 30 Dic 2026',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp}
 
 ]}};
@@ -132,10 +133,36 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.ok(await page.locator('#avisosPanel #newYearNotice').isHidden());
   await page.getByText('Normalización observada',{exact:true}).waitFor();
   assert.equal(await page.locator('details[data-notice-id="metro:metro:l5"]').evaluate(e=>e.open),false);
-  await page.locator('#noticeOperator').selectOption('efe');
-  assert.match(await page.locator('#noticeResults').innerText(),/sin fuente automatizada verificada/);
-  await page.locator('#noticeOperator').selectOption('all');
-  await page.locator('#noticeStatusFilter').selectOption('current');
+  const operatorFilter=page.locator('#noticeOperator'),statusFilter=page.locator('#noticeStatusFilter');
+  const efe=page.locator('.notice-section').filter({has:page.getByRole('heading',{name:'EFE',exact:true})});
+  await operatorFilter.selectOption('efe');
+  assert.match(await efe.innerText(),/sin fuente automatizada verificada/);
+  assert.match(await efe.innerText(),/No hay un historial verificado de avisos finalizados de EFE/);
+  assert.doesNotMatch(await efe.innerText(),/Sin alteraciones|Estado general de Tren Nos|Consultado:/);
+  assert.equal(await efe.getByRole('link',{name:'Sitio EFE'}).count(),1);
+  await statusFilter.selectOption('current');
+  assert.match(await efe.innerText(),/Estado general de Tren Nos.*Informado por RED: Sin alteraciones/s);
+  assert.doesNotMatch(await efe.innerText(),/No hay un historial verificado/);
+  await statusFilter.selectOption('all');
+  assert.match(await efe.innerText(),/Sin alteraciones.*No hay un historial verificado/s);
+  await operatorFilter.selectOption('all');
+  await statusFilter.selectOption('ended');
+  assert.doesNotMatch(await efe.innerText(),/Sin alteraciones/);
+  assert.match(await efe.innerText(),/No hay un historial verificado/);
+  assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),1);
+  assert.equal(await page.getByText('211 · Santiago',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Línea 5 · Baquedano',{exact:true}).count(),1);
+  await operatorFilter.selectOption('red');
+  assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),1);
+  assert.equal(await efe.count(),0);
+  await operatorFilter.selectOption('all');
+  await statusFilter.selectOption('current');
+  assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),0);
+  for(const filter of [operatorFilter,statusFilter]){
+    const style=await filter.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.color,c.borderTopColor,c.borderTopWidth,c.borderRadius,c.fontSize,el.getBoundingClientRect().height]});
+    assert.deepEqual(style.slice(0,6),['rgb(255, 255, 255)','rgb(26, 46, 70)','rgb(203, 214, 226)','1px','8px','14px']);
+    assert.ok(style[6]>=44);
+  }
   assert.equal(await redNotice.evaluate(e=>e.open),true);
   failed=true;
   await page.locator('#noticeRefresh').click();
@@ -145,6 +172,22 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.equal(await metroUrgent.getByText('Incidencia guardada').isVisible(),true);
   assert.doesNotMatch(await page.locator('#noticeResults').innerText(),/Sin incidencias informadas/);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+  for(const filter of [operatorFilter,statusFilter]){
+    assert.deepEqual(await colours(filter),['rgb(22, 35, 51)','rgb(229, 237, 246)']);
+    assert.equal(await filter.evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(82, 104, 129)');
+    await page.keyboard.press('Tab');
+    await filter.focus();
+    const focus=await filter.evaluate(el=>({visible:el.matches(':focus-visible'),color:getComputedStyle(el).outlineColor,style:getComputedStyle(el).outlineStyle}));
+    assert.equal(focus.visible,true);
+    assert.equal(focus.color,'rgb(155, 210, 255)');
+    assert.notEqual(focus.style,'none');
+  }
+  await operatorFilter.selectOption('efe');
+  assert.match(await efe.innerText(),/Última información guardada de RED, no confirma el estado actual/);
+  await statusFilter.selectOption('ended');
+  assert.doesNotMatch(await efe.innerText(),/Sin alteraciones|Última información guardada de RED/);
+  await operatorFilter.selectOption('all');
+  await statusFilter.selectOption('current');
   assert.deepEqual(await colours(metroUrgent),['rgb(67, 33, 41)','rgb(255, 208, 208)']);
   assert.deepEqual(await colours(contextual),await colours(metroUrgent));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);

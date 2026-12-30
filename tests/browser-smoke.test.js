@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({headless:true,...(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{})});
   const page = await browser.newPage();
   const pageErrors = [];
   // The historical fixture is fixed to December 2026; do not use the runner's current date.
@@ -29,6 +29,10 @@ const assert = require('node:assert/strict');
     // El nombre accesible debe coincidir con el nombre de marca visible.
     const brand = page.getByRole('link', {name: /Horarios de Buses y Trenes en Santiago RED Movilidad/});
     assert.equal(await brand.getAttribute('href'), '#inicio');
+    const method=page.locator('#arrivalMethodDisclosure');
+    assert.equal(await method.evaluate(e=>e.open),false);
+    await method.locator('summary').click();
+    assert.ok(await method.locator('p').isVisible());
     const contrasts = await page.evaluate(() => {
       const selectors = [
         '.top > .brand small', '.top .brand-title', '#arrivalSourceNote',
@@ -58,6 +62,9 @@ const assert = require('node:assert/strict');
       assert.ok(ratio >= 4.5, `${selector}: contraste ${ratio.toFixed(2)} < 4,5:1`);
     }
 
+    await method.locator('summary').click();
+    assert.equal(await method.locator('p').isVisible(),false);
+    await page.evaluate(()=>scrollTo(0,0));
     // La página debe abrir directamente en Próximas Llegadas.
     assert.equal(await page.locator('#arrivalsPanel').isVisible(), true,
       'Próximas Llegadas debe ser la pestaña inicial');
@@ -159,10 +166,13 @@ const assert = require('node:assert/strict');
     // En móvil, Próximas Llegadas debe caber sin desplazamiento horizontal.
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.locator('#arrivalsPanel .panel-heading').evaluate(el=>el.scrollWidth<=el.clientWidth),'Mobile heading must fit');
-    // La etiqueta redundante fue retirada; la explicación de fuentes sigue visible.
+    // La etiqueta redundante fue retirada; la explicación de fuentes es ampliable.
     assert.equal(await page.locator('#arrivalsPanel .panel-heading .source-chip').count(), 0);
+    await method.locator('summary').click();
+    assert.ok(await method.locator('p').isVisible());
     assert.match(await page.locator('#arrivalsPanel .method-note').innerText(), /RED.*GTFS.*EFE/s);
     assert.match(await page.locator('#arrivalsPanel .method-note').innerText(), /no representan la ubicación ni el retraso real/);
+    await method.locator('summary').click();
     const arrivalsTable = page.locator('#arrivalResults .arrivals-table');
     // Fuera del horario operativo es correcto mostrar "No quedan salidas" sin tabla.
     const tableCount=await arrivalsTable.count();

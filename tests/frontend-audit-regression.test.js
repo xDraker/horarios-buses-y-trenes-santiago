@@ -86,6 +86,35 @@ async function verifyMetro(page) {
   assert.deepEqual(broken,[]);
 }
 
+
+const methodNotes={
+  arrivals:['arrivalMethodDisclosure','Cómo interpretar los datos',/no representan la ubicación ni el retraso real/],
+  daily:['dailyMethodDisclosure','Horarios programados GTFS / EFE',/00:00 y las 23:59/],
+  planner:['plannerMethodDisclosure','Cómo se calculan las conexiones',/pickup_type y drop_off_type/],
+  last:['lastMethodDisclosure','Importante',/no es una hora exacta confirmada/]
+};
+async function verifyMethod(page,mode){
+  const [id,title,body]=methodNotes[mode];
+  const note=page.locator('#'+id),summary=note.locator('summary'),text=note.locator('p');
+  assert.equal(await note.evaluate(e=>e.open),false);
+  assert.equal(await text.isVisible(),false);
+  assert.equal(await summary.locator('strong').innerText(),title);
+  assert.ok(await summary.locator('.sources-show').isVisible());
+  assert.ok((await summary.boundingBox()).height>=44);
+  const collapsed=await note.boundingBox();
+  await summary.focus();await page.keyboard.press('Enter');
+  assert.equal(await note.evaluate(e=>e.open),true);
+  assert.equal(await text.isVisible(),true);
+  assert.match(await text.innerText(),body);
+  assert.ok(await summary.locator('.sources-hide').isVisible());
+  assert.ok((await note.boundingBox()).height>collapsed.height);
+  assert.equal(await overflow(page),0);
+  await summary.click();
+  assert.equal(await note.evaluate(e=>e.open),false);
+  assert.equal(await text.isVisible(),false);
+  assert.ok(await summary.locator('.sources-show').isVisible());
+}
+
 async function runMatrix(browser) {
   for(const width of widths) {
     const ctx=await browser.newContext({
@@ -123,9 +152,20 @@ async function runMatrix(browser) {
         assert.equal(await page.locator('.mode-button[aria-pressed=true]').getAttribute('data-mode'),mode);
         for(const other of modes.filter(x=>x!==mode))assert.ok(!(await page.locator('#'+other+'Panel').isVisible()));
         assert.equal(await overflow(page),0,engine+' '+width+' '+mode);
+        if(methodNotes[mode])await verifyMethod(page,mode);
         if ([320,390,1440].includes(width) && mode==='sheets')await verifyMetro(page);
         if ([320,390,1440].includes(width) && mode==='redts')await verifyRed(page);
         if (width===390 && ['sheets','redts'].includes(mode))await screenshot(page,mode+'-'+width);
+      }
+      if(width===390){
+        await selectMode(page,'arrivals');
+        const note=page.locator('#arrivalMethodDisclosure');
+        await note.locator('summary').click();
+        await selectMode(page,'daily');
+        assert.equal(await page.locator('#dailyMethodDisclosure').evaluate(e=>e.open),false);
+        await selectMode(page,'arrivals');
+        assert.equal(await note.evaluate(e=>e.open),true);
+        await note.locator('summary').click();
       }
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify({engine,version:browser.version(),width,panels:modes.length,...home}));
@@ -155,6 +195,7 @@ async function verifyOffline(browser) {
     await page.reload({waitUntil:'domcontentloaded'});
     if(!(await page.locator('#redtsPanel').isVisible()))await selectMode(page,'redts');
     await verifyRed(page);
+    for(const mode of Object.keys(methodNotes)){await selectMode(page,mode);await verifyMethod(page,mode);}
     assert.deepEqual(errors,[]);
     console.log(engine+': caché real y tabla RED operativa sin red');
   } finally { await ctx.close(); }

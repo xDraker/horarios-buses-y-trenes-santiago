@@ -55,3 +55,7 @@ No se realizaron pruebas físicas nuevas con Android/iOS, lectores de pantalla n
 ## Puerta de lanzamiento v1.0.0
 
 Este cierre frontend no autoriza publicar la versión. El [PR #71](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/71) continúa como borrador. El PO ordinario integrado al cierre, descargado el 29/12, mantiene 436 registros: 146 declaran vigencia hasta 31/12 (59 + 56 + 31), 290 hasta 12/11/2027. Se verifica independientemente del GTFS V173 (26/12–31/01) y de los PO especiales fechados. La caducidad documental no implica que un servicio deje de circular; es necesario comprobar el sucesor ordinario de enero y las sustituciones parciales oficiales antes de cerrar esta puerta.
+
+## Mejora posterior solicitada (30/12/2026)
+
+Las cuatro explicaciones metodológicas de Llegadas, Salidas de trenes, Primer y último tren y Planificador son ahora detalles nativos inicialmente contraídos. Mostrar/Ocultar conserva sus textos íntegros e independientes de los avisos operativos. La matriz de navegación verifica título, contenido visible al abrir, teclado y funcionamiento offline.

@@ -6,6 +6,35 @@ const site='http://127.0.0.1:4173/';
 (async()=>{
   const browser=await ({chromium,firefox,webkit}[engine]).launch(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{});
   try{
+    // Existing installations must begin in automatic mode even if an earlier
+    // version stored a manual light/dark preference. A new explicit choice is
+    // preserved independently across reloads and the legal page.
+    for(const saved of ['light','dark']){
+      const legacy=await browser.newContext({timezoneId:'America/Santiago',serviceWorkers:'block'});
+      await legacy.route('**/*',r=>r.request().url().startsWith(site)?r.continue():r.abort());
+      await legacy.addInitScript(value=>localStorage.setItem('horarios-theme',value),saved);
+      const p=await legacy.newPage();
+      const expected=saved==='light'?'dark':'light';
+      await p.clock.setFixedTime(new Date(saved==='light'?'2027-06-21T02:00:00Z':'2027-06-21T15:00:00Z'));
+      await p.goto(site,{waitUntil:'domcontentloaded'});
+      assert.equal(await p.locator('html').getAttribute('data-theme-preference'),'auto','legacy '+saved);
+      assert.equal(await p.locator('html').getAttribute('data-theme'),expected);
+      assert.equal(await p.locator('#themeOptions [data-theme-choice=auto]').getAttribute('aria-pressed'),'true');
+      await chooseTheme(p,saved);
+      await p.reload({waitUntil:'domcontentloaded'});
+      assert.equal(await p.locator('html').getAttribute('data-theme-preference'),saved);
+      assert.equal(await p.locator('html').getAttribute('data-theme'),saved);
+      await p.getByRole('link',{name:'Aviso legal'}).click();
+      await p.getByRole('heading',{name:'Aviso legal y exención de responsabilidad'}).waitFor();
+      assert.equal(await p.locator('html').getAttribute('data-theme-preference'),saved);
+      await p.getByRole('link',{name:/Volver a Horarios/}).click();
+      await p.locator('#themeToggle').waitFor();
+      await chooseTheme(p,'auto');
+      await p.reload({waitUntil:'domcontentloaded'});
+      assert.equal(await p.locator('html').getAttribute('data-theme-preference'),'auto');
+      assert.equal(await p.locator('html').getAttribute('data-theme'),expected);
+      await legacy.close();
+    }
     const ctx=await browser.newContext({viewport:{width:320,height:844},timezoneId:'Pacific/Honolulu',colorScheme:'light',serviceWorkers:'block'});
     await ctx.route('**/*',r=>r.request().url().startsWith(site)?r.continue():r.abort());
     const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -45,7 +74,7 @@ const site='http://127.0.0.1:4173/';
       assert.equal(await toggle.evaluate(e=>document.activeElement===e),true);
     }
     await chooseTheme(page,'light');assert.equal(await theme(),'light');assert.equal(await preference(),'light');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('horarios-theme')),'light');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('horarios-theme-preference-v2')),'light');
     await page.clock.setSystemTime(new Date('2027-06-21T01:00:00Z'));
     await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
     assert.equal(await theme(),'light');
@@ -70,18 +99,6 @@ const site='http://127.0.0.1:4173/';
     assert.equal(await theme(),'light');assert.equal(await preference(),'auto');
     assert.deepEqual(errors,[]);
     await ctx.close();
-    // Existing installations: the original saved light/dark values are
-    // explicit manual preferences, not silently replaced by solar mode.
-    for(const saved of ['light','dark']){
-      const legacy=await browser.newContext({timezoneId:'America/Santiago',serviceWorkers:'block'});
-      await legacy.route('**/*',r=>r.request().url().startsWith(site)?r.continue():r.abort());
-      await legacy.addInitScript(value=>localStorage.setItem('horarios-theme',value),saved);
-      const p=await legacy.newPage();await p.clock.setFixedTime(new Date(saved==='light'?'2027-06-21T02:00:00Z':'2027-06-21T15:00:00Z'));
-      await p.goto(site,{waitUntil:'domcontentloaded'});
-      assert.equal(await p.locator('html').getAttribute('data-theme'),saved);
-      assert.equal(await p.locator('html').getAttribute('data-theme-preference'),saved);
-      await legacy.close();
-    }
-    console.log(engine+': solar exact boundaries, keyboard, manual/legacy preferences, Santiago vs device and legal page.');
+    console.log(engine+': solar exact boundaries, keyboard, automatic default for existing installations, explicit manual preferences, Santiago vs device and legal page.');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

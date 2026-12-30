@@ -1,3 +1,4 @@
+const {chooseTheme}=require('./helpers/theme.cjs');
 const assert=require('node:assert/strict');
 const {chromium,firefox,webkit}=require('playwright');
 const {selectMode}=require('./helpers/navigation.cjs');
@@ -216,7 +217,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.equal(await page.locator('details[data-notice-id="red:red:urgent"]').evaluate(e=>e.open),false);
   assert.equal(await metroUrgent.getByText('Incidencia guardada').isVisible(),true);
   assert.doesNotMatch(await page.locator('#noticeResults').innerText(),/Sin incidencias informadas/);
-  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+  await chooseTheme(page,'dark');
   for(const filter of [operatorFilter,statusFilter]){
     assert.deepEqual(await colours(filter),['rgb(22, 35, 51)','rgb(229, 237, 246)']);
     assert.equal(await filter.evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(82, 104, 129)');

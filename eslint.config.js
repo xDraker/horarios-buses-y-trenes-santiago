@@ -2,7 +2,7 @@
 const globals = require('globals');
 
 module.exports = [{
-  files: ['app.js', 'avisos.js', 'service-worker.js', 'offline-download.js'],
+  files: ['theme.js', 'app.js', 'avisos.js', 'service-worker.js', 'offline-download.js'],
   languageOptions: {
     ecmaVersion: 2022,
     sourceType: 'script',

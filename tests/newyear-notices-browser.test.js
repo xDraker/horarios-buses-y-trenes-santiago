@@ -1,3 +1,4 @@
+const {chooseTheme}=require('./helpers/theme.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
@@ -42,8 +43,7 @@ const site='http://127.0.0.1:4173/';
     assert.ok(await p.evaluate(()=>document.querySelector('#searchArrivals').getBoundingClientRect().bottom<document.querySelector('#newYearNotice').getBoundingClientRect().top));
   }
   await p.setViewportSize({width:390,height:844});
-  if(await p.locator('html').getAttribute('data-theme')==='dark')await p.locator('#themeToggle').click();
-  await p.locator('#themeToggle').click();
+  await chooseTheme(p,'dark');
   assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
   const contrast=await notice.evaluate(el=>{
     const css=getComputedStyle(el),lum=color=>{
@@ -52,7 +52,7 @@ const site='http://127.0.0.1:4173/';
     };const a=lum(css.color),b=lum(css.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
   });
   assert.ok(contrast>=4.5,contrast);
-  await p.locator('#themeToggle').click();
+  await chooseTheme(p,'light');
   if(process.env.EVIDENCE_DIR){fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});await notice.screenshot({path:process.env.EVIDENCE_DIR+'/ano-nuevo-red-390.png'});}
   await arrival.selectOption('metro');await state('metro');
   assert.equal(await details.evaluate(el=>el.open),true);

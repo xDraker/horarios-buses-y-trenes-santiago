@@ -1,3 +1,4 @@
+const {chooseTheme}=require('./helpers/theme.cjs');
 const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -182,9 +183,9 @@ function check(s,minimumSizes={}){
           }));
           const light=await snapshot();
           assert.ok(light.neutral>0,'Debe haber celdas neutras adaptables');
-          await page.emulateMedia({colorScheme:'dark'});
+          await chooseTheme(page,'dark');
           await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
-          assert.equal(await page.locator('#themeToggle').getAttribute('aria-pressed'),'true');
+          assert.equal(await page.locator('#themeOptions [data-theme-choice=dark]').getAttribute('aria-pressed'),'true');
           const dark=await snapshot();
           assert.deepEqual(dark.colored,light.colored,'No cambiar los rellenos de color del Excel');
           assert.deepEqual(dark.badges,light.badges,'No cambiar los colores oficiales de transporte');
@@ -203,11 +204,11 @@ function check(s,minimumSizes={}){
           await go('planner');await snap(page,'#plannerResults','dark-planner',width);
           await go('arrivals');await snap(page,'#arrivalsPanel','dark-home',width);
           // Explicit selection overrides system changes and survives reload.
-          await page.locator('#themeToggle').click();
+          await chooseTheme(page,'light');
           assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
           await page.reload({waitUntil:'domcontentloaded'});
           assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
-          assert.equal(await page.locator('#themeToggle').getAttribute('aria-pressed'),'false');
+          assert.equal(await page.locator('#themeOptions [data-theme-choice=light]').getAttribute('aria-pressed'),'true');
         }
       }
       assert.deepEqual(errors,[]);

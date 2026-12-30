@@ -434,13 +434,13 @@ footer .creator-copyright{color:#5c6b7e}
 :root[data-theme="dark"] .notice-kind{color:#ffd684}
 :root[data-theme="dark"] :is(.notice-section,.notice-list li){border-color:var(--theme-border)}
 .notice-list li.notice-ordinary{padding:0}
-.notice-disclosure summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 4px;cursor:pointer;list-style:none}
-.notice-disclosure summary::-webkit-details-marker{display:none}
+:is(.notice-disclosure,.notice-group)>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 4px;cursor:pointer;list-style:none}
+:is(.notice-disclosure,.notice-group)>summary::-webkit-details-marker{display:none}
 .notice-summary-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .notice-summary-title{font-size:14px;line-height:1.35}
 .notice-chevron{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);flex:none;margin-right:5px}
-.notice-disclosure[open] .notice-chevron{transform:rotate(225deg)}
-.notice-disclosure summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+:is(.notice-disclosure,.notice-group)[open]>summary>.notice-chevron{transform:rotate(225deg)}
+:is(.notice-disclosure,.notice-group)>summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .notice-disclosure .notice-detail{padding:0 4px 10px}
 .notice-list li.notice-priority{margin:6px 0;padding:10px;border:1px solid #df9696;border-left:4px solid #b3262e;background:#fff0f0;color:#7a2525}
 .metro-context.operational-warning{border-color:#df9696;border-left-color:#b3262e;background:#fff0f0;color:#7a2525}
@@ -473,9 +473,9 @@ footer .creator-copyright{color:#5c6b7e}
 .operational-disclosure>summary .warning-reference{display:block;font-size:12px;font-weight:400;margin-top:3px}
 .operational-disclosure>summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);flex:none;margin:0 3px 4px 1px}
 .operational-disclosure[open]>summary::after{transform:rotate(225deg);margin-bottom:0}
-:is(.operational-disclosure,.notice-disclosure)>summary :is(.notice-toggle-show,.notice-toggle-hide){font-size:12px;font-weight:600;white-space:nowrap}
-:is(.operational-disclosure,.notice-disclosure)>summary .notice-toggle-hide,:is(.operational-disclosure,.notice-disclosure)[open]>summary .notice-toggle-show{display:none}
-:is(.operational-disclosure,.notice-disclosure)[open]>summary .notice-toggle-hide{display:inline}
+:is(.operational-disclosure,.notice-disclosure,.notice-group)>summary :is(.notice-toggle-show,.notice-toggle-hide){font-size:12px;font-weight:600;white-space:nowrap}
+:is(.operational-disclosure,.notice-disclosure,.notice-group)>summary .notice-toggle-hide,:is(.operational-disclosure,.notice-disclosure,.notice-group)[open]>summary .notice-toggle-show{display:none}
+:is(.operational-disclosure,.notice-disclosure,.notice-group)[open]>summary .notice-toggle-hide{display:inline}
 .operational-disclosure>summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .operational-details{border-top:1px solid currentColor;padding:4px 0}
 .operational-warning:has(>.operational-disclosure){padding:0 10px}
@@ -489,3 +489,12 @@ footer .creator-copyright{color:#5c6b7e}
 .method-disclosure[open]{padding-bottom:12px}
 .method-disclosure>summary>strong{min-width:0;line-height:1.35}
 .method-disclosure>summary :is(.sources-show,.sources-hide){font-size:13px;white-space:nowrap}
+
+.notice-group{margin-top:12px;border-top:1px solid #cbd6e2;border-bottom:1px solid #cbd6e2}
+.notice-group>summary{min-height:45px}
+.notice-group>.notice-list{margin-top:0;padding-inline-start:8px}
+/* Ocultar realmente el listado cerrado, incluso en motores que conservan cajas de detalles anidados. */
+.notice-group:not([open])>.notice-list{display:none}
+.notice-today-label{color:#805000;font-size:13px}
+:root[data-theme="dark"] .notice-today-label{color:#ffd684}
+:root[data-theme="dark"] .notice-group{border-color:var(--theme-border)}

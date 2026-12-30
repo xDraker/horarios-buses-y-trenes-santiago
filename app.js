@@ -137,7 +137,7 @@ function renderNewYearNotice(){
   const mode=document.querySelector('.mode-button.active')?.dataset.mode||'arrivals';
   const dateId={daily:'dailyDate',po:'poDate',planner:'plannerDate',last:'lastDate',bus:'busDate',redts:'redtsSpecialDate'}[mode];
   const selected=dateId?$(dateId)?.value||'':'',date=/^\d{4}-\d{2}-\d{2}$/.test(selected)?selected:null;
-  const transport=mode==='arrivals'?$('arrivalMode')?.value:mode==='daily'?$('dailyMode')?.value:mode==='avisos'&&$('noticeStatusFilter')?.value!=='ended'?$('noticeOperator')?.value:null;
+  const transport=mode==='arrivals'?$('arrivalMode')?.value:mode==='daily'?$('dailyMode')?.value:mode==='avisos'?$('noticeOperator')?.value:null;
   const keys=newYearNoticeKeys(santiagoNow(),mode,transport,date);
   const target=$({arrivals:'arrivalResults',daily:'dailyResults',po:'poResults',planner:'plannerResults',last:'lastTrainResults',bus:'busResults',sheets:'tableWrap',redts:'redtsTableWrap',avisos:'noticeResults'}[mode]);
   let notice=$('newYearNotice');
@@ -3226,7 +3226,6 @@ renderNewYearNotice();
 window.setInterval(renderNewYearNotice,60000);
 
 $('noticeOperator')?.addEventListener('change',renderNewYearNotice);
-$('noticeStatusFilter')?.addEventListener('change',renderNewYearNotice);
 let displayedSpecialDay=dateISO();
 window.setInterval(()=>{const date=dateISO();if(date!==displayedSpecialDay){displayedSpecialDay=date;if(poSpecialData)showPoSpecialCoverage(poSpecialData);if(poColorData)refreshPoOperatorColors(poColorData);if(redts&&($('redtsSpecialDate')?.value==='auto'||($('redtsSpecialDate')?.value===''&&$('redtsDaySelect')?.value==='auto'))){renderRedts();}}},60000);
 

@@ -7,19 +7,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Horarios de Buses y Trenes">
-<link rel="manifest" href="manifest.json?v=20261230-solar-theme">
+<link rel="manifest" href="manifest.json?v=20261230-current-notices">
 <meta name="description" content="Planificador de viajes, últimas salidas de buses y trenes, y tablas Excel de Metro y RED Movilidad.">
 <title>Horarios de Buses y Trenes en Santiago</title>
-<link rel="icon" type="image/png" href="favicon.png?v=20261230-solar-theme">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261230-solar-theme">
-<script src="theme.js?v=20261230-solar-theme"></script>
-<link rel="stylesheet" href="styles.css?v=20261230-solar-theme">
+<link rel="icon" type="image/png" href="favicon.png?v=20261230-current-notices">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261230-current-notices">
+<script src="theme.js?v=20261230-current-notices"></script>
+<link rel="stylesheet" href="styles.css?v=20261230-current-notices">
 </head>
 <body>
 <a class="skip-link" href="#inicio">Ir al contenido principal</a>
 <header class="top">
   <a class="brand" href="#inicio">
-    <img class="brand-icon" src="icon-192.png?v=20261230-solar-theme" alt=""><div class="brand-copy"><h1 class="brand-title">Horarios de Buses y Trenes en Santiago</h1><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></div>
+    <img class="brand-icon" src="icon-192.png?v=20261230-current-notices" alt=""><div class="brand-copy"><h1 class="brand-title">Horarios de Buses y Trenes en Santiago</h1><small>RED Movilidad · Metro · Tren Nos · Tren Rancagua / San Fernando</small></div>
   </a>
   <div class="top-actions"><span class="source">HORARIOS GTFS / EFE · PREDICCIONES RED</span><button id="themeToggle" class="reload-button theme-toggle" type="button" aria-label="Tema: Automático" aria-expanded="false" aria-controls="themeOptions" title="Tema: Automático"><svg class="theme-moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"/></svg><svg class="theme-sun" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><span class="theme-auto-mark" aria-hidden="true">A</span></button><div id="themeOptions" class="theme-options" role="group" aria-label="Tema de la aplicación" hidden><button type="button" data-theme-choice="auto" aria-pressed="true">Automático</button><p>Según el amanecer y la puesta de sol en Santiago.</p><button type="button" data-theme-choice="light" aria-pressed="false">Claro</button><button type="button" data-theme-choice="dark" aria-pressed="false">Oscuro</button></div><button id="reloadPage" class="reload-button" type="button">Recargar</button><button id="downloadOffline" class="reload-button offline-button" type="button" aria-controls="offlineDownloadInfo" aria-expanded="false" title="Descargar horarios, tablas y recursos (aprox. 20 MB)" hidden>Descargar offline</button><button id="installPwa" class="install-button" type="button" hidden>Instalar app</button></div>
 </header>
@@ -64,7 +64,7 @@
     <p class="planner-hint" id="arrivalStatus" aria-live="polite">Sin consulta activa.</p>
     <label id="arrivalScheduledField" class="express-filter"><input id="arrivalScheduled" type="checkbox"> Mostrar horarios programados (PO + GTFS)</label>
     <div id="arrivalResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Esperando consulta</strong><span>Ingresa el código de parada (ej.: PA1) o busca paradas cercanas.</span></div></div>
-    <details class="method-note method-disclosure" id="arrivalMethodDisclosure"><summary><strong>Cómo interpretar los datos</strong><span class="sources-show" aria-hidden="true">Mostrar</span><span class="sources-hide" aria-hidden="true">Ocultar</span></summary><p>RED muestra predicciones en vivo por paradero, sujetas a cambios. Metro y Tren Nos usan GTFS. Rancagua y San Fernando usan EFE para la fecha consultada, con respaldo GTFS solo para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes.</p></details>
+    <details class="method-note method-disclosure" id="arrivalMethodDisclosure"><summary><strong>¿Cómo interpretar los datos?</strong><span class="sources-show" aria-hidden="true">Mostrar</span><span class="sources-hide" aria-hidden="true">Ocultar</span></summary><p>RED muestra predicciones en vivo por paradero, sujetas a cambios. Metro y Tren Nos usan GTFS. Rancagua y San Fernando usan EFE para la fecha consultada, con respaldo GTFS solo para Rancagua. Los horarios ferroviarios no representan la ubicación ni el retraso real de los trenes.</p></details>
   <div id="arrivalScheduledResults" class="planner-results" aria-live="polite" hidden></div>
   </section>
   <section id="dailyPanel" class="planner-panel" hidden>
@@ -121,7 +121,7 @@
     <div id="plannerResults" class="planner-results" aria-live="polite">
       <div class="empty-state"><strong>Tu recorrido aparecerá aquí</strong><span>Elige origen, destino, fecha y hora para consultar los itinerarios.</span></div>
     </div>
-    <details class="method-note method-disclosure" id="plannerMethodDisclosure"><summary><strong>Cómo se calculan las conexiones</strong><span class="sources-show" aria-hidden="true">Mostrar</span><span class="sources-hide" aria-hidden="true">Ocultar</span></summary>
+    <details class="method-note method-disclosure" id="plannerMethodDisclosure"><summary><strong>¿Cómo se calculan las conexiones?</strong><span class="sources-show" aria-hidden="true">Mostrar</span><span class="sources-hide" aria-hidden="true">Ocultar</span></summary>
       <p>Se utilizan los horarios EFE para Rancagua y San Fernando cuando coinciden con la fecha consultada, y GTFS para Metro, Tren Nos y respaldo de Rancagua (sin San Fernando). El motor respeta las reglas de subida y bajada del feed (pickup_type y drop_off_type), por lo que no cuenta trenes que pasan por una estación sin permitir abordar. Metro y los servicios EFE tienen horarios por viaje; Tren Nos publica ventanas de frecuencia, por lo que sus salidas se muestran como estimaciones. El margen de transbordo es configurable, no un tiempo peatonal medido. No se reflejan retrasos ni cambios en tiempo real.</p>
     </details>
   </section>
@@ -140,7 +140,7 @@
     </div>
     <p class="planner-hint" id="lastStatus">Cargando horarios…</p>
     <div id="lastTrainResults" class="planner-results" aria-live="polite"><div class="empty-state"><strong>Selecciona una estación</strong><span>Se mostrará el último servicio por línea y sentido.</span></div></div>
-    <details class="method-note method-disclosure" id="lastMethodDisclosure"><summary><strong>Importante</strong><span class="sources-show" aria-hidden="true">Mostrar</span><span class="sources-hide" aria-hidden="true">Ocultar</span></summary><p>Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respaldo de Rancagua, sin San Fernando. Los primeros y últimos trenes se calculan usando la primera o última salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la primera o última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada.</p></details>
+    <details class="method-note method-disclosure" id="lastMethodDisclosure"><summary><strong>¿Cómo se calculan las primeras y últimas salidas?</strong><span class="sources-show" aria-hidden="true">Mostrar</span><span class="sources-hide" aria-hidden="true">Ocultar</span></summary><p>Para Rancagua y San Fernando se prioriza EFE de la fecha consultada; GTFS sirve como respaldo de Rancagua, sin San Fernando. Los primeros y últimos trenes se calculan usando la primera o última salida que permite abordar (pickup_type) por línea y dirección. Los trenes que solo pasan o terminan recorrido sin permitir subir no se cuentan. En Tren Nos se estima desde la primera o última ventana de frecuencia y el intervalo publicado; no es una hora exacta confirmada.</p></details>
   </section>
   <section id="busPanel" class="planner-panel" hidden>
     <div class="panel-heading">
@@ -197,10 +197,9 @@
     <div id="redtsTableWrap" class="table-wrap" tabindex="0" role="region" aria-label="Tabla de horarios RED" aria-live="polite"><div class="loading">Cargando tabla RED…</div></div>
   </section>
   <section id="avisosPanel" class="planner-panel" hidden aria-labelledby="noticeTitle">
-    <div class="panel-heading"><div><h2 id="noticeTitle">Avisos de servicio</h2><p class="sub">Contingencias, estaciones afectadas y desvíos publicados por los operadores.</p></div></div>
+    <div class="panel-heading"><div><h2 id="noticeTitle">Avisos de servicio</h2><p class="sub">Contingencias, estaciones afectadas y desvíos vigentes o anunciados por los operadores.</p></div></div>
     <div class="notice-controls">
       <label>Operador<select id="noticeOperator"><option value="all">Todos</option><option value="metro">Metro</option><option value="efe">EFE</option><option value="red">RED Movilidad</option></select></label>
-      <label>Estado<select id="noticeStatusFilter"><option value="current">Vigentes y publicados</option><option value="ended">Finalizados</option><option value="all">Todos</option></select></label>
       <button id="noticeRefresh" type="button" class="geo-button">Actualizar avisos</button>
     </div>
     <p id="noticeLoadStatus" role="status" aria-live="polite" class="notice-muted">Abre esta pestaña para consultar las fuentes oficiales.</p>
@@ -225,11 +224,11 @@
     <small>GoatCounter · cifras agregadas, no personas únicas · actualización diferida</small>
   </section>
 </footer>
-<script defer src="visitor-counter.js?v=20261230-solar-theme"></script>
-<script src="transit-clock.js?v=20261230-solar-theme"></script>
-<script src="app.js?v=20261230-solar-theme"></script>
-<script defer src="avisos.js?v=20261230-solar-theme"></script>
-<script defer src="offline-download.js?v=20261230-solar-theme"></script>
+<script defer src="visitor-counter.js?v=20261230-current-notices"></script>
+<script src="transit-clock.js?v=20261230-current-notices"></script>
+<script src="app.js?v=20261230-current-notices"></script>
+<script defer src="avisos.js?v=20261230-current-notices"></script>
+<script defer src="offline-download.js?v=20261230-current-notices"></script>
 <script>
 // Navegación de respaldo: las vistas conservan sus controles y eventos.
 (() => {

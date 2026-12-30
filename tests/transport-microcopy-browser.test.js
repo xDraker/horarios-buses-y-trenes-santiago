@@ -47,7 +47,16 @@ async function redTable(page){
   await selectMode(page,'redts');
   await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
   const title=await page.locator('#redtsSheetTitle').innerText();
-  const detail=await page.locator('#redtsPanel .footnote').innerText();
+  // The documentary provenance moved into a disclosure; exercise the visible control
+  // before verifying the same source and download-date assertions.
+  const disclosure=page.locator('#redtsSourceDisclosure');
+  if(await disclosure.count()){
+    assert.equal(await disclosure.evaluate(e=>e.open),false);
+    assert.equal(await page.locator('#redtsScheduleSummary').isVisible(),true);
+    await disclosure.locator('summary').click();
+    assert.equal(await page.locator('#redtsSourceDetails').isVisible(),true);
+  }
+  const detail=await page.locator(await disclosure.count()?'#redtsSourceDetails':'#redtsPanel .footnote').innerText();
   return {title,detail};
 }
 function variant(values){

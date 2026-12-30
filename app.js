@@ -1344,19 +1344,25 @@ function renderRedts(){
   configureRedtsColumns(sheet);
   const download=redtsDownloadDate(redts,redtsHeaderRowIndex);
   const sheetName=String(sheet.name??'').trim();
-  $('redtsSourceDetails').textContent='Fuente: tabla Excel de RED Movilidad.'+
+  let sourceDetails='Fuente: tabla Excel de RED Movilidad.'+
     (sheetName?' Hoja original: '+sheetName+'.':'')+
     (download?' Descarga del PO: '+download+'.':' Fecha de descarga no informada.')+
     ' La fecha de descarga no acredita la vigencia del horario.';
+  let scheduleSummary='Horario ordinario'+(date?' para '+dateLabel(date):'')+'.';
   if(merged.groups.length){
     const day=redtsDayKey(poDayInfo(date).day);
-    $('redtsSourceDetails').textContent+=' Anexo 1 de PO especial para '+dateLabel(date)+
+    const anotherDay=redtsSelectedDay!=='todos'&&redtsSelectedDay!==day;
+    scheduleSummary=anotherDay?'Horario ordinario: el filtro seleccionado corresponde a otro tipo de día que el PO especial del '+dateLabel(date)+'.':
+      'Horario especial para '+dateLabel(date)+'. Los servicios sin cambios mantienen su programación ordinaria.';
+    sourceDetails+=' Anexo 1 de PO especial para '+dateLabel(date)+
       '. Se reemplazan sólo los servicios, sentidos y horarios del tipo de día publicado; las demás filas son del PO ordinario. Descarga especial: '+
-      [...new Set(merged.groups.map(g=>feedDateLabel(String(g.downloadedAt||'').slice(0,10))||'no informada'))].join(', ')+'.'+
-      (redtsSelectedDay!=='todos'&&redtsSelectedDay!==day?' El filtro actual corresponde a otro tipo de día: muestra el PO ordinario.':'')+
-      ([...merged.sources.values()].some(x=>x.kind==='no-confirmado')?' Las variantes TS no confirmadas conservan su registro ordinario identificado.':'');
-  }else if(merged.unsupported)$('redtsSourceDetails').textContent+=' No se pudo combinar el Anexo 1 especial: encabezado ordinario no compatible.';
-  else if(date&&!poSpecialData)$('redtsSourceDetails').textContent+=' PO especial no disponible; se muestra el ordinario.';
+      [...new Set(merged.groups.map(g=>feedDateLabel(String(g.downloadedAt||'').slice(0,10))||'no informada'))].join(', ')+'.';
+    if(!anotherDay&&[...merged.sources.values()].some(x=>x.kind==='no-confirmado'))
+      scheduleSummary+=' Las variantes TS no confirmadas conservan su registro ordinario identificado.';
+  }else if(merged.unsupported)scheduleSummary+=' No se pudo combinar el Anexo 1 especial: encabezado ordinario no compatible.';
+  else if(date&&!poSpecialData)scheduleSummary+=' PO especial no disponible; se muestra el ordinario.';
+  $('redtsScheduleSummary').textContent=scheduleSummary;
+  $('redtsSourceDetails').textContent=sourceDetails;
   const prefix='red-excel',header=redtsHeaderRowIndex;
   let html='<table class="excel redts-excel" aria-labelledby="redtsSheetTitle">',group=null;
   sheet.rows.forEach((row,ri)=>{

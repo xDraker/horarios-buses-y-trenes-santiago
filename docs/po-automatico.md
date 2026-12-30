@@ -41,3 +41,5 @@ En Primer y último bus, la coincidencia exacta se limita al código de usuario 
 ### Insignias del README
 
 La fecha de descarga del ordinario se lee directamente de `po-official-source.json`. Para los especiales, `tools/po_special_badge.py` genera `po-special-source.json` a partir del dataset comprimido validado: fecha más reciente de descarga en Santiago, número de documentos y SHA-256 del archivo. El workflow publica ambos en el mismo commit; si no cambian las fuentes, el marcador tampoco cambia. Una validación sin publicación no modifica el marcador. Estas fechas no certifican la vigencia de todos los itinerarios.
+
+La tabla RED mantiene visible la programación de referencia y los avisos sobre filtros de otro tipo de día o variantes TS sin confirmar. «Fuentes y criterios del horario» permite ampliar las fechas de descarga y el anexo aplicado sin ocultar la información operacional.

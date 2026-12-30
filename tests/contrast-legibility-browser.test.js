@@ -152,8 +152,9 @@ function check(s,minimumSizes={}){
         await snap(page,'#tableWrap','metro-excel',width);
         await go('redts');await page.locator('#redtsTableWrap table').waitFor();
         results.redExcel=await table(page,'#redtsTableWrap table');
-        results.redExcelContrast=await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','.sheet-label','.count']);
-        check(results.redExcelContrast,{'#redtsTableWrap :is(td,th)':width<=600?13:12,'#redtsSourceDetails':13});
+        if(!baseline){await page.locator('#redtsSourceDisclosure summary').click();assert.equal(await page.locator('#redtsSourceDetails').isVisible(),true);}
+        results.redExcelContrast=await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','#redtsScheduleSummary','#redtsSourceDisclosure summary','.sheet-label','.count']);
+        check(results.redExcelContrast,{'#redtsTableWrap :is(td,th)':width<=600?13:12,'#redtsSourceDetails':13,'#redtsScheduleSummary':13,'#redtsSourceDisclosure summary':13});
         await page.locator('#redtsSearchInput').fill('211');await snap(page,'#redtsSheetTitle','red-excel',width);
         if(!baseline){
           // The chosen theme changes appearance, never cell values or official badges.
@@ -170,7 +171,7 @@ function check(s,minimumSizes={}){
           const dark=await snapshot();
           assert.deepEqual(dark.colored,light.colored,'No cambiar los rellenos de color del Excel');
           assert.deepEqual(dark.badges,light.badges,'No cambiar los colores oficiales de transporte');
-          check(await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','.sheet-label','.count']));
+          check(await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','#redtsScheduleSummary','#redtsSourceDisclosure summary','.sheet-label','.count']));
           const neutral=await page.locator('#redtsTableWrap [data-theme-neutral]').first().evaluate(e=>getComputedStyle(e).backgroundColor);
           assert.equal(neutral,'rgb(22, 35, 51)');
           await snap(page,'#redtsTableWrap','dark-red-excel',width);

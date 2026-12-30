@@ -3,8 +3,8 @@ const {chromium}=require('playwright');
 const {selectMode}=require('./helpers/navigation.cjs');
 const site=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
 const baseline=process.env.TEST_BASELINE==='1';
-const widths=[320,375,390,430,600,601,768,1024,1440];
-const modes=['arrivals','daily','po','planner','last','bus','sheets','redts'];
+const widths=[320,375,376,390,412,430,600,601,768,1024,1280,1440];
+const modes=['arrivals','daily','po','planner','last','bus','sheets','redts',...(baseline?[]:['avisos'])];
 const groups={daily:'horarios',po:'horarios',last:'horarios',bus:'horarios',sheets:'tablas',redts:'tablas'};
 async function open(browser,width,broken=false,restore=false){
   const ctx=await browser.newContext({viewport:{width,height:width<=430?844:900},timezoneId:'America/Santiago',serviceWorkers:'block'});
@@ -45,7 +45,7 @@ async function verify(page,mode){
       width:icon.getBoundingClientRect().width,height:icon.getBoundingClientRect().height,
       inside:!icon.getClientRects().length||(()=>{const a=icon.getBoundingClientRect(),b=icon.closest('button').getBoundingClientRect();return a.left>=b.left&&a.right<=b.right&&a.top>=b.top&&a.bottom<=b.bottom;})()
     })));
-    assert.equal(new Set(glyphs.map(g=>g.shape)).size,10);
+    assert.equal(new Set(glyphs.map(g=>g.shape)).size,11);
     for(const g of glyphs.filter(g=>g.visible)){assert.equal(g.width,22);assert.equal(g.height,22);assert.equal(g.inside,true);}
 
   }
@@ -59,11 +59,18 @@ async function shot(page,name){
     for(const width of widths){
       const {ctx,page,errors}=await open(browser,width);
       const m=await measure(page);
-      assert.equal(await page.locator('.mode-button').count(),8);
+      assert.equal(await page.locator('.mode-button').count(),baseline?8:9);
       assert.equal(m.overflow,0);assert.equal(m.navOverflow,0);
       if(!baseline){
-        assert.equal(m.visibleNavButtons,4);assert.ok(m.smallestTap>=44);assert.ok(m.ctaBottom<=m.height);
-        assert.equal(await page.locator('.mode-switch button svg[aria-hidden=true][focusable=false]').count(),10);
+        assert.equal(m.visibleNavButtons,5);assert.ok(m.smallestTap>=44);assert.ok(m.ctaBottom<=m.height);
+        const labels=await page.locator('.category-row > button > span').evaluateAll(nodes=>nodes.map(el=>{
+          const range=document.createRange();range.selectNodeContents(el);
+          const rect=range.getBoundingClientRect(),button=el.closest('button').getBoundingClientRect();
+          return {text:el.textContent,size:parseFloat(getComputedStyle(el).fontSize),fits:rect.left>=button.left-1&&rect.right<=button.right+1};
+        }));
+        assert.equal(labels.length,5);
+        for(const label of labels){assert.ok(label.size>=12,JSON.stringify(label));assert.ok(label.fits,JSON.stringify(label));}
+        assert.equal(await page.locator('.mode-switch button svg[aria-hidden=true][focusable=false]').count(),11);
         assert.equal(await page.locator('.mode-switch button [style]').count(),0);
       }
       if([390,1440].includes(width))await shot(page,'home-'+width);
@@ -109,7 +116,7 @@ async function shot(page,name){
         await page.keyboard.press('Tab');
         assert.ok(await page.evaluate(()=>!document.activeElement.closest('.group-options')));
         await page.locator('[data-nav-group=tablas]').click();await verify(page,'redts');
-        console.log('Teclado y ocho modos: '+(broken?'respaldo sin app.js':'aplicación'));
+        console.log('Teclado y nueve modos: '+(broken?'respaldo sin app.js':'aplicación'));
         await ctx.close();
       }
       const {ctx,page}=await open(browser,390,false,true);

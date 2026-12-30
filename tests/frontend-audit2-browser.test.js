@@ -6,6 +6,7 @@ const {selectMode}=require('./helpers/navigation.cjs');
 const site=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
 const marker=JSON.parse(fs.readFileSync('gtfs-source.json'));
 const rail=JSON.parse(fs.readFileSync('gtfs-data.json'));
+const efe=JSON.parse(fs.readFileSync('efe-trips.json'));
 const bus=JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync('bus-data.json.gz'))).m;
 const workbook=JSON.parse(fs.readFileSync('data.json'));
 const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.slice(4,6)+'/'+x.slice(0,4);};
@@ -16,18 +17,26 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   const page=await context.newPage(),errors=[],hits=[];page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',r=>{const url=r.request().url();if(!url.startsWith(site))return r.abort();hits.push(new URL(url).pathname);return r.continue()});
   // Verify that a declared metadata marker is not the label of a loaded rail or bus dataset.
-  await page.route('**/gtfs-source.json',r=>r.fulfill({json:{...marker,version:'V-MARKER-FIXTURE'}}));
+  let markerHits=0;
+  await page.route('**/gtfs-source.json',r=>{markerHits++;return r.fulfill({json:{...marker,version:'V-MARKER-FIXTURE'}});});
   await page.clock.setFixedTime(new Date('2026-12-28T07:30:00-03:00'));
   await page.goto(site,{waitUntil:'domcontentloaded'});
+  await page.locator('#sourcesCoverage summary').click();
   await page.waitForFunction(()=>document.querySelector('#railFeedCoverage').textContent.includes('V-MARKER-FIXTURE'));
   assert.match(await page.locator('#railFeedCoverage').innerText(),/GTFS ferroviario \(metadatos\)/);
-  assert.match(await page.locator('#busFeedCoverage').innerText(),/pendiente/);
+  assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses (metadatos): V-MARKER-FIXTURE · '+dateFmt(marker.feedStart)+' a '+dateFmt(marker.feedEnd));
+  assert.equal(markerHits,1,'El marcador interceptado se solicita una sola vez.');
+  await page.waitForFunction(date=>document.querySelector('#efeFeedCoverage')?.textContent.includes(date),dateFmt(efe.date));
+  assert.match(await page.locator('#efeFeedCoverage').innerText(),new RegExp('EFE: horarios para '+dateFmt(efe.date)));
+  assert.equal(hits.filter(x=>x.endsWith('/efe-trips.json')).length,1);
   assert.equal(hits.filter(x=>x.endsWith('/bus-data.json.gz')).length,0);
   assert.doesNotMatch(await page.locator('main').innerText(),/V171\.20261114/);
   assert.doesNotMatch(await page.locator('#busCalendarNote').textContent(),/14 de noviembre|31 de diciembre de 2026/);
   await selectMode(page,'daily');await page.waitForFunction(()=>!!gtfs);
   assert.equal(await page.locator('#railFeedCoverage').innerText(),'GTFS ferroviario: '+rail.version+' · '+dateFmt(rail.feedStart)+' a '+dateFmt(rail.feedEnd));
-  assert.match(await page.locator('#busFeedCoverage').innerText(),/pendiente/);
+  assert.equal(hits.filter(x=>x.endsWith('/efe-trips.json')).length,1,'EFE reutiliza la solicitud del pie');
+  assert.match(await page.locator('#busFeedCoverage').innerText(),/GTFS de buses \(metadatos\): V-MARKER-FIXTURE/);
+  assert.equal(markerHits,1,'El modo ferroviario reutiliza el marcador.');
   await page.locator('#dailyMode').selectOption('metro');
   await page.locator('#dailyStation').fill('Baquedano');
   await page.locator('#dailyDate').fill('2026-12-28');
@@ -35,8 +44,9 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   await page.locator('#dailySearch').click();
   await page.locator('#dailyResults tbody tr').first().waitFor();
   if(rail.version==='V173.20261226'&&await page.evaluate(()=>gtfs.l5ExpressAdjustment==='estimated')){
-   assert.match(await page.locator('#dailyResults .other-routes').first().innerText(),/Horarios programados y estimaciones/);
-   assert.match(await page.locator('#dailyResults tbody').innerText(),/Estimado · ajuste L5/);
+   assert.doesNotMatch(await page.locator('#dailyResults .other-routes').first().innerText(),/estimaciones/);
+   assert.doesNotMatch(await page.locator('#dailyResults tbody').innerText(),/Estimado · ajuste L5/);
+   assert.doesNotMatch(await page.locator('#dailyResults').innerText(),/cambio de paradas/);
    await page.locator('#dailyExpress').uncheck();
    assert.doesNotMatch(await page.locator('#dailyResults .other-routes').first().innerText(),/estimaciones/);
    assert.doesNotMatch(await page.locator('#dailyResults tbody').innerText(),/Estimado · ajuste L5/);
@@ -51,6 +61,7 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
   await page.evaluate(()=>showBusGtfsCoverage({source:'V-BUS-FIXTURE',feedStart:'20270101',feedEnd:'20270201'}));
   assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses: V-BUS-FIXTURE · 01/01/2027 a 01/02/2027');
   assert.match(await page.locator('#railFeedCoverage').innerText(),new RegExp(rail.version.replaceAll('.','\\.')));
+  await page.evaluate(()=>showBusGtfsCoverage({source:'V-LATE-MARKER',feedStart:'20260101',feedEnd:'20260102'},false,false));
   await page.evaluate(()=>showBusGtfsCoverage(null,true));
   assert.match(await page.locator('#busFeedCoverage').innerText(),/V-BUS-FIXTURE/);
   await page.evaluate(()=>showBusGtfsCoverage(busData.m));

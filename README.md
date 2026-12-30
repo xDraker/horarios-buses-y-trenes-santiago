@@ -19,6 +19,13 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/update-official-po.yml"><img alt="Actualización PO ordinario" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/update-official-po.yml?branch=main&amp;style=flat-square&amp;label=PO%20ordinario"></a>
+  <a href="po-official-source.json"><img alt="Fecha de descarga del PO ordinario" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FxDraker%2Fhorarios-buses-y-trenes-santiago%2Fmain%2Fpo-official-source.json&amp;query=%24.downloadedAt&amp;label=PO%20ordinario%20descarga&amp;style=flat-square&amp;color=blue"></a>
+  <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/workflows/update-special-po.yml"><img alt="Actualización PO especial" src="https://img.shields.io/github/actions/workflow/status/xDraker/horarios-buses-y-trenes-santiago/update-special-po.yml?branch=main&amp;style=flat-square&amp;label=PO%20especial"></a>
+  <a href="po-special-source.json"><img alt="Fecha de la última descarga de PO especial" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FxDraker%2Fhorarios-buses-y-trenes-santiago%2Fmain%2Fpo-special-source.json&amp;query=%24.badgeDate&amp;label=PO%20especial%20descarga&amp;style=flat-square&amp;color=blue"></a>
+</p>
+
+<p align="center">
   <a href="https://horariosbustrenmetrostgo.runs-on.dev/"><img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-web-222222?logo=githubpages&amp;style=flat-square"></a>
   <a href="docs/mantenimiento.md"><img alt="Backend RED alojado en Render" src="https://img.shields.io/badge/Backend%20RED-Render-46E3B7?style=flat-square"></a>
   <a href="https://github.com/xDraker/horarios-buses-y-trenes-santiago"><img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-nativo-F7DF1E?logo=javascript&amp;logoColor=black&amp;style=flat-square"></a>
@@ -56,6 +63,7 @@ El pie de la [web de horarios](https://horariosbustrenmetrostgo.runs-on.dev/) mu
 - `redts-data.json.gz.b64`: tabla RED-TS comprimida.
 - `bus-data.json.gz`: índice GTFS de paraderos, recorridos, primeras/últimas salidas y patrones para estimar horarios por paradero.
 - `po-data.json`: salidas programadas del Programa de Operación (Anexo N.º 8).
+- [Automatización del PO ordinario y especial DTPM](docs/po-automatico.md): consolidación de Anexos 1 y 8 mediante RED-TS Updater GO y publicación de datos validados. Las insignias indican la descarga real del consolidado y la última descarga especial, no la vigencia de todos los servicios. El marcador especial se obtiene de los documentos publicados.
 - `efe-trips.json`: itinerarios de EFE publicados para la fecha indicada en la insignia EFE.
 - `tools/build_gtfs.py` y `tools/build_bus_data.py`: conversores de datos.
 - `.github/workflows/build-gtfs.yml`: reconstruye ambos datasets desde el ZIP GTFS de DTPM y actualiza los archivos generados.

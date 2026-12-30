@@ -38,6 +38,8 @@ const origin=process.env.PLANNER_TEST_ORIGIN||'http://127.0.0.1:4173';
         assert.match(values[0],/2 transbordo\(s\).*Última salida disponible.*22:44/);
         assert.match(values[1],/1 transbordo\(s\).*Menos transbordos.*22:35/);
         assert.match(values[1],/Vicente Valdés/);
+        assert.ok(values.every(x=>x.includes('· Metro ·')));
+        assert.doesNotMatch(values.join(' '),/GTFS|EFE/);
         assert.doesNotMatch(values[1],/Rojas Magallanes/);
         assert.deepEqual(errors,[]);
         // Normal time mode is unchanged; it does not display a last-departure criterion.
@@ -69,7 +71,30 @@ const origin=process.env.PLANNER_TEST_ORIGIN||'http://127.0.0.1:4173';
           await page.evaluate(()=>document.activeElement?.blur());
           await page.locator('#plannerResults').screenshot({path:process.env.PLANNER_EVIDENCE+'/planner-alternatives-'+width+'.png'});
         }
-        console.log('Planner Chromium '+width+' px: latest-departure options preserved; both Christmas transfer paths rendered.');
+        // Synthetic itinerary render, isolated from the route search and official times.
+        // Check mixed modes, a train-only trip and fallback without adding provider jargon.
+        await page.evaluate(()=>{
+          const make=(routeId,routeName,source,direction,from,to,departure,arrival,extra={})=>({routeId,routeName,source,direction,from,to,fromKey:from,toKey:to,departure,arrival,color:'#005b96',tripIndex:1,...extra});
+          const m=make('L6','Línea 6','GTFS','Cerrillos','Inés de Suárez','Los Leones',25200,25500);
+          const r=make('MTR','Tren Rancagua - Estación Central','EFE','Rancagua','Los Leones','Rancagua',25800,28800);
+          const f=make('MTR','Tren Rancagua - Estación Central','GTFS (respaldo)','Rancagua','Estación Central','Rancagua',25800,28800);
+          const n=make('MTN','Tren Nos','GTFS','Nos','Estación Central','Nos',25800,27300,{approximate:true});
+          const l5=make('L5','Línea 5','GTFS','Vicente Valdés (Ruta roja)','Baquedano','Pedrero',25800,27300,{express:true,adjusted:true});
+          renderJourneys({journeys:[{legs:[m,r],time:r.arrival},{legs:[f],time:f.arrival},{legs:[n],time:n.arrival},{legs:[l5],time:l5.arrival}],transferMinutes:3},'Inés de Suárez','Rancagua','2026-12-21',25200);
+        });
+        const labels=await cards.locator('.route-summary').allTextContents();
+        assert.match(labels[0],/Metro \+ tren.*horario programado/);
+        assert.match(labels[1],/Tren.*horario programado/);
+        assert.match(labels[2],/Tren.*frecuencia estimada/);
+        assert.match(labels[3],/Metro.*horario estimado de Ruta Expresa L5/);
+        const rendered=await cards.allTextContents();
+        assert.doesNotMatch(rendered.join(' '),/GTFS|EFE/);
+        assert.match(rendered[0],/Línea 6.*Dirección Cerrillos.*Tren Rancagua.*Dirección Rancagua/s);
+        assert.match(rendered[1],/horario de respaldo/);
+        assert.match(rendered[2],/frecuencia estimada/);
+        assert.match(rendered[3],/Ruta roja.*horario estimado \(ajuste L5\)/i);
+        assert.deepEqual(errors,[]);
+        console.log('Planner Chromium '+width+' px: alternativas y modos Metro/tren, respaldo y estimaciones conservados.');
       }finally{await context.close();}
     }
   }finally{await browser.close();}

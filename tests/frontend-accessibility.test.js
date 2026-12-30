@@ -7,4 +7,5 @@ assert.match(html,/<main id="inicio" tabindex="-1">/);
 for(const [,id] of html.matchAll(/class="mode-button(?: active)?" data-mode="\w+" aria-controls="(\w+)"/g)){
   assert.ok(html.includes('id="'+id+'"'));
 }
-assert.equal(Array.from(html.matchAll(/aria-controls="\w+Panel"/g)).length,8);
+const panels=Array.from(html.matchAll(/aria-controls="(\w+Panel)"/g),m=>m[1]);
+assert.deepEqual(panels.sort(),["arrivalsPanel","avisosPanel","busPanel","dailyPanel","lastPanel","plannerPanel","poPanel","redtsPanel","sheetsPanel"].sort());

@@ -38,9 +38,19 @@ if(marker.version!=='V173.20261226'){console.log('L5 V173 browser case not appli
     for(const color of ['Roja','Verde']){
      const expr=rows.filter(r=>r.toLowerCase().includes('ruta '+color.toLowerCase()));
      assert.equal(expr.length>0,expected[name].includes(color),name+color);
-     for(const r of expr)assert.match(r,/Estimado · ajuste L5/);
+     for(const r of expr){
+      if(name==='Camino Agrícola'&&color==='Roja')assert.doesNotMatch(r,/Estimado · ajuste L5/);
+      else assert.match(r,/Estimado · ajuste L5/);
+     }
     }
-    assert.match(await page.locator('#dailyResults').innerText(),/horarios estimados/);
+    assert.match(await page.locator('#dailyResults').innerText(),/cambio de paradas/);
+    const notice=page.locator('#dailyResults details[data-warning-key="l5-estimated"]');
+    assert.equal(await notice.evaluate(el=>el.open),false);
+    assert.match(await notice.locator('summary').innerText(),/Mostrar/);
+    await notice.locator('summary').click();
+    assert.match(await notice.innerText(),/las estimaciones no son horarios oficiales confirmados/i);
+    await notice.locator('summary').click();
+    assert.equal(await notice.locator('.operational-details').isVisible(),false);
     const counts=await page.evaluate(({name,date})=>{
       const rows=upcomingDepartures(resolveStation(name).key,'metro',date,0,Infinity);
       return [...new Set(rows.filter(r=>r.trip[7]===1).map(r=>r.trip[2]))];
@@ -48,6 +58,13 @@ if(marker.version!=='V173.20261226'){console.log('L5 V173 browser case not appli
     assert.equal(counts.length,expected[name].length*2,'both directions');
     return rows;
    };
+   for(const name of ['Baquedano','San Joaquín','Plaza de Maipú']){
+    const rows=await daily(name);
+    assert.ok(rows.some(r=>/Ruta roja|Ruta verde/i.test(r)),name);
+    assert.ok(rows.every(r=>!/Estimado · ajuste L5/.test(r)),name);
+    assert.doesNotMatch(await page.locator('#dailyResults').innerText(),/cambio de paradas|Ruta Expresa L5 · verifica las paradas/);
+    assert.doesNotMatch(await page.locator('#dailyResults .other-routes').first().innerText(),/estimaciones/);
+   }
    for(const name of Object.keys(expected))await assertDaily(name);
    await page.locator('#dailyExpress').uncheck();
    assert.doesNotMatch(await page.locator('#dailyResults tbody').innerText(),/Ruta roja|Ruta verde/i);
@@ -58,6 +75,11 @@ if(marker.version!=='V173.20261226'){console.log('L5 V173 browser case not appli
    }
    await selectMode(page,'arrivals');
    await page.locator('#arrivalMode').selectOption('metro');
+   await page.locator('#arrivalQuery').fill('Baquedano');
+   await page.locator('#searchArrivals').click();
+   await page.locator('#arrivalResults tbody tr').first().waitFor();
+   assert.doesNotMatch(await page.locator('#arrivalResults').innerText(),/Estimado · ajuste L5|cambio de paradas/);
+   assert.doesNotMatch(await page.locator('#arrivalResults .arrival-operational').innerText(),/estimaciones/);
    await page.locator('#arrivalQuery').fill('Pedrero');
    await page.locator('#searchArrivals').click();
    await page.locator('#arrivalResults tbody tr').first().waitFor();
@@ -65,6 +87,11 @@ if(marker.version!=='V173.20261226'){console.log('L5 V173 browser case not appli
    assert.doesNotMatch(await page.locator('#arrivalResults tbody').innerText(),/Ruta verde/i);
    assert.match(await page.locator('#arrivalResults tbody').innerText(),/Estimado · ajuste L5/);
    await selectMode(page,'last');
+   await page.locator('#lastStationInput').fill('Baquedano');
+   await page.locator('#lastDate').fill(date);
+   await page.locator('#showLastTrains').click();
+   await page.locator('#lastTrainResults tbody tr').first().waitFor();
+   assert.doesNotMatch(await page.locator('#lastTrainResults').innerText(),/Estimado · ajuste L5|cambio de paradas/);
    await page.locator('#lastStationInput').fill('Mirador');
    await page.locator('#lastDate').fill(date);
    await page.locator('#showLastTrains').click();
@@ -73,6 +100,27 @@ if(marker.version!=='V173.20261226'){console.log('L5 V173 browser case not appli
    assert.doesNotMatch(await page.locator('#lastTrainResults tbody').innerText(),/Ruta roja/i);
    assert.match(await page.locator('#lastTrainResults tbody').innerText(),/Estimado · ajuste L5/);
    await selectMode(page,'planner');
+   await page.locator('#originInput').fill('Inés de Suárez');
+   await page.locator('#destinationInput').fill('Vicente Valdés');
+   await page.locator('#plannerDate').fill(date);
+   await page.locator('#plannerTime').fill('07:00');
+   await page.locator('#transferMinutes').selectOption('5');
+   await page.locator('#searchRoute').click();
+   await page.locator('#plannerResults .route-card').first().waitFor();
+   const expressCards=await page.locator('#plannerResults .route-card').allTextContents();
+   for(const interchange of ['Ñuble','Plaza Egaña']){
+     const matched=expressCards.filter(card=>card.includes('Transbordo en '+interchange));
+     assert.ok(matched.some(card=>/Ruta roja/i.test(card)),interchange+' roja');
+     assert.ok(matched.some(card=>/Ruta verde/i.test(card)),interchange+' verde');
+   }
+   await page.locator('#transferMinutes').selectOption('3');
+   await page.locator('#originInput').fill('San Joaquín');
+   await page.locator('#destinationInput').fill('Baquedano');
+   await page.locator('#plannerDate').fill(date);
+   await page.locator('#plannerTime').fill('07:30');
+   await page.locator('#searchRoute').click();
+   await page.locator('#plannerResults .route-card').first().waitFor();
+   assert.doesNotMatch(await page.locator('#plannerResults').innerText(),/horario estimado.*L5|Ruta Expresa L5 · cambio de paradas/i);
    await page.locator('#originInput').fill('Pedrero');
    await page.locator('#destinationInput').fill('Camino Agrícola');
    await page.locator('#plannerDate').fill(date);
@@ -80,6 +128,7 @@ if(marker.version!=='V173.20261226'){console.log('L5 V173 browser case not appli
    await page.locator('#searchRoute').click();
    await page.locator('#plannerResults .route-card').first().waitFor();
    assert.match(await page.locator('#plannerResults').innerText(),/horario estimado.*L5/i);
+   assert.match(await page.locator('#plannerResults').innerText(),/Ruta Expresa L5 · cambio de paradas/);
    assert.doesNotMatch(await page.locator('#plannerResults .route-legs').innerText(),/Ruta verde/i);
    const online=await assertDaily('Camino Agrícola');
    if(width===390){

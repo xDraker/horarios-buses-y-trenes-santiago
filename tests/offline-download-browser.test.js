@@ -10,7 +10,7 @@ const {selectMode}=require('./helpers/navigation.cjs');
 const root=path.resolve(__dirname,'..');
 const marker=JSON.parse(fs.readFileSync(path.join(root,'gtfs-source.json')));
 const efe=JSON.parse(fs.readFileSync(path.join(root,'efe-trips.json')));
-const assets=['gtfs-source.json','gtfs-data.json','bus-data.json.gz','po-data.json','efe-trips.json','data.json','redts-data.json.gz.b64','redts-first-departures.json.gz.b64','gtfs-data.json.gz.b64'];
+const assets=['gtfs-source.json','gtfs-data.json','bus-data.json.gz','po-data.json','po-official-source.json','po-special-data.json.gz','efe-trips.json','data.json','redts-data.json.gz.b64','redts-first-departures.json.gz.b64','gtfs-data.json.gz.b64'];
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.gz':'application/gzip','.b64':'text/plain'};
 const version=fs.readFileSync(path.join(root,'service-worker.js'),'utf8').match(/APP_ASSET_VERSION = '([^']+)'/)[1];
 const requests=[],served=[];
@@ -53,6 +53,8 @@ async function clickAndWait(page,text) {
   await page.waitForFunction(()=>!document.getElementById('downloadOffline').disabled);
 }
 async function assertData(page) {
+  const sources=page.locator('#sourcesCoverage');
+  if(!await sources.evaluate(el=>el.open))await sources.locator('summary').click();
   await selectMode(page,'daily');
   await page.locator('#dailyMode').selectOption('metro');
   await page.locator('#dailyStation').fill('Los Héroes');
@@ -70,6 +72,7 @@ async function assertData(page) {
     await page.locator('#dailySearch').click();
     await page.locator('#dailyResults tbody tr').first().waitFor({timeout:30000});
     assert.match(await page.locator('#dailyResults').innerText(),/EFE/i);
+    assert.ok((await page.locator('#efeFeedCoverage').innerText()).includes(efe.date.split('-').reverse().join('/')),'Fecha real EFE preservada offline');
   }
   await selectMode(page,'last');
   await page.locator('#lastStationInput').fill('Los Héroes');
@@ -127,6 +130,12 @@ async function assertData(page) {
     // Fresh profile: download without visiting any data tabs first.
     context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow',timezoneId:'America/Santiago'});
     const errors=[];page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+    let noticesDuringOutage=0;
+    // WebKit's portable offline fixture keeps navigator.onLine true while
+    // the origin returns 503. The app must not make external notice requests
+    // under either kind of disconnection, even from contextual rail panels.
+    const noticesUrl='https://red-transporte-backend.onrender.com/api/notices';
+    context.on('request',req=>{if(originUnavailable&&req.url()===noticesUrl)noticesDuringOutage++;});
     await page.clock.setFixedTime(new Date(queryDate+'T12:00:00-03:00'));
     requests.length=0;
     await page.goto(site,{waitUntil:'load'});await ready(page);
@@ -134,7 +143,7 @@ async function assertData(page) {
     assert.equal(await page.locator('#offlineDownloadInfo').isVisible(),false);
     assert.equal(await metadata(page),null);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
-    // Includes the third header button that Safari shows when not installed.
+    // Includes the install button Safari shows when not installed and the theme icon.
     await page.locator('#installPwa').evaluate(button=>{button.hidden=false;});
     for(const width of [320,375,390,768,1024,1440]){
       await page.setViewportSize({width,height:844});
@@ -143,12 +152,14 @@ async function assertData(page) {
         return [...el.querySelectorAll('button')].filter(b=>!b.hidden).map(b=>{
           const r=b.getBoundingClientRect();
           const style=getComputedStyle(b);
-          return {id:b.id,height:r.height,fontSize:style.fontSize,padding:style.padding,inside:r.left>=header.left&&r.right<=header.right&&r.top>=header.top&&r.bottom<=header.bottom};
+          return {id:b.id,width:r.width,height:r.height,fontSize:style.fontSize,padding:style.padding,inside:r.left>=header.left&&r.right<=header.right&&r.top>=header.top&&r.bottom<=header.bottom};
         });
       });
       assert.ok(bounds.every(b=>b.inside),JSON.stringify({width,bounds}));
-      assert.equal(bounds.length,3);
-      assert.ok(bounds.every(b=>b.height>=44&&b.height===bounds[0].height&&b.fontSize===bounds[0].fontSize&&b.padding===bounds[0].padding),JSON.stringify({width,bounds}));
+      assert.equal(bounds.length,4);
+      const actions=bounds.filter(b=>b.id!=='themeToggle'),theme=bounds.find(b=>b.id==='themeToggle');
+      assert.ok(actions.every(b=>b.height>=44&&b.height===actions[0].height&&b.fontSize===actions[0].fontSize&&b.padding===actions[0].padding),JSON.stringify({width,bounds}));
+      assert.ok(theme.width>=44&&theme.height===actions[0].height,JSON.stringify({width,bounds}));
     }
     await page.locator('#installPwa').evaluate(button=>{button.hidden=true;});
     await page.setViewportSize({width:390,height:844});
@@ -177,7 +188,17 @@ async function assertData(page) {
     // the origin (including Chromium depending on the build); WPE WebKit may
     // abort offline navigation before its worker. Deny all successful origin
     // responses in every engine, and assert the actual offline UI where supported.
+    if(await page.locator('html').getAttribute('data-theme')!=='dark')await page.locator('#themeToggle').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
     originUnavailable=true;
+    // Simular una caída del origen manteniendo navigator.onLine=true antes
+    // de la desconexión emulada: el aviso contextual debe abstenerse de
+    // consultar el backend aun teniendo la aplicación en la caché.
+    assert.equal(await page.evaluate(()=>navigator.onLine),true);
+    await selectMode(page,'planner');
+    await page.waitForFunction(()=>document.querySelector('#noticeLoadStatus')?.textContent.includes('No se pudieron actualizar'));
+    assert.equal(noticesDuringOutage,0);
+    await selectMode(page,'arrivals');
     if(engine!=='webkit')await context.setOffline(true);
     requests.length=0;served.length=0;
     // New navigation in the same isolated device cache: every mode must work.
@@ -187,18 +208,36 @@ async function assertData(page) {
       await page.waitForFunction(()=>/Sin conexión.*Descarga completa/.test(document.querySelector('#offlineStatus')?.textContent));
       assert.equal(await page.evaluate(()=>navigator.onLine),false,'Browser must report offline');
     }
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','La preferencia se conserva sin conexión');
     await assertData(page);
+    // El paquete descargado incluye ambos anexos; seleccionar una fecha
+    // especial y volver al ordinario no requiere comunicación con el origen.
+    await selectMode(page,'redts');
+    if(await page.locator('#redtsSpecialDate option[value="2026-12-29"]').count()){
+      await page.locator('#redtsSpecialDate').selectOption('2026-12-29');
+      await page.locator('#redtsExactSearch').check();
+      await page.locator('#redtsSearchInput').fill('410');
+      assert.match(await page.locator('#redtsTableWrap tr[data-po-annex="especial"]:not([hidden])').first().innerText(),/U5/);
+      await page.locator('#redtsSpecialDate').selectOption('');
+      assert.equal(await page.locator('#redtsTableWrap tr[data-po-annex]').count(),0);
+    }
+
     const start=marker.feedStart.split('-').reverse().join('/'),end=marker.feedEnd.split('-').reverse().join('/');
     assert.equal(await page.locator('#railFeedCoverage').innerText(),'GTFS ferroviario: '+marker.version+' · '+start+' a '+end);
     assert.equal(await page.locator('#busFeedCoverage').innerText(),'GTFS de buses: '+marker.version+' · '+start+' a '+end);
     await page.getByRole('link',{name:'Aviso legal'}).click();
     await page.getByRole('heading',{name:'Aviso legal y exención de responsabilidad'}).waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','Aviso legal conserva tema');
     await page.getByRole('link',{name:/Volver a Horarios/}).click();
     await page.locator('#downloadOffline').waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+    await page.locator('#themeToggle').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
     await page.clock.setFixedTime(new Date(plus(marker.feedEnd,1)+'T12:00:00-03:00'));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>/GTFS vencido/.test(document.querySelector('#offlineStatus')?.textContent));
     assert.deepEqual(errors,[]);
+    assert.equal(noticesDuringOutage,0,'No consulta externa de avisos mientras el origen está inaccesible');
     assert.equal(served.length,0,'No successful origin response during disconnected queries');
     // Attempted requests are diagnostic: no successful network response,
     // intact cached results and the offline UI are the portable acceptance criteria.

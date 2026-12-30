@@ -12,7 +12,8 @@ function check(original){
   assert.equal(result,'estimated');
   assert.equal(feed.trips.length,original.trips.length);
   assert.deepEqual(feed.stops,original.stops);
-  const counts={Roja:0,Verde:0},delays={Roja:[],Verde:[]};
+  const counts={Roja:0,Verde:0},addedByStation={},removedByStation={};
+  let retained=0;
   for(let i=0;i<feed.trips.length;i++){
     const old=original.trips[i],t=feed.trips[i];
     if(old[0]!=='L5'||!old[7]){assert.deepEqual(t,old);continue;}
@@ -31,15 +32,29 @@ function check(original){
       assert.ok(r[1]<=r[2]);
       if(j)assert.ok(t[4][j-1][2]<r[1]);
       const prev=old[4].find(x=>x[0]===r[0]);
-      if(prev){assert.deepEqual(r.slice(3),prev.slice(3));assert.equal(r[2]-r[1],prev[2]-prev[1]);assert.ok(r[1]>=prev[1]);}
+      if(prev){
+        assert.deepEqual(r,prev,'retained stop is byte-for-byte identical: '+feed.stops[r[0]][2]);
+        retained++;
+      }else{
+        const station=feed.stops[r[0]][2];
+        assert.ok((color==='Roja'?['Pedrero']:['Mirador','Camino Agrícola']).includes(station));
+        assert.equal(r[5],'L5-2026-12-14-estimado');
+        addedByStation[station]=(addedByStation[station]||0)+1;
+      }
     }
-    delays[color].push(t[4].at(-1)[1]-old[4].at(-1)[1]);
+    for(const row of old[4]){
+      if(t[4].some(r=>r[0]===row[0]))continue;
+      const station=feed.stops[row[0]][2];
+      assert.equal(station,color==='Roja'?'Mirador':'Pedrero');
+      removedByStation[station]=(removedByStation[station]||0)+1;
+    }
+    assert.deepEqual(t[4].at(-1),old[4].at(-1),'terminal time preserved');
   }
   assert.ok(counts.Roja>0&&counts.Verde>0);
   const once=copy(feed);
-  assert.equal(adapt(feed),'official');
+  assert.equal(adapt(feed),'estimated');
   assert.deepEqual(feed,once,'no double adjustment');
-  console.log('L5:',counts, 'delay range',Object.fromEntries(Object.entries(delays).map(([k,v])=>[k,[Math.min(...v),Math.max(...v)]])));
+  console.log('L5:',counts,'retained unchanged',retained,'added',addedByStation,'removed',removedByStation);
   return once;
 }
 const corrected=check(fixture);
@@ -51,7 +66,9 @@ const inconsistent=copy(fixture);inconsistent.trips.find(t=>t[7])[2]='Cambio des
 const before=copy(inconsistent);assert.equal(adapt(inconsistent),'unverified');assert.deepEqual(inconsistent,before);
 const noReference=copy(fixture);noReference.trips=noReference.trips.filter(t=>t[7]);const noRefBefore=copy(noReference);
 assert.equal(adapt(noReference),'unverified');assert.deepEqual(noReference,noRefBefore);
-const official=copy(corrected);official.trips.forEach(t=>{if(t[8])t.pop();});const officialBefore=copy(official);
+const short=copy(fixture);short.trips.find(t=>t[7])[4].forEach((r,i)=>{r[1]=r[2]=i+1;});
+const shortBefore=copy(short);assert.equal(adapt(short),'unverified');assert.deepEqual(short,shortBefore,'insufficient anchor interval cannot shift original times');
+const official=copy(corrected);official.trips.forEach(t=>{if(t[8])t.pop();t[4].forEach(r=>{if(r[5]==='L5-2026-12-14-estimado')r.pop();});});const officialBefore=copy(official);
 assert.equal(adapt(official),'official');assert.deepEqual(official,officialBefore);
 const actual=read('../gtfs-data.json');
 if(actual.version==='V173.20261226'){
@@ -60,6 +77,20 @@ if(actual.version==='V173.20261226'){
   const all=check(actual);
   const adjusted=all.trips.filter(t=>t[8]);
   assert.equal(adjusted.length,512);
+  assert.equal(adjusted.flatMap(t=>t[4]).filter(r=>r[5]==='L5-2026-12-14-estimado').length,767);
   assert.equal(all.trips.filter((t,i)=>JSON.stringify(t)===JSON.stringify(actual.trips[i])).length,11535);
 }
-console.log('Temporal L5: pattern guards, no partial change, exact source data unchanged, estimated trips only.');
+console.log('Temporal L5: pattern guards, no partial change, exact source data unchanged, only added stops estimated; original times retained.');
+
+const warningStart=src.indexOf('function l5AdjustmentNotice(');
+const disclosureStart=src.indexOf('function operationalDisclosure(');
+const warning=new Function('gtfs','expressAvailable','const operationalDisclosureState=new Map();'+src.slice(disclosureStart,src.indexOf('\n}',disclosureStart)+2)+src.slice(warningStart,src.indexOf('\n}',warningStart)+2)+';return l5AdjustmentNotice;');
+for(const adjustment of ['estimated','unverified','official','not-applicable']){
+ for(const expressDay of [true,false]){
+  const note=warning({l5ExpressAdjustment:adjustment},()=>expressDay);
+  for(const station of actual.stations.filter(s=>s.routes.includes('L5'))){
+   const affected=['Pedrero','Mirador','Camino Agrícola'].includes(station.name);
+   assert.equal(Boolean(note('2026-12-28',station)),affected&&expressDay&&['estimated','unverified'].includes(adjustment),station.name);
+  }
+ }
+}

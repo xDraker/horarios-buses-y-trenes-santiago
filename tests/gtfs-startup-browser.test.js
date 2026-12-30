@@ -116,6 +116,13 @@ const today=new Date('2026-12-22T14:00:00Z');
           await mode(p,'planner');await ready(p);
           for(const id of ids)assert.equal(await p.locator('#'+id).inputValue(),uncovered);
           assert.equal(await p.locator('#feedNotice').isVisible(),true);
+          const feedNotice=p.locator('#feedNotice details');
+          assert.equal(await feedNotice.evaluate(e=>e.open),true);
+          await feedNotice.locator('summary').click();
+          assert.match(await feedNotice.locator('summary').innerText(),/Mostrar/);
+          assert.equal(await feedNotice.locator('.operational-details').isVisible(),false);
+          await feedNotice.locator('summary').click();
+          assert.match(await feedNotice.innerText(),/No se mostrarán horarios ferroviarios GTFS/);
           await p.locator('#originInput').fill('Los Dominicos');
           await p.locator('#destinationInput').fill('Hernando de Magallanes');
           await p.locator('#plannerTime').fill('12:00');await p.locator('#searchRoute').click();
@@ -179,7 +186,11 @@ const today=new Date('2026-12-22T14:00:00Z');
     try{
       await ready(apple.page);
       assert.equal(apple.hits.filter(x=>x==='/gtfs-data.json').length,1);
-      assert.equal(apple.hits.filter(x=>x==='/gtfs-source.json').length,0);
+      assert.equal(apple.hits.filter(x=>x==='/gtfs-source.json').length,1,'El marcador informa la vigencia de buses también en PWA.');
+      assert.equal(apple.hits.filter(x=>x==='/bus-data.json.gz').length,0,'Los horarios completos de buses permanecen diferidos.');
+      await apple.page.waitForFunction(()=>document.querySelector('#busFeedCoverage').textContent.includes('(metadatos)'));
+      await apple.page.locator('#sourcesCoverage summary').click();
+      assert.match(await apple.page.locator('#busFeedCoverage').innerText(),/GTFS de buses \(metadatos\): /);
       assert.deepEqual(apple.errors,[]);
       console.log('Restored distinct dates and Apple standalone fallback pass in Chromium emulation.');
     }finally{await apple.context.close();}

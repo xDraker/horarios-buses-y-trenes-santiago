@@ -18,6 +18,7 @@ on:
       - "tests/**"
       - "tools/**/*.py"
       - "tools/**/*.sh"
+      - "tools/**/*.go"
   pull_request:
     paths:
       - "*.js"
@@ -33,6 +34,7 @@ on:
       - "tests/**"
       - "tools/**/*.py"
       - "tools/**/*.sh"
+      - "tools/**/*.go"
   workflow_dispatch:
 
 concurrency:
@@ -63,6 +65,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check avisos.js
           node --check transit-clock.js
           node --check service-worker.js
           node --check visitor-counter.js
@@ -70,12 +73,17 @@ jobs:
       - name: Detect undefined identifiers (ESLint)
         run: |
           npm install --no-save eslint@9 globals@15
-          npx eslint app.js transit-clock.js service-worker.js offline-download.js
+          npx eslint app.js avisos.js transit-clock.js service-worker.js offline-download.js
       - name: Run application logic regression tests
         run: |
           node tests/app-logic.test.js
           node tests/gtfs-startup.test.js
+          node tests/efe-panels.test.js
           node tests/l5-express-adjustment.test.js
+      - name: Validate transport contracts
+        run: |
+          node tests/transport-contracts.test.js
+          PYTHONPATH=tools python -m unittest discover -s tests -p transport_excel_test.py
       - name: Verify planner latest departure alternatives
         run: node tests/planner-alternatives.test.js
       - name: Verify RED arrival request lifecycle
@@ -89,6 +97,10 @@ jobs:
           node tests/source-hygiene.test.js
           node tests/po-nearby.test.js
           node tests/po-ts.test.js
+          node tests/po-special.test.js
+          node tests/newyear-notices.test.js
+          node tests/redts-special-annex1.test.js
+          node tests/lazy-workbooks.test.js
           node tests/scheduled-window.test.js
           node tests/bus-holidays.test.js
           node --test tests/visitor-counter.test.js
@@ -133,11 +145,12 @@ jobs:
         run: |
           python -m unittest discover -s tools -p project_assets_test.py -v
           python -m unittest discover -s backend/tests -v
+          python scripts/probe_red_predictor.py --test
       - name: Validate workflow syntax
-        # This actionlint version predates the documented concurrency.queue key.
+        # actionlint supports timezone; concurrency.queue still needs a narrow exception.
         # Check the Excel queue values separately in test_po_annex_names.py.
         run: |
-          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck="" -pyflakes="" \
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck="" -pyflakes="" \
             -ignore '^unexpected key "queue" for "concurrency" section\.'
       - name: Compile Python tools
         run: python -m compileall -q tools backend scripts

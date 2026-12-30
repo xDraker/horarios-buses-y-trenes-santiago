@@ -18,3 +18,41 @@ assert.equal(api.efeFor('metro',feed.date),false);
 assert.equal(api.efeName('Alameda'),'Estación Central');
 assert.equal(api.validEfe({...feed,tripCount:2}),false);
 console.log('EFE panel tests passed');
+
+// Coverage reads the actual timetable, not the handset's current date.
+// The small footer request and the rail panels share one validated response.
+const clock=require('../transit-clock.js'); // installs the shared TransitClock
+function definition(name){
+ const at=source.indexOf('function '+name+'(');
+ assert.ok(at>=0,name);
+ return source.slice(at,source.indexOf('\n}',at)+2);
+}
+const today=structuredClone(feed);today.fetchedAt='2026-12-05T01:34:09-03:00';
+const tomorrow={...today,date:'2026-12-06',fetchedAt:'2026-12-06T01:05:09-03:00'};
+function documentFor(responses){
+ const el={textContent:'EFE: pendiente de consultar.'};let requests=0;
+ const page=new Function('$','fetch','validEfe','santiagoNow','formatTime',
+  'let efeFeed=null,efeRequest=null;'+['feedDateLabel','showEfeCoverage','loadEfe'].map(definition).join('\n')+';return {loadEfe};'
+ )(id=>{assert.equal(id,'efeFeedCoverage');return el;},async()=>{
+  const data=responses[requests++];return data?{ok:true,json:async()=>data}:{ok:false,status:503};
+ },api.validEfe,globalThis.TransitClock.santiagoNow,globalThis.TransitClock.formatTime);
+ return {el,page,requests:()=>requests};
+}
+(async()=>{
+ const first=documentFor([today]);
+ await Promise.all([first.page.loadEfe(),first.page.loadEfe()]);
+ assert.equal(first.requests(),1);
+ assert.equal(first.el.textContent,'EFE: horarios para 05/12/2026 · consulta 05/12/2026 01:34 h');
+ // New document after the daily timetable update.
+ const next=documentFor([tomorrow]);await next.page.loadEfe();
+ assert.equal(next.el.textContent,'EFE: horarios para 06/12/2026 · consulta 06/12/2026 01:05 h');
+ const retry=documentFor([null,tomorrow]);await retry.page.loadEfe();
+ assert.equal(retry.el.textContent,'EFE: datos no disponibles.');
+ await retry.page.loadEfe();
+ assert.match(retry.el.textContent,/06\/12\/2026/);
+ const invalid=documentFor([{...today,date:'2026-02-30'}]);await invalid.page.loadEfe();
+ assert.equal(invalid.el.textContent,'EFE: datos no disponibles.');
+ const noTimestamp=documentFor([{...today,fetchedAt:'invalid'}]);await noTimestamp.page.loadEfe();
+ assert.equal(noTimestamp.el.textContent,'EFE: horarios para 05/12/2026');
+ console.log('EFE footer: real date, next daily timetable, shared request, failed/invalid source, optional consulted timestamp.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -35,7 +35,7 @@ assert.match(express.expressBadge('Destino (Ruta Roja)',true),/Ruta roja,#c8102e
 assert.match(express.expressBadge('Destino (Ruta Verde)',true),/Ruta verde,#00843d/);
 assert.equal(express.expressBadge('',false),'');
 const setup="const box=globalThis.testResultBox={}; const $=()=>box,esc=String,resolveStation=n=>({routes:n==='Metro'?['L1']:['MTN']});";
-const plans=functions(['renderJourneys','metroLastTrainNotice','metroChristmasNotice'],setup);
+const plans=functions(['renderJourneys','metroLastTrainNotice','metroChristmasNotice','operationalDisclosure'],setup+' const operationalDisclosureState=new Map();');
 for(const [station,seconds,latest,expected] of [
   ['Metro',79199,false,false],['Metro',79200,false,true],['Metro',0,true,true],['Nos',79200,false,false]
 ]){
@@ -54,7 +54,7 @@ assert.equal(holiday.metroChristmasRule('2026-12-25').omitFriday,false);
 assert.equal(holiday.metroChristmasRule('2026-12-26'),null);
 delete globalThis.fixtureExceptions;
 delete globalThis.testResultBox;
-const arrivals=functions(['redDestinationKey','redNamedDirection','redDestinationAliasKey','redIndexedStopPatterns','redStopDestinationAliasProof','hasPc7Route103Proof','mergeDuplicateRedServices','matchRedArrivalRows','redArrivalDestinationLabels','renderUnifiedBusArrivals'],
+const arrivals=functions(['redDestinationKey','redNamedDirection','redDestinationAliasKey','redIndexedStopPatterns','route103TerminalPatterns','redStopDestinationAliasProof','hasRoute103DestinationProof','mergeDuplicateRedServices','matchRedArrivalRows','redArrivalDestinationLabels','renderUnifiedBusArrivals'],
   "const box=globalThis.testArrivalBox={dataset:{},querySelector:()=>null}; const $=id=>({arrivalMode:{value:'bus'},arrivalQuery:{value:'PA9'},arrivalResults:box,arrivalScheduled:{checked:globalThis.useSchedule}}[id]); const busNorm=x=>String(x).toLowerCase(); const transportBadge=String,esc=String,busFmtTime=String; const liveArrivalData=globalThis.liveFixture,poGtfs=null; const scheduledArrivalData={code:'pa9',note:'Estimación de fixture',groups:[{route:'X1',destination:'Norte',steps:[{time:400,last:500,uncertain:true}]}]};");
 globalThis.useSchedule=true;
 arrivals.renderUnifiedBusArrivals();

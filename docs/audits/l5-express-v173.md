@@ -12,7 +12,7 @@ Los GTFS oficiales V171.20261114 y V173.20261226 conservan en ambos sentidos los
 | Mirador | Roja | Verde |
 | Camino Agrícola | Roja | Común |
 
-## Estimación
+## Estimación inicial (reemplazada el 27/12)
 
 La aplicación conserva los archivos GTFS originales. En memoria, para V173 y únicamente si todos los expresos L5 presentan el patrón antiguo, selecciona el tren regular de 30 estaciones más cercano en hora de origen, mismo servicio (LJ/V) y sentido. Durante parte de la franja expresa no circulan regulares; las referencias más distantes están a unos 95 minutos. No hay evidencia de que estos tiempos sean la operación real.
 
@@ -28,3 +28,22 @@ Los 512 expresos se etiquetan como estimados (no como frecuencia de Tren Nos). C
 - Chromium 390 y 1280: consultas diarias, filtro expreso, próximas llegadas, primeros/últimos trenes, itinerarios y exclusión domingo/Año Nuevo. En 390, descarga completa, cierre/reapertura sin red y mismos resultados.
 - Pruebas unitarias existentes: aprobadas. Se corrigió el fixture de salidas diarias para desactivar explícitamente el filtro «desde la hora actual» cuando el comienzo del GTFS coincide con hoy; fallaba también en main sin el ajuste.
 - Pendiente validación de horarios reales con Metro; no se publica una hora como oficial ni se fusiona sin autorización.
+
+## Corrección del 27/12: conservar las horas publicadas
+
+La comparación contra el GTFS V173 íntegro (main `22ceb8bd5712ce50e11b0fb1b1842f000b612815`) mostró que la ampliación anterior del intervalo desplazaba 5.104 registros de paradas existentes en 415 viajes expresos, correspondientes a 28 estaciones. Se elimina el desplazamiento acumulado.
+
+Las horas de llegada y salida de **todas** las paradas que permanecen en el itinerario se conservan exactamente, incluidos los terminales. Para las nuevas paradas se mantienen los tiempos de detención de la referencia regular y se reparte proporcionalmente el tiempo de marcha disponible entre las dos anclas GTFS. Esta interpolación necesita un intervalo positivo; si no se puede calcular sin modificar las anclas, no se aplica una adaptación parcial.
+
+| Cambio | Registros V173 |
+|---|---:|
+| Horas GTFS conservadas en los 512 viajes expresos | 10.497 |
+| Nuevas detenciones estimadas en Pedrero (Roja) | 257 |
+| Nuevas detenciones estimadas en Mirador (Verde) | 255 |
+| Nuevas detenciones estimadas en Camino Agrícola (Verde) | 255 |
+| Paradas retiradas de Mirador (Roja) y Pedrero (Verde) | 512 |
+| Horas existentes desplazadas tras la corrección | 0 |
+
+Solo las 767 nuevas detenciones reciben el marcador de estimación. Por ejemplo, los horarios de Ruta Roja que ya paraba en Camino Agrícola continúan siendo programados y no reciben el marcador. El aviso de cambio de paradas se muestra únicamente cuando se consulta una de las tres estaciones afectadas (incluido origen/destino en el planificador) y hay servicio expreso en la fecha. Se conserva la distinción visual de las rutas roja y verde, y el aviso de datos no confirmados para las horas nuevas.
+
+La regresión automatizada compara cada registro retenido con su original, comprueba los nuevos colores y los marcadores por parada, y cubre la consulta de estaciones ajenas al cambio, calendarios y modo sin conexión. No se modifican los archivos GTFS originales ni se afirma que las horas interpoladas correspondan a circulación real.

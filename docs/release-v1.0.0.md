@@ -1,8 +1,47 @@
 # Candidato v1.0.0: auditoría y control de salida
 
-**Estado actual (26/12/2026, 22:43 Santiago): NO PUBLICAR.** Borrador #71 actualizado sobre `4c8c4d0b2a66a8117c6909c5b6db751a5abc6c61`. No autoriza merge, etiqueta, lanzamiento ni despliegue. Los cortes anteriores se conservan como antecedentes históricos.
+**Estado actual (corte 29–30/12/2026, Santiago): NO PUBLICAR.** Candidato documental #71 actualizado sobre main `47d87c1f9ca886a8ed89f44477bffa0baa975818` (PR #148). Se conserva el histórico; no se autoriza merge, etiqueta, lanzamiento ni despliegue.
 
-## Cuarto corte: segunda auditoría, offline y transición de datos
+## Quinto corte: cierre de tercera auditoría y PO de enero
+
+### Confirmaciones
+
+- [Cierre tercera auditoría](audits/third-frontend-audit-closure.md), [PR #148](https://github.com/xDraker/horarios-buses-y-trenes-santiago/pull/148) fusionado. A01–A04 corregidos por #146/#147, regresiones históricas H01–H11 y R01–R05 verificadas en los casos de prueba. Impeccable 4.13.20 y 4.13.22: ocho escaneos locales con commits exactos; 3 detecciones contextuales y cero avisos en el cierre tanto escritorio como móvil. El navegador temporal no pudo acceder al dominio directamente, por lo que se utilizó copia HTTP local de los archivos publicados verificados; sin puntuación sintética. No se cambian Arial, colores, alertas ni contenedores funcionales.
+- [CI PR #148](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/52662747260) 25/25 pasos; [CI main](https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/52664842530) 24 aprobados, 1 omitido por alcance del evento push. Matriz de 12 resoluciones × 9 vistas × 3 motores, fuentes plegables y filtros, oscuro/claro, teclado y búsqueda, PO especiales y fecha. El paquete PWA de las pruebas contiene 28 archivos; ocho funciones de consulta offline y Avisos con estado guardado/indisponible, no información en vivo. Confirmación física previa del iPhone 26/12 a las 22:43, no repetir como si faltara.
+- Se verificaron diez archivos de producción con HTTP 200 y bytes idénticos a main: HTML, app.js, CSS, SW, manifest, avisos.js, PO ordinario/especial, marcador GTFS y EFE. Backend /health 200 y estado ok; no se invocó predictor ni se modificó Render. La cobertura y errores del proveedor son independientes.
+- V173.20261226 vigente 26/12/2026–31/01/2027. #128 preserva las horas de las paradas existentes y limita estimaciones nuevas a Pedrero, Mirador y Camino Agrícola. Planificador #130–132 identifica Metro/Tren, alternativas expresas viables y combinación vía Estación Central/San Bernardo. EFE del fichero verificado: horario 29/12, consulta 29/12 00:30 Santiago, 63 viajes reconstruidos. El fichero se actualiza diariamente; no afirmar fecha siguiente por la hora del sistema.
+- #134 y #135 automatizan PO ordinario, conversión y publicación; #136/#137 gestionan PO especial fechado con reemplazo parcial, anexos 1 y 8, códigos TS y colores retornables. #126 cerrado sin merge, sustituido por la lógica fechada. #138–145 incorporan avisos, corrección 103, plegado de avisos/fuentes y selección automática de día. No hay cambios productivos propios de #71.
+
+### Puerta PO de enero: comprobación de la función real
+
+Fuente DTPM ordinaria consultada HTTP 200: [Programa de Operación](https://www.dtpm.cl/index.php/programas-de-operaciones) continúa apuntando a [Consolidado 12/12/2026](https://www.dtpm.cl/descargas/poss26/PO-vigente_12Dic2026.zip), descargado 29/12 por la automatización. No se encontró sucesor en el índice. [Días Especiales Programados 2026](https://dtpm.cl/index.php/programas-de-operaciones/dias-especiales-programados-2026) responde 200 y contiene Navidad 24–25/12 y Apoyo Estival 26/12–08/01; Año Nuevo listado es 01/01/2026, no 2027. La URL de 2027 probada responde 404. No se presume que no pueda publicarse más adelante.
+
+Se ejecutaron las funciones reales `poOrdinaryForDate` y `mergeSpecialPoRoutes` del código actual sobre los JSON publicados. Se separan las identidades ordinarias de registros efectivos con overlays de fecha/tipo de día:
+
+| Fecha | Tipo de día | Ordinario | Con PO especial estival |
+|---|---|---:|---:|
+| 31/12/2026 | Laboral | 436 | 436 |
+| 01/01/2027 | Domingo y festivos | 290 | 407 |
+| 03/01/2027 | Domingo y festivos | 290 | 407 |
+| 08/01/2027 | Laboral | 290 | 432 |
+| 09/01/2027 | Sábado | 290 | 290 |
+
+146 identidades ordinarias vencen el 31/12 (144 códigos; U2 9, U3 56, U4 31, U5 50). El apoyo estival representa temporalmente algunos de esos códigos y expira el 8/1; no es el PO ordinario sucesor. Los seis códigos reforzados de Año Nuevo previamente sin registro ordinario (303, 426, 506, 119, 508, 516) ahora tienen registros del apoyo estival para el perfil festivo; 513 mantiene registro ordinario y overlay. Esto **no certifica las salidas extraordinarias de Año Nuevo** ni que cada sentido/TS esté cubierto: todavía falta el documento oficial específico y el sucesor ordinario. No interpretar un registro ausente como servicio suspendido.
+
+[Verificación y datos de este corte](audits/evidence/release/verification-20261230.json). Debe repetirse al aparecer una fuente nueva, comprobar identidad unidad/TS/sentido y fecha, verificar ambos anexos/procedencia y que la automatización publique artefactos válidos. Mantener el último dato válido si un proveedor falla.
+
+### Puertas de salida vigentes
+
+| Puerta | Estado |
+|---|---|
+| Aplicación, CI y auditoría frontend | Aprobados sobre main #148; sin hallazgos altos ni pendiente frontend confirmado |
+| GTFS enero y PWA | V173 publicado; pruebas offline de 28 recursos y 3 motores; iPhone confirmado previamente |
+| PO ordinario enero | **Bloqueada**, 146 identidades sin sucesor ordinario |
+| PO específico Año Nuevo | Pendiente publicación/verificación, independiente del apoyo estival; avisos de refuerzos oficiales ya publicados |
+| Backend, accesibilidad y rendimiento | Salud actual verificada; informes de seguridad/Lighthouse anteriores se conservan como históricos, no cifras actuales. Lectores de pantalla e INP en campo no certificados |
+| Release | **NO AUTORIZADO.** Mantener PR #71 borrador, sin tag ni publicación |
+
+## Cuarto corte histórico (26/12/2026)
 
 ### Estado verificado
 

@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
 const site=process.env.TEST_SITE_URL||'http://127.0.0.1:4173/';
 const baseline=process.env.TEST_BASELINE==='1';
 const evidence=process.env.EVIDENCE_DIR;
-const modes=['arrivals','daily','po','planner','last','bus','sheets','redts'];
+const modes=['arrivals','daily','po','planner','last','bus','sheets','redts',...(baseline?[]:['avisos'])];
 const services=[
   {service:'103',destination:'San Joaquín',direction:'1',buses:[{eta:'En menos de 4 min',distance:1222}]},
   {service:'117',destination:'Departamental Ote.',direction:'1',buses:[{eta:'En menos de 2 min',distance:536}]}
@@ -92,7 +92,7 @@ function check(s,minimumSizes={}){
       if(!baseline)assert.ok(Number.parseFloat(results.prose.maxWidth)>0&&results.prose.width<=Number.parseFloat(results.prose.maxWidth)+1);
       results.cta=await page.locator('#searchArrivals').evaluate(e=>({bottom:e.getBoundingClientRect().bottom,height:innerHeight}));
       check(results.home,{'.source':12,'.brand small':11,'#arrivalSourceNote':13,'#arrivalsPanel .method-note p':14,'main > .footnote':13});
-      assert.equal(await page.locator('.mode-button').count(),8);
+      assert.equal(await page.locator('.mode-button').count(),baseline?8:9);
       if(!baseline)assert.ok(results.cta.bottom<=results.cta.height+(width===320?8:0),JSON.stringify(results.cta));
       await snap(page,'#arrivalsPanel .method-note','home',width);
       // The navigation and forms remain intact at all seven CSS widths.
@@ -152,9 +152,44 @@ function check(s,minimumSizes={}){
         await snap(page,'#tableWrap','metro-excel',width);
         await go('redts');await page.locator('#redtsTableWrap table').waitFor();
         results.redExcel=await table(page,'#redtsTableWrap table');
-        results.redExcelContrast=await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','.sheet-label','.count']);
-        check(results.redExcelContrast,{'#redtsTableWrap :is(td,th)':width<=600?13:12,'#redtsSourceDetails':13});
+        if(!baseline){await page.locator('#redtsSourceDisclosure summary').click();assert.equal(await page.locator('#redtsSourceDetails').isVisible(),true);}
+        results.redExcelContrast=await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','#redtsScheduleSummary','#redtsSourceDisclosure summary','.sheet-label','.count']);
+        check(results.redExcelContrast,{'#redtsTableWrap :is(td,th)':width<=600?13:12,'#redtsSourceDetails':13,'#redtsScheduleSummary':13,'#redtsSourceDisclosure summary':13});
         await page.locator('#redtsSearchInput').fill('211');await snap(page,'#redtsSheetTitle','red-excel',width);
+        if(!baseline){
+          // The chosen theme changes appearance, never cell values or official badges.
+          const snapshot=()=>page.evaluate(()=>({
+            colored:[...document.querySelectorAll('.excel :is(td,th):not([data-theme-neutral])')].map(c=>[c.textContent,getComputedStyle(c).backgroundColor,getComputedStyle(c).color]),
+            badges:[...document.querySelectorAll('.transport-badge')].map(c=>[c.textContent,getComputedStyle(c).backgroundColor,getComputedStyle(c).color]),
+            neutral:[...document.querySelectorAll('.excel [data-theme-neutral]')].length
+          }));
+          const light=await snapshot();
+          assert.ok(light.neutral>0,'Debe haber celdas neutras adaptables');
+          await page.emulateMedia({colorScheme:'dark'});
+          await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+          assert.equal(await page.locator('#themeToggle').getAttribute('aria-pressed'),'true');
+          const dark=await snapshot();
+          assert.deepEqual(dark.colored,light.colored,'No cambiar los rellenos de color del Excel');
+          assert.deepEqual(dark.badges,light.badges,'No cambiar los colores oficiales de transporte');
+          check(await stats(page,['#redtsTableWrap :is(td,th)','#redtsSourceDetails','#redtsScheduleSummary','#redtsSourceDisclosure summary','.sheet-label','.count']));
+          const neutral=await page.locator('#redtsTableWrap [data-theme-neutral]').first().evaluate(e=>getComputedStyle(e).backgroundColor);
+          assert.equal(neutral,'rgb(22, 35, 51)');
+          await snap(page,'#redtsTableWrap','dark-red-excel',width);
+          for(const mode of modes){
+            await go(mode);
+            assert.equal(await page.locator('#'+mode+'Panel').isVisible(),true);
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=1));
+            check(await stats(page,['.source','.brand small','.mode-button','.group-button','.panel-heading h2','.sub','main > .footnote','footer .creator-copyright','.method-note p','.last-table th','.last-time','.transport-badge','.other-routes','.route-summary strong','.route-summary span','.route-times strong','.leg-copy strong','.leg-copy span:not(.transport-badge)','.connection','.arrival-live-value','.arrival-po-value','.estimate-tag','.operational-warning']));
+          }
+          await go('planner');await snap(page,'#plannerResults','dark-planner',width);
+          await go('arrivals');await snap(page,'#arrivalsPanel','dark-home',width);
+          // Explicit selection overrides system changes and survives reload.
+          await page.locator('#themeToggle').click();
+          assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+          await page.reload({waitUntil:'domcontentloaded'});
+          assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+          assert.equal(await page.locator('#themeToggle').getAttribute('aria-pressed'),'false');
+        }
       }
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify(results));

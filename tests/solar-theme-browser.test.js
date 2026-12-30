@@ -61,6 +61,9 @@ const site='http://127.0.0.1:4173/';
     await page.getByRole('heading',{name:'Aviso legal y exención de responsabilidad'}).waitFor();
     assert.equal(await theme(),'dark');
     await page.getByRole('link',{name:/Volver a Horarios/}).click();
+    // WebKit may commit the new document before the link click resolves;
+    // wait for the actual application markup, after the blocking theme script.
+    await page.locator('#themeToggle').waitFor();
     assert.equal(await theme(),'dark');assert.equal(await preference(),'dark');
     await chooseTheme(page,'auto');assert.equal(await theme(),'light');
     await page.reload({waitUntil:'domcontentloaded'});

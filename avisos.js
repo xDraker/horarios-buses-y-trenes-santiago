@@ -2,7 +2,6 @@
 (() => {
   const panel=document.getElementById('avisosPanel');
   const filter=document.getElementById('noticeOperator');
-  const state=document.getElementById('noticeStatusFilter');
   const status=document.getElementById('noticeLoadStatus');
   const results=document.getElementById('noticeResults');
   const refresh=document.getElementById('noticeRefresh');
@@ -42,8 +41,8 @@
   }
   // El período de RED contiene la fecha de inicio; observedAt es la consulta,
   // no la fecha de publicación. Si no se puede interpretar, no ocultar el aviso.
-  function redPeriodStart(n){
-    const start=String(n.period||'').split(' - ')[0].trim().toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');
+  function redPeriodDate(value){
+    const start=String(value||'').trim().toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');
     const m=start.match(/^(\d{1,2}) ([a-z]{3}) (\d{4})$/);
     if(!m)return '';
     const month=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'].indexOf(m[2])+1;
@@ -51,6 +50,17 @@
     const iso=m[3]+'-'+String(month).padStart(2,'0')+'-'+m[1].padStart(2,'0');
     const date=new Date(iso+'T12:00:00Z');
     return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===iso?iso:'';
+  }
+  function redPeriodStart(n){return redPeriodDate(String(n.period||'').split(' - ')[0]);}
+  function visibleNotice(operator,n,today){
+    if(!['active','published','upcoming','unconfirmed'].includes(n.status))return false;
+    // Una fecha explícita y válida de término también caduca en caché.
+    // No asumir una fecha para períodos indefinidos o ambiguos.
+    if(operator==='red'){
+      const start=redPeriodStart(n),end=redPeriodDate(String(n.period||'').split(' - ')[1]);
+      if(start&&end&&end>=start&&end<today)return false;
+    }
+    return true;
   }
   function redToday(n,today){
     return ['active','published'].includes(n.status)&&redPeriodStart(n)===today;
@@ -72,7 +82,7 @@
     const body=element('div',null,'notice-detail');
     body.append(element('p',n.detail));
     if(n.period)body.append(element('p',n.period,'notice-muted'));
-    body.append(element('p',(n.resolvedAt?'Normalización observada: ':'Detectado/consultado: ')+format(n.resolvedAt||n.observedAt||stamp)+' h','notice-muted'));
+    body.append(element('p','Detectado/consultado: '+format(n.observedAt||stamp)+' h','notice-muted'));
     body.append(safeLink(n.url,'Ver aviso oficial'));return body;
   }
   function toggleLabels(){
@@ -81,35 +91,30 @@
     return [show,hide];
   }
   function section(operator){
-    const list=element('section',null,'notice-section');list.append(element('h3',names[operator]));
+    const list=element('section',null,'notice-section');list.dataset.operator=operator;list.append(element('h3',names[operator]));
     const source=operator==='efe'?snapshot?.red:snapshot?.[operator];
     const usable=source?.status==='ok'&&!saved;
     const stamp=source?.observedAt;
     const note=element('p',null,'notice-muted');
     if(operator==='efe'){
-      if(state.value==='ended'){
-        list.append(element('p','No hay un historial verificado de avisos finalizados de EFE.','notice-muted'));
-      }else{
-        list.append(element('h4','Estado general de Tren Nos'));
-        note.textContent=source?.nos?.state?(usable?'Informado por RED: ':'Última información guardada de RED, no confirma el estado actual: ')+source.nos.state+'. '+(source.nos.detail||''):'Estado de Tren Nos no disponible.';
-        list.append(note);
-        if(state.value==='all')list.append(element('p','No hay un historial verificado de avisos finalizados de EFE.','notice-muted'));
-      }
+      list.append(element('h4','Estado general de Tren Nos'));
+      note.textContent=source?.nos?.state?(usable?'Informado por RED: ':'Última información guardada de RED, no confirma el estado actual: ')+source.nos.state+'. '+(source.nos.detail||''):'Estado de Tren Nos no disponible.';
+      list.append(note);
       list.append(element('p','Rancagua y San Fernando: sin fuente automatizada verificada. Consulta los canales oficiales.','notice-muted'));
       const links=element('p',null,'notice-links');links.append(safeLink('https://x.com/EFENos_','EFE Nos'),document.createTextNode(' · '),safeLink('https://x.com/EFE_Rancagua','EFE Rancagua'),document.createTextNode(' · '),safeLink('https://www.efe.cl/','Sitio EFE'));list.append(links);
-      if(stamp&&state.value!=='ended')list.append(element('p',(usable?'Consultado: ':'Última consulta guardada: ')+format(stamp)+' h','notice-muted'));
+      if(stamp)list.append(element('p',(usable?'Consultado: ':'Última consulta guardada: ')+format(stamp)+' h','notice-muted'));
       return list;
     }
     note.textContent=usable?'Consulta a la fuente: '+format(stamp)+' h':stamp?'Información guardada, puede estar desactualizada · '+format(stamp)+' h':'Fuente sin datos disponibles.';
     list.append(note);
     const link=safeLink(operator==='metro'?'https://www.metro.cl/':'https://www.red.cl/estado-del-servicio/','Fuente oficial');list.append(link);
     const all=source?.notices||[];
-    const selected=all.filter(n=>state.value==='all'||(state.value==='current'&&['active','published','upcoming','unconfirmed'].includes(n.status))||(state.value==='ended'&&['resolved','scheduled-ended'].includes(n.status)));
+    const today=santiagoDay();
+    const selected=all.filter(n=>visibleNotice(operator,n,today));
     if(!selected.length){
-      list.append(element('p',usable?(operator==='metro'&&state.value!=='ended'?'Sin incidencias informadas en la última consulta.':'No hay avisos en este filtro.'):'No se puede confirmar el estado actual.','notice-muted'));
+      list.append(element('p',usable?(operator==='metro'?'Sin incidencias informadas en la última consulta.':'No hay avisos vigentes o publicados en la última consulta.'):'No se puede confirmar el estado actual.','notice-muted'));
       return list;
     }
-    const today=santiagoDay();
     const ranked=[...selected].sort((a,b)=>{
       const rank=n=>priority(operator,n,usable,today)?2:operator==='red'&&redToday(n,today)?1:0;
       return rank(b)-rank(a);
@@ -162,13 +167,54 @@
     if(visible('sheetsPanel'))return document.getElementById('tableWrap');
     return null;
   }
+  // Guardar la identidad lógica, no un índice que cambia al ordenar avisos.
+  function captureFocus(root){
+    const active=document.activeElement;
+    if(!root||!root.contains(active))return null;
+    const disclosure=active.closest('details[data-notice-id]');
+    const rect=active.getBoundingClientRect();
+    return {active,top:rect.top,wasVisible:rect.bottom>0&&rect.top<innerHeight,id:disclosure?.dataset.noticeId,group:active.closest('.notice-group')?.dataset.noticeId,
+      operator:active.closest('.notice-section')?.dataset.operator,tag:active.tagName,href:active.getAttribute('href')};
+  }
+  function canFocus(node){
+    if(!node||!node.isConnected||node.closest('[hidden]')||!node.getClientRects().length)return false;
+    for(let parent=node.parentElement;parent;parent=parent.parentElement){
+      if(parent.tagName==='DETAILS'&&!parent.open&&!parent.querySelector(':scope > summary')?.contains(node))return false;
+    }
+    return true;
+  }
+  function restoreFocus(capture,...candidates){
+    if(!capture)return;
+    // No mover el foco si ya está en otro control (ni siquiera dentro de Avisos).
+    const current=document.activeElement;
+    if(current!==capture.active&&current!==document.body&&current!==document.documentElement)return;
+    if(current===capture.active&&canFocus(current))return;
+    const next=candidates.find(canFocus);
+    if(!next)return;
+    next.focus({preventScroll:true});
+    // Al sustituir la lista, el navegador puede cambiar el anclaje de scroll
+    // incluso con preventScroll. Mantener el elemento equivalente en la
+    // misma posición visual, sin desplazar si el foco estaba fuera de pantalla.
+    if(capture.wasVisible){
+      if(next===candidates[0]){
+        const delta=next.getBoundingClientRect().top-capture.top;
+        if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
+      }else{
+        const rect=next.getBoundingClientRect();
+        if(rect.top<0||rect.bottom>innerHeight)next.scrollIntoView({block:'nearest',behavior:'instant'});
+      }
+    }
+  }
+  const summaryOf=node=>node?.querySelector(':scope > summary');
+  const findLink=(root,href)=>href&&Array.from(root?.querySelectorAll('a[href]')||[]).find(a=>a.getAttribute('href')===href);
   let contextNotice;
   let contextIncidentKey='';
   function renderMetroContext(){
-    const target=contextualTarget(),source=snapshot?.metro;
+    const target=contextualTarget(),source=snapshot?.metro,focus=captureFocus(contextNotice);
+    const fallback=document.querySelector('.mode-button.active');
     const incidents=source?.notices?.filter(n=>n.status==='active')||[];
-    if(!incidents.length){contextIncidentKey='';if(contextNotice){contextNotice.hidden=true;delete contextNotice.dataset.key;}return;}
-    if(!target){if(contextNotice)contextNotice.hidden=true;return;}
+    if(!incidents.length){contextIncidentKey='';if(contextNotice){contextNotice.hidden=true;delete contextNotice.dataset.key;}restoreFocus(focus,fallback);return;}
+    if(!target){if(contextNotice)contextNotice.hidden=true;restoreFocus(focus,fallback);return;}
     if(!contextNotice){
       contextNotice=element('aside',null,'metro-context operational-warning');
       contextNotice.setAttribute('aria-label','Incidencias de Metro');
@@ -200,23 +246,34 @@
     const anchor=newYear&&!newYear.hidden&&newYear.nextElementSibling===target?newYear:target;
     if(contextNotice.nextElementSibling!==anchor)anchor.before(contextNotice);
     contextNotice.hidden=false;
+    const equivalent=focus?.tag==='A'?findLink(contextNotice,focus.href):focus?.tag==='BUTTON'?contextNotice.querySelector('.metro-notices-link'):contextNotice.querySelector('summary');
+    restoreFocus(focus,equivalent,contextNotice.querySelector('summary'),fallback);
   }
+  let renderedDay;
   function render(){
-    const focus=document.activeElement?.closest('summary')?.parentElement?.dataset.noticeId;
+    renderedDay=santiagoDay();
+    const focus=captureFocus(results);
     const redGroup=results.querySelector('#redOpenEndedNotices');
     if(redGroup)redOpenEndedExpanded=redGroup.open;
     results.querySelectorAll('details.notice-disclosure').forEach(d=>{
       expanded.set(d.dataset.disclosureKey,d.open);
     });
     results.replaceChildren(...Object.keys(names).filter(operator=>filter.value==='all'||filter.value===operator).map(section));
-    if(focus)Array.from(results.querySelectorAll('details[data-notice-id]')).find(d=>d.dataset.noticeId===focus)?.querySelector('summary')?.focus({preventScroll:true});
+    if(focus){
+      const dialogs=Array.from(results.querySelectorAll('details[data-notice-id]'));
+      const disclosure=dialogs.find(d=>d.dataset.noticeId===focus.id);
+      const section=Array.from(results.querySelectorAll('.notice-section')).find(d=>d.dataset.operator===focus.operator);
+      const group=disclosure?.closest('.notice-group')||dialogs.find(d=>d.dataset.noticeId===focus.group);
+      const equivalent=focus.tag==='A'?findLink(focus.id?disclosure:section||results,focus.href):summaryOf(disclosure);
+      restoreFocus(focus,equivalent,summaryOf(disclosure),summaryOf(group),filter);
+    }
     renderMetroContext();
   }
   try{const cached=JSON.parse(localStorage.getItem(key));if(valid(cached)){snapshot=cached;saved=true;render();}}catch{/* Storage can be disabled. */}
   async function load(force=false){
     if((panel.hidden&&!contextualTarget())||pending||(!force&&Date.now()-lastAttempt<120000))return;
     if(!navigator.onLine){saved=true;status.textContent='Sin conexión. Los avisos guardados no confirman el estado actual.';render();return;}
-    pending=true;lastAttempt=Date.now();refresh.disabled=true;status.textContent='Consultando avisos oficiales…';
+    pending=true;lastAttempt=Date.now();refresh.setAttribute('aria-disabled','true');status.textContent='Consultando avisos oficiales…';
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
     try{
       // Una PWA recuperada de caché puede seguir indicando onLine=true
@@ -239,9 +296,9 @@
       status.textContent=next.metro.status==='ok'&&next.red.status==='ok'?'Avisos consultados. Las horas indicadas corresponden a la fuente o a la consulta.':'Una o más fuentes no están disponibles; se distingue la última información guardada.';
       try{localStorage.setItem(key,JSON.stringify(next));}catch{/* Keep the in-memory result. */}
     }catch{saved=true;status.textContent='No se pudieron actualizar los avisos. Consulta los canales oficiales.';}
-    finally{clearTimeout(timeout);pending=false;refresh.disabled=false;render();}
+    finally{clearTimeout(timeout);pending=false;refresh.removeAttribute('aria-disabled');render();}
   }
-  filter.addEventListener('change',render);state.addEventListener('change',render);
+  filter.addEventListener('change',render);
   refresh.addEventListener('click',()=>load(true));
   const onViewChange=()=>{render();if(!panel.hidden||contextualTarget())load();};
   const observer=new MutationObserver(onViewChange);
@@ -254,6 +311,6 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)onViewChange();});
   window.addEventListener('online',()=>load(true));
   window.addEventListener('offline',()=>{saved=true;status.textContent='Sin conexión. Estado actual no confirmado.';render();});
-  setInterval(()=>{if(!document.hidden){renderMetroContext();load();}},120000);
+  setInterval(()=>{if(!document.hidden){if(renderedDay!==santiagoDay())render();else renderMetroContext();load();}},120000);
   onViewChange();
 })();

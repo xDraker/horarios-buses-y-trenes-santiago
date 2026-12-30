@@ -92,10 +92,10 @@ async function verifyMetro(page) {
 
 
 const methodNotes={
-  arrivals:['arrivalMethodDisclosure','Cómo interpretar los datos',/no representan la ubicación ni el retraso real/],
+  arrivals:['arrivalMethodDisclosure','¿Cómo interpretar los datos?',/no representan la ubicación ni el retraso real/],
   daily:['dailyMethodDisclosure','Horarios programados GTFS / EFE',/00:00 y las 23:59/],
-  planner:['plannerMethodDisclosure','Cómo se calculan las conexiones',/pickup_type y drop_off_type/],
-  last:['lastMethodDisclosure','Importante',/no es una hora exacta confirmada/]
+  planner:['plannerMethodDisclosure','¿Cómo se calculan las conexiones?',/pickup_type y drop_off_type/],
+  last:['lastMethodDisclosure','¿Cómo se calculan las primeras y últimas salidas?',/no es una hora exacta confirmada/]
 };
 async function verifyMethod(page,mode){
   const [id,title,body]=methodNotes[mode];

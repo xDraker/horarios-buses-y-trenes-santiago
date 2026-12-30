@@ -22,10 +22,10 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
  const names=process.env.TEST_ENGINE?[process.env.TEST_ENGINE]:['chromium'];
  const browser=await ({chromium,firefox,webkit}[names[0]]).launch(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{});
  try{
- for(const width of [320,375,390,430,768,1440]){
+ for(const width of [320,360,375,390,412,430,640,768,1440]){
   const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',timezoneId:'Pacific/Honolulu'});
-  let failed=false,requests=0;
-  await ctx.route('**/*',r=>{if(r.request().url().endsWith('/api/notices')){requests++;return failed?r.abort():r.fulfill({json:fixture,headers:{'Access-Control-Allow-Origin':'*'}});}
+  let failed=false,requests=0,responseFixture=structuredClone(fixture);
+  await ctx.route('**/*',r=>{if(r.request().url().endsWith('/api/notices')){requests++;return failed?r.abort():r.fulfill({json:responseFixture,headers:{'Access-Control-Allow-Origin':'*'}});}
    return r.request().url().startsWith('http://127.0.0.1:4173/')?r.continue():r.abort();});
   const page=await ctx.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -173,42 +173,51 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await page.locator('#noticeOperator').selectOption('metro');
   assert.equal(await group.count(),0);
   assert.equal(await page.getByText('211 · Santiago').count(),0);
-  await page.locator('#noticeStatusFilter').selectOption('ended');
-  assert.ok(await page.locator('#avisosPanel #newYearNotice').isHidden());
-  await page.getByText('Normalización observada',{exact:true}).waitFor();
-  assert.equal(await page.locator('details[data-notice-id="metro:metro:l5"]').evaluate(e=>e.open),false);
-  const operatorFilter=page.locator('#noticeOperator'),statusFilter=page.locator('#noticeStatusFilter');
+  assert.equal(await page.locator('#noticeStatusFilter').count(),0);
+  assert.ok(await page.locator('#avisosPanel #newYearNotice').isVisible());
+  assert.equal(await page.getByText('Línea 5 · Baquedano',{exact:true}).count(),0);
+  const operatorFilter=page.locator('#noticeOperator');
   const efe=page.locator('.notice-section').filter({has:page.getByRole('heading',{name:'EFE',exact:true})});
   await operatorFilter.selectOption('efe');
   assert.match(await efe.innerText(),/sin fuente automatizada verificada/);
-  assert.match(await efe.innerText(),/No hay un historial verificado de avisos finalizados de EFE/);
-  assert.doesNotMatch(await efe.innerText(),/Sin alteraciones|Estado general de Tren Nos|Consultado:/);
-  assert.equal(await efe.getByRole('link',{name:'Sitio EFE'}).count(),1);
-  await statusFilter.selectOption('current');
   assert.match(await efe.innerText(),/Estado general de Tren Nos.*Informado por RED: Sin alteraciones/s);
   assert.doesNotMatch(await efe.innerText(),/No hay un historial verificado/);
-  await statusFilter.selectOption('all');
-  assert.match(await efe.innerText(),/Sin alteraciones.*No hay un historial verificado/s);
-  await operatorFilter.selectOption('all');
-  await statusFilter.selectOption('ended');
-  assert.doesNotMatch(await efe.innerText(),/Sin alteraciones/);
-  assert.match(await efe.innerText(),/No hay un historial verificado/);
-  assert.equal(await group.count(),0);
-  assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),1);
-  assert.equal(await page.getByText('211 · Santiago',{exact:true}).count(),0);
-  assert.equal(await page.getByText('Línea 5 · Baquedano',{exact:true}).count(),1);
+  assert.equal(await efe.getByRole('link',{name:'Sitio EFE'}).count(),1);
+  // The source link remains focused when the same section is rendered again.
+  const efeLink=efe.getByRole('link',{name:'Sitio EFE'});
+  await efeLink.focus();
+  await ctx.setOffline(true);
+  await page.getByText('Sin conexión. Estado actual no confirmado.',{exact:true}).waitFor();
+  assert.ok(await efeLink.evaluate(e=>document.activeElement===e));
+  assert.match(await efe.innerText(),/Última información guardada de RED, no confirma el estado actual/);
+  await ctx.setOffline(false);
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  assert.ok(await efeLink.evaluate(e=>document.activeElement===e));
   await operatorFilter.selectOption('red');
-  assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),1);
+  assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),0);
   assert.equal(await efe.count(),0);
   await operatorFilter.selectOption('all');
-  await statusFilter.selectOption('current');
   assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Línea 5 · Baquedano',{exact:true}).count(),0);
   assert.equal(await group.evaluate(e=>e.open),false);
-  for(const filter of [operatorFilter,statusFilter]){
-    const style=await filter.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.color,c.borderTopColor,c.borderTopWidth,c.borderRadius,c.fontSize,el.getBoundingClientRect().height]});
-    assert.deepEqual(style.slice(0,6),['rgb(255, 255, 255)','rgb(26, 46, 70)','rgb(203, 214, 226)','1px','8px','14px']);
-    assert.ok(style[6]>=44);
+  const style=await operatorFilter.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.color,c.borderTopColor,c.borderTopWidth,c.borderRadius,c.fontSize,el.getBoundingClientRect().height]});
+  assert.deepEqual(style.slice(0,6),['rgb(255, 255, 255)','rgb(26, 46, 70)','rgb(203, 214, 226)','1px','8px','14px']);
+  assert.ok(style[6]>=44);
+  async function fullOperatorLabels(){
+    for(const option of ['all','metro','efe','red']){
+      await operatorFilter.selectOption(option);
+      const fits=await operatorFilter.evaluate(el=>{
+        const css=getComputedStyle(el),ctx=document.createElement('canvas').getContext('2d');
+        ctx.font=css.font;
+        return el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-30>=ctx.measureText(el.selectedOptions[0].text).width;
+      });
+      assert.ok(fits,width+'px '+option);
+    }
+    await operatorFilter.selectOption('all');
+    assert.ok((await page.locator('#noticeRefresh').boundingBox()).height>=44);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
   }
+  await fullOperatorLabels();
   assert.equal(await redNotice.evaluate(e=>e.open),true);
   failed=true;
   await page.locator('#noticeRefresh').click();
@@ -218,7 +227,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.equal(await metroUrgent.getByText('Incidencia guardada').isVisible(),true);
   assert.doesNotMatch(await page.locator('#noticeResults').innerText(),/Sin incidencias informadas/);
   await chooseTheme(page,'dark');
-  for(const filter of [operatorFilter,statusFilter]){
+  for(const filter of [operatorFilter]){
     assert.deepEqual(await colours(filter),['rgb(22, 35, 51)','rgb(229, 237, 246)']);
     assert.equal(await filter.evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(82, 104, 129)');
     await page.keyboard.press('Tab');
@@ -230,10 +239,8 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   }
   await operatorFilter.selectOption('efe');
   assert.match(await efe.innerText(),/Última información guardada de RED, no confirma el estado actual/);
-  await statusFilter.selectOption('ended');
-  assert.doesNotMatch(await efe.innerText(),/Sin alteraciones|Última información guardada de RED/);
   await operatorFilter.selectOption('all');
-  await statusFilter.selectOption('current');
+  await fullOperatorLabels();
   assert.deepEqual(await colours(metroUrgent),['rgb(67, 33, 41)','rgb(255, 208, 208)']);
   assert.deepEqual(await colours(contextual),await colours(metroUrgent));
   assert.equal(await group.evaluate(e=>e.open),false);
@@ -243,6 +250,59 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.ok(await redOld.isVisible());
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
   await groupSummary.click();
+  // Reproduce the audit failure: a focused link inside a historical group
+  // survives offline/online, the periodic refresh and disappearance fallback.
+  failed=false;
+  await page.locator('#noticeRefresh').click();
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  await groupSummary.click();
+  if(!(await redOld.evaluate(e=>e.open)))await redOld.locator('summary').click();
+  const focusedLink=redOld.getByRole('link',{name:'Ver aviso oficial'});
+  await focusedLink.focus();
+  const top=await focusedLink.evaluate(e=>e.getBoundingClientRect().top);
+  await ctx.setOffline(true);
+  await page.getByText('Sin conexión. Estado actual no confirmado.',{exact:true}).waitFor();
+  assert.ok(await focusedLink.evaluate(e=>document.activeElement===e),'focused grouped link lost at disconnect');
+  assert.ok(Math.abs(await focusedLink.evaluate(e=>e.getBoundingClientRect().top)-top)<=2,'unexpected shift of focused element');
+  assert.equal(await group.evaluate(e=>e.open),true);
+  assert.equal(await redOld2.evaluate(e=>e.open),false);
+  assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Línea 5 · Baquedano',{exact:true}).count(),0);
+  await ctx.setOffline(false);
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  assert.ok(await focusedLink.evaluate(e=>document.activeElement===e));
+  let before=requests;
+  await page.clock.fastForward(121000);
+  await page.waitForFunction(()=>document.querySelector('#noticeLoadStatus').textContent.startsWith('Avisos consultados.'));
+  assert.ok(requests>before);
+  assert.ok(await focusedLink.evaluate(e=>document.activeElement===e),'focused link lost on periodic refresh');
+  responseFixture.red.notices.find(n=>n.id==='red:old').status='scheduled-ended';
+  before=requests;
+  await page.clock.fastForward(121000);
+  await redOld.waitFor({state:'detached'});
+  assert.ok(requests>before);
+  assert.ok(await groupSummary.evaluate(e=>document.activeElement===e),'focus did not return to surviving group');
+  assert.equal(await group.evaluate(e=>e.open),true);
+  assert.equal(await redOld2.evaluate(e=>e.open),false);
+  await redOld2.locator('summary').focus();
+  responseFixture.red.notices.find(n=>n.id==='red:old2').status='scheduled-ended';
+  await page.clock.fastForward(121000);
+  await group.waitFor({state:'detached'});
+  assert.ok(await operatorFilter.evaluate(e=>document.activeElement===e),'missing group did not return focus to operator filter');
+  // A manual refresh is keyboard-operable and leaves focus on its own control.
+  responseFixture=structuredClone(fixture);
+  await page.locator('#noticeRefresh').focus();
+  await page.keyboard.press('Enter');
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  assert.ok(await page.locator('#noticeRefresh').evaluate(e=>document.activeElement===e));
+  assert.ok(await redOld.count());
+  if(await group.evaluate(e=>e.open))await groupSummary.click();
+  // An automatic update must not steal focus from an external select.
+  await operatorFilter.focus();
+  await page.clock.fastForward(121000);
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  assert.ok(await operatorFilter.evaluate(e=>document.activeElement===e));
+  failed=true;
   // A new Santiago day moves yesterday's indefinite notices into the group.
   await page.clock.setSystemTime(new Date('2026-12-30T03:05:00Z'));
   await page.locator('#noticeRefresh').click();
@@ -256,8 +316,36 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await page.locator('[data-mode=arrivals]').click();
   assert.ok(await page.locator('#avisosPanel').isHidden());
   assert.match(await contextual.innerText(),/Estado actual no confirmado/);
+  if(!(await contextDetails.evaluate(e=>e.open)))await contextSummary.click();
+  const contextLink=contextual.getByRole('link',{name:'Fuente oficial Metro'});
+  await contextLink.focus();
+  await ctx.setOffline(true);
+  await page.getByText('Sin conexión. Estado actual no confirmado.',{exact:true}).waitFor({state:'attached'});
+  assert.ok(await contextLink.evaluate(e=>document.activeElement===e));
+  failed=false;
+  await ctx.setOffline(false);
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor({state:'attached'});
+  assert.ok(await contextLink.evaluate(e=>document.activeElement===e));
+  // A formerly active finite period cached on the previous day must expire.
+  await selectMode(page,'avisos');
+  await ctx.setOffline(true);
+  await page.clock.setSystemTime(new Date('2026-12-31T03:05:00Z'));
+  await page.locator('#noticeRefresh').click();
+  assert.equal(await redWork.count(),0);
+  assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Línea 5 · Baquedano',{exact:true}).count(),0);
+  await page.locator('[data-mode=arrivals]').click();
   await page.locator('#arrivalMode').selectOption('bus');
   assert.equal(await contextual.isVisible(),false);
+  // Startup restored from a snapshot containing completed records.
+  await ctx.setOffline(false);
+  failed=true;
+  await page.reload();
+  await selectMode(page,'avisos');
+  await page.getByText('No se pudieron actualizar los avisos.',{exact:false}).waitFor();
+  assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Línea 5 · Baquedano',{exact:true}).count(),0);
+  assert.ok(await redNotice.isVisible()||await group.isVisible());
   assert.deepEqual(errors,[]);
   await ctx.close();
   console.log('Avisos: '+width+' px, filtros, hora Santiago, caché, fallo, navegación.');

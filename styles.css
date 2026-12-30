@@ -329,7 +329,7 @@ footer .creator-copyright{color:#5c6b7e}
 :root[data-theme-preference="auto"] .theme-auto-mark{display:block;font-size:12px;line-height:1;font-weight:700}
 .theme-options{position:absolute;z-index:30;inset-inline-end:0;top:calc(100% + 6px);width:min(210px,100%);box-sizing:border-box;padding:6px;border:1px solid var(--theme-border,#cbd6e2);border-radius:8px;background:var(--theme-panel,#fff);color:var(--theme-fg,#182536)}
 .theme-options[hidden]{display:none}
-.theme-options button{display:block;width:100%;min-height:44px;border:1px solid transparent;border-radius:5px;background:transparent;color:inherit;text-align:left;font-size:14px;font-weight:600;padding:8px 10px;cursor:pointer}
+.theme-options button{display:block;width:100%;min-height:45px;border:1px solid transparent;border-radius:5px;background:transparent;color:inherit;text-align:left;font-size:14px;font-weight:600;padding:8px 10px;cursor:pointer}
 .theme-options button[aria-pressed="true"]{border-color:var(--theme-border,#b1c2d3);background:var(--theme-raised,#eef3f8)}
 .theme-options button[aria-pressed="true"]::after{content:"✓";float:right}
 .theme-options p{margin:2px 10px 6px;font-size:13px;line-height:1.35;color:var(--text-muted)}

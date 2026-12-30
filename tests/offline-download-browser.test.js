@@ -109,6 +109,21 @@ async function assertData(page) {
   await page.locator('#arrivalQuery').fill('Los Héroes');
   await page.locator('#searchArrivals').click();
   await page.locator('#arrivalResults tbody tr').first().waitFor({timeout:30000});
+  for(const [mode,id,phrase] of [
+    ['arrivals','arrivalMethodDisclosure',/no representan la ubicación ni el retraso real/],
+    ['daily','dailyMethodDisclosure',/00:00 y las 23:59/],
+    ['last','lastMethodDisclosure',/no es una hora exacta confirmada/],
+    ['planner','plannerMethodDisclosure',/pickup_type y drop_off_type/]
+  ]){
+    await selectMode(page,mode);
+    const details=page.locator('#'+id),summary=details.locator('summary');
+    assert.equal(await details.evaluate(e=>e.open),false);
+    await summary.click();
+    assert.ok(await details.locator('p').isVisible());
+    assert.match(await details.locator('p').innerText(),phrase);
+    await summary.click();
+    assert.equal(await details.locator('p').isVisible(),false);
+  }
 }
 
 (async()=>{

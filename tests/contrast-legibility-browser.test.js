@@ -25,6 +25,15 @@ async function open(browser,width){
   await page.goto(site,{waitUntil:'domcontentloaded'});
   return {context,page,errors};
 }
+async function openMethod(page,mode){
+  const note=page.locator('#'+mode+'Panel > details.method-disclosure');
+  if(await note.count()){
+    assert.equal(await note.evaluate(e=>e.open),false);
+    await note.locator('summary').click();
+    assert.ok(await note.locator('p').isVisible());
+  }
+  return async()=>{if(await note.count())await note.locator('summary').click();};
+}
 async function stats(page,selectors){
   return page.evaluate(selectors=>{
     const lum=(color)=>color.match(/\d+(?:\.\d+)?/g).slice(0,3).map(v=>Number(v)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
@@ -86,15 +95,18 @@ function check(s,minimumSizes={}){
     for(const width of [320,375,390,430,768,1024,1440]){
       const {context,page,errors}=await open(browser,width);
       const results={width};
+      results.cta=await page.locator('#searchArrivals').evaluate(e=>({bottom:e.getBoundingClientRect().bottom,height:innerHeight}));
+      const closeInitialMethod=await openMethod(page,'arrivals');
       const initSelectors=['.source','.brand small','#arrivalSourceNote','#arrivalsPanel .method-note p','#arrivalResults .empty-state span','main > .footnote','footer .creator-copyright','.mode-button'];
       results.home=await stats(page,initSelectors);
       results.prose=await page.locator('#arrivalsPanel .method-note p').evaluate(e=>({width:e.getBoundingClientRect().width,maxWidth:getComputedStyle(e).maxWidth}));
       if(!baseline)assert.ok(Number.parseFloat(results.prose.maxWidth)>0&&results.prose.width<=Number.parseFloat(results.prose.maxWidth)+1);
-      results.cta=await page.locator('#searchArrivals').evaluate(e=>({bottom:e.getBoundingClientRect().bottom,height:innerHeight}));
       check(results.home,{'.source':12,'.brand small':11,'#arrivalSourceNote':13,'#arrivalsPanel .method-note p':14,'main > .footnote':13});
       assert.equal(await page.locator('.mode-button').count(),baseline?8:9);
       if(!baseline)assert.ok(results.cta.bottom<=results.cta.height+(width===320?8:0),JSON.stringify(results.cta));
       await snap(page,'#arrivalsPanel .method-note','home',width);
+      await closeInitialMethod();
+      await page.evaluate(()=>scrollTo(0,0));
       // The navigation and forms remain intact at all seven CSS widths.
       for(const mode of modes){
         await selectMode(page,mode);
@@ -116,14 +128,18 @@ function check(s,minimumSizes={}){
         check(results.redContrast);
         await go('daily');await page.locator('#dailyStation').fill('Baquedano');await page.locator('#dailyDate').fill('2026-12-24');await page.locator('#dailySearch').click();
         results.daily=await table(page,'#dailyResults table');
+        const closeDailyMethod=await openMethod(page,'daily');
         results.dailyContrast=await stats(page,['#dailyResults th','#dailyResults .last-time','#dailyResults .other-routes','#dailyPanel .method-note p','#dailyResults .transport-badge']);
         check(results.dailyContrast);
+        await closeDailyMethod();
         await snap(page,'#dailyResults table thead','daily',width);
         await go('last');await page.locator('#lastStationInput').fill('Los Héroes');await page.locator('#lastDate').fill('2026-12-24');await page.locator('#showLastTrains').click();
         await page.waitForFunction(()=>document.querySelector('#lastStatus')?.textContent.includes('Consulta completada'),null,{timeout:30000});
         results.last=await table(page,'#lastTrainResults table');
+        const closeLastMethod=await openMethod(page,'last');
         results.lastContrast=await stats(page,['#lastTrainResults th','#lastTrainResults .estimate-tag','#lastTrainResults .other-routes','#lastPanel .method-note p','#lastTrainResults .transport-badge']);
         check(results.lastContrast);
+        await closeLastMethod();
         await go('planner');await page.locator('#originInput').fill('Los Héroes');await page.locator('#destinationInput').fill('Inés de Suárez');await page.locator('#plannerDate').fill('2026-12-24');await page.locator('#plannerTime').fill('12:00');await page.locator('#searchRoute').click();
         await page.locator('#plannerResults .route-leg').first().waitFor({timeout:30000});
         results.planner=crypto.createHash('sha256').update(await page.locator('#plannerResults').textContent()).digest('hex');
@@ -179,7 +195,9 @@ function check(s,minimumSizes={}){
             await go(mode);
             assert.equal(await page.locator('#'+mode+'Panel').isVisible(),true);
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=1));
+            const closeDarkMethod=await openMethod(page,mode);
             check(await stats(page,['.source','.brand small','.mode-button','.group-button','.panel-heading h2','.sub','main > .footnote','footer .creator-copyright','.method-note p','.last-table th','.last-time','.transport-badge','.other-routes','.route-summary strong','.route-summary span','.route-times strong','.leg-copy strong','.leg-copy span:not(.transport-badge)','.connection','.arrival-live-value','.arrival-po-value','.estimate-tag','.operational-warning']));
+            await closeDarkMethod();
           }
           await go('planner');await snap(page,'#plannerResults','dark-planner',width);
           await go('arrivals');await snap(page,'#arrivalsPanel','dark-home',width);

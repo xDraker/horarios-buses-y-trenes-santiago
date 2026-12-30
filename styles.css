@@ -455,7 +455,7 @@ footer .creator-copyright{color:#5c6b7e}
 .metro-context-list li{margin:4px 0}
 .metro-notices-link{display:block;background:none;color:inherit;border:0;border-radius:0;padding:6px 0;min-height:44px;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .metro-notices-link:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-:is(#sourcesCoverage,#redtsSourceDisclosure,.method-disclosure) summary{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;list-style:none}
+:is(#sourcesCoverage,#redtsSourceDisclosure,.method-disclosure) summary{display:flex;align-items:center;gap:9px;min-height:var(--disclosure-target,44px);cursor:pointer;list-style:none}
 :is(#sourcesCoverage,#redtsSourceDisclosure,.method-disclosure) summary::-webkit-details-marker{display:none}
 :is(#sourcesCoverage,#redtsSourceDisclosure,.method-disclosure) summary strong{flex:1}
 :is(#sourcesCoverage,#redtsSourceDisclosure,.method-disclosure) summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);flex:none;margin:0 5px 4px 0}
@@ -485,9 +485,7 @@ footer .creator-copyright{color:#5c6b7e}
 #redtsSourceDisclosure .sources-details{margin:0}
 
 /* Notas metodológicas estáticas: mismo control nativo que las fuentes. */
-.method-disclosure{padding-block:0}
+.method-disclosure{--disclosure-target:45px;padding-block:0}
 .method-disclosure[open]{padding-bottom:12px}
-/* Give native summary one extra pixel so fractional Firefox geometry stays above 44px. */
-.method-disclosure>summary{min-height:45px}
 .method-disclosure>summary>strong{min-width:0;line-height:1.35}
 .method-disclosure>summary :is(.sources-show,.sources-hide){font-size:13px;white-space:nowrap}

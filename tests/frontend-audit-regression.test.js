@@ -100,7 +100,8 @@ async function verifyMethod(page,mode){
   assert.equal(await text.isVisible(),false);
   assert.equal(await summary.locator('strong').innerText(),title);
   assert.ok(await summary.locator('.sources-show').isVisible());
-  assert.ok((await summary.boundingBox()).height>=44);
+  const targetSize=await summary.evaluate(el=>({height:el.getBoundingClientRect().height,minHeight:getComputedStyle(el).minHeight,width:innerWidth}));
+  assert.ok(targetSize.height>=44,JSON.stringify({mode,...targetSize}));
   const collapsed=await note.boundingBox();
   await summary.focus();await page.keyboard.press('Enter');
   assert.equal(await note.evaluate(e=>e.open),true);

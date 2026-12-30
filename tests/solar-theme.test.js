@@ -36,3 +36,29 @@ const after=solar.state(Date.parse('2027-01-01T03:00:01Z'));
 assert.equal(before.theme,'dark');assert.equal(after.theme,'dark');
 assert.notEqual(before.sunrise,after.sunrise);assert.equal(before.next,after.sunrise);
 console.log('Solar: USNO five dates, boundaries, leap day, Santiago midnight.');
+
+// SHOA, Diagrama de Luz y Oscuridad, Santiago, tabla Sol.
+// https://www.shoa.cl/php/luzyobscuridad.php?idioma=es#ancla
+// Consultado el 30/12/2026. La tabla expresa Santiago en UTC-4 fijo,
+// incluso en verano. Los instantes se comparan en UTC, no por hora de reloj.
+const shoaDates=[
+  ['2026-03-20','06:46','18:53','07:46','19:53'],
+  ['2026-06-21','07:46','17:42','07:46','17:42'],
+  ['2026-09-22','06:32','18:39','07:32','19:39'],
+  ['2026-12-30','05:35','19:55','06:35','20:55']
+];
+const santiagoTime=new Intl.DateTimeFormat('en-GB',{
+  timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+});
+for(const [date,rise,set,localRise,localSet] of shoaDates){
+  const referenceRise=Date.parse(date+'T'+rise+':00-04:00');
+  const referenceSet=Date.parse(date+'T'+set+':00-04:00');
+  assert.equal(santiagoTime.format(referenceRise),localRise,date+' SHOA hora local orto');
+  assert.equal(santiagoTime.format(referenceSet),localSet,date+' SHOA hora local ocaso');
+  const {sunrise,sunset}=solar.state(Date.parse(date+'T12:00:00-04:00'));
+  const riseDiff=Math.abs(sunrise-referenceRise),setDiff=Math.abs(sunset-referenceSet);
+  assert.ok(riseDiff<=60000,date+' SHOA orto: '+riseDiff+'ms');
+  assert.ok(setDiff<=60000,date+' SHOA ocaso: '+setDiff+'ms');
+  console.log(date,'SHOA',Math.round(riseDiff/1000)+'s',Math.round(setDiff/1000)+'s');
+}
+console.log('Solar: SHOA four dates, fixed UTC-4, offline cross-check.');

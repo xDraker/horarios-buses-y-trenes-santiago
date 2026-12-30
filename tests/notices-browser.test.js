@@ -9,6 +9,10 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
 {id:'red:211',operator:'red',title:'211 · Santiago',detail:'<img src=x onerror=alert(1)> Desvío anunciado',status:'published',period:'29 Dic 2026 - Hasta que terminen las obras',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:urgent',operator:'red',title:'102 · Santiago',detail:'Desvío por emergencia en servicio',status:'published',period:'29 Dic 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:old',operator:'red',title:'103 · Santiago',detail:'Desvío por incendio',status:'published',period:'15 Dic 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
+{id:'red:old2',operator:'red',title:'106 · Ñuñoa',detail:'Desvío por obras',status:'published',period:'03 Dic 2026 - Se mantiene de manera indefinida hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
+{id:'red:unknown',operator:'red',title:'107 · Ñuñoa',detail:'Fecha no verificable',status:'unconfirmed',period:'Sin fecha precisa',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
+{id:'red:invalid',operator:'red',title:'108 · Ñuñoa',detail:'Fecha inválida',status:'published',period:'31 Feb 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
+{id:'red:future',operator:'red',title:'109 · Ñuñoa',detail:'Desvío próximo',status:'upcoming',period:'30 Dic 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:ended',operator:'red',title:'105 · Santiago',detail:'Desvío anterior',status:'scheduled-ended',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:work',operator:'red',title:'104 · Santiago',detail:'Desvío por trabajos programados',status:'active',period:'29 Dic 2026 - 30 Dic 2026',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp}
 
@@ -89,6 +93,44 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.equal(await page.locator('#noticeResults img').count(),0);
   const redNotice=page.locator('details[data-notice-id="red:red:211"]');
   const redOld=page.locator('details[data-notice-id="red:red:old"]');
+  const group=page.locator('#redOpenEndedNotices'),groupSummary=group.locator(':scope > summary');
+  const redOld2=page.locator('details[data-notice-id="red:red:old2"]');
+  assert.equal(await group.evaluate(e=>e.open),false);
+  assert.match(await groupSummary.innerText(),/Avisos sin fecha de término \(2\).*Iniciados antes de hoy.*Mostrar/s);
+  assert.ok((await groupSummary.boundingBox()).height>=44);
+  assert.equal(await redOld.isVisible(),false);
+  assert.equal(await redOld2.isVisible(),false);
+  assert.equal(await group.locator('details.notice-disclosure').count(),2);
+  // Dates that are missing, invalid, finite, or future are never buried in the historical group.
+  for(const key of ['red:211','red:urgent','red:work','red:unknown','red:invalid','red:future']){
+    const row=page.locator('details[data-notice-id="red:'+key+'"]');
+    assert.ok(await row.isVisible(),key);
+    assert.equal(await row.evaluate(e=>Boolean(e.closest('#redOpenEndedNotices'))),false);
+  }
+  assert.match(await redNotice.locator('summary').innerText(),/Inicio hoy según RED/);
+  await groupSummary.focus();await page.keyboard.press('Enter');
+  assert.equal(await group.evaluate(e=>e.open),true);
+  assert.match(await groupSummary.innerText(),/Ocultar/);
+  assert.ok(await redOld.isVisible());
+  await redOld.locator('summary').click();
+  assert.ok(await redOld.locator('.notice-detail').isVisible());
+  assert.equal(await redOld2.evaluate(e=>e.open),false);
+  await groupSummary.click();
+  assert.equal(await group.evaluate(e=>e.open),false);
+  assert.equal(await redOld.isVisible(),false);
+  await page.locator('#noticeRefresh').click();
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  assert.equal(await group.evaluate(e=>e.open),false);
+  await groupSummary.click();
+  assert.equal(await redOld.evaluate(e=>e.open),true);
+  assert.ok(await redOld.locator('.notice-detail').isVisible());
+  await redOld.locator('summary').click();
+  await page.locator('#noticeRefresh').click();
+  await page.getByText('Avisos consultados.',{exact:false}).waitFor();
+  assert.equal(await group.evaluate(e=>e.open),true);
+  assert.equal(await redOld.evaluate(e=>e.open),false);
+  // Group and child controls are independent; collapse persists across refresh.
+  await groupSummary.click();
   const redWork=page.locator('details[data-notice-id="red:red:work"]');
   const metroUrgent=page.locator('li.notice-priority').filter({hasText:'Los Héroes'});
   const redUrgent=page.locator('li.notice-priority').filter({hasText:'102 · Santiago'});
@@ -128,6 +170,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await redNotice.locator('summary').click();
 
   await page.locator('#noticeOperator').selectOption('metro');
+  assert.equal(await group.count(),0);
   assert.equal(await page.getByText('211 · Santiago').count(),0);
   await page.locator('#noticeStatusFilter').selectOption('ended');
   assert.ok(await page.locator('#avisosPanel #newYearNotice').isHidden());
@@ -149,6 +192,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await statusFilter.selectOption('ended');
   assert.doesNotMatch(await efe.innerText(),/Sin alteraciones/);
   assert.match(await efe.innerText(),/No hay un historial verificado/);
+  assert.equal(await group.count(),0);
   assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),1);
   assert.equal(await page.getByText('211 · Santiago',{exact:true}).count(),0);
   assert.equal(await page.getByText('Línea 5 · Baquedano',{exact:true}).count(),1);
@@ -158,6 +202,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await operatorFilter.selectOption('all');
   await statusFilter.selectOption('current');
   assert.equal(await page.getByText('105 · Santiago',{exact:true}).count(),0);
+  assert.equal(await group.evaluate(e=>e.open),false);
   for(const filter of [operatorFilter,statusFilter]){
     const style=await filter.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.color,c.borderTopColor,c.borderTopWidth,c.borderRadius,c.fontSize,el.getBoundingClientRect().height]});
     assert.deepEqual(style.slice(0,6),['rgb(255, 255, 255)','rgb(26, 46, 70)','rgb(203, 214, 226)','1px','8px','14px']);
@@ -190,7 +235,23 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await statusFilter.selectOption('current');
   assert.deepEqual(await colours(metroUrgent),['rgb(67, 33, 41)','rgb(255, 208, 208)']);
   assert.deepEqual(await colours(contextual),await colours(metroUrgent));
+  assert.equal(await group.evaluate(e=>e.open),false);
+  assert.ok(await redNotice.isVisible());
+  assert.match(await redNotice.locator('summary').innerText(),/Inicio hoy · información guardada/);
+  await groupSummary.click();
+  assert.ok(await redOld.isVisible());
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
+  await groupSummary.click();
+  // A new Santiago day moves yesterday's indefinite notices into the group.
+  await page.clock.setSystemTime(new Date('2026-12-30T03:05:00Z'));
+  await page.locator('#noticeRefresh').click();
+  await page.getByText('No se pudieron actualizar los avisos.',{exact:false}).waitFor();
+  assert.equal(await group.locator('details.notice-disclosure').count(),4);
+  assert.equal(await redNotice.isVisible(),false);
+  await groupSummary.click();
+  assert.ok(await redNotice.isVisible());
+  assert.match(await redNotice.locator('summary').innerText(),/Guardado/);
+  await groupSummary.click();
   await page.locator('[data-mode=arrivals]').click();
   assert.ok(await page.locator('#avisosPanel').isHidden());
   assert.match(await contextual.innerText(),/Estado actual no confirmado/);

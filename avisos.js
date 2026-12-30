@@ -12,6 +12,7 @@
   const labels={active:'Vigente según fuente',published:'Publicado, sin fecha de término',upcoming:'Programado',resolved:'Normalización observada','scheduled-ended':'Fecha de término cumplida',unconfirmed:'Vigencia no confirmada'};
   let snapshot=null, saved=false, pending=false, lastAttempt=0;
   const expanded=new Map();
+  let redOpenEndedExpanded=false;
   const format=value=>{
     if(!Number.isFinite(Date.parse(value)))return 'Hora no informada';
     return new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
@@ -35,16 +36,37 @@
   }
   function valid(data){return data?.schema===1&&sourceValid(data.metro)&&sourceValid(data.red);}
   function noticeId(operator,n){return operator+':'+(n.id||n.url+'|'+n.title);}
+  function santiagoDay(){
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+    return parts.year+'-'+parts.month+'-'+parts.day;
+  }
+  // El período de RED contiene la fecha de inicio; observedAt es la consulta,
+  // no la fecha de publicación. Si no se puede interpretar, no ocultar el aviso.
+  function redPeriodStart(n){
+    const start=String(n.period||'').split(' - ')[0].trim().toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');
+    const m=start.match(/^(\d{1,2}) ([a-z]{3}) (\d{4})$/);
+    if(!m)return '';
+    const month=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'].indexOf(m[2])+1;
+    if(!month)return '';
+    const iso=m[3]+'-'+String(month).padStart(2,'0')+'-'+m[1].padStart(2,'0');
+    const date=new Date(iso+'T12:00:00Z');
+    return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===iso?iso:'';
+  }
+  function redToday(n,today){
+    return ['active','published'].includes(n.status)&&redPeriodStart(n)===today;
+  }
   // RED no entrega gravedad estructurada: una vigencia por fecha no implica urgencia.
   // Mantener a la vista incidentes activos Metro y contingencias RED explícitas del día.
-  function priority(operator,n,usable){
+  function priority(operator,n,usable,today){
     if(operator==='metro'&&n.status==='active')return true;
-    if(operator!=='red'||!usable||!['active','published'].includes(n.status))return false;
-    const day=new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',day:'numeric',month:'short',year:'numeric'})
-      .format(new Date()).toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');
-    const start=(n.period||'').split(' - ')[0].toLowerCase().replace(/\./g,'').replace(/^0(?=\d )/,'');
+    if(operator!=='red'||!usable||!redToday(n,today))return false;
     const detail=(n.detail||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-    return start===day&&/\b(urgente|emergencia|incendio|procedimiento policial|accidente|servicio suspendido|suspension del servicio|interrupcion del servicio)\b/.test(detail);
+    return /\b(urgente|emergencia|incendio|procedimiento policial|accidente|servicio suspendido|suspension del servicio|interrupcion del servicio)\b/.test(detail);
+  }
+  function redOpenEnded(n,today){
+    const start=redPeriodStart(n);
+    // El backend sólo marca published cuando reconoce un fin indefinido.
+    return n.status==='published'&&Boolean(start)&&start<today;
   }
   function renderDetails(n,stamp){
     const body=element('div',null,'notice-detail');
@@ -87,11 +109,16 @@
       list.append(element('p',usable?(operator==='metro'&&state.value!=='ended'?'Sin incidencias informadas en la última consulta.':'No hay avisos en este filtro.'):'No se puede confirmar el estado actual.','notice-muted'));
       return list;
     }
-    const items=element('ul',null,'notice-list');
-    for(const n of [...selected].sort((a,b)=>Number(priority(operator,b,usable))-Number(priority(operator,a,usable)))){
+    const today=santiagoDay();
+    const ranked=[...selected].sort((a,b)=>{
+      const rank=n=>priority(operator,n,usable,today)?2:operator==='red'&&redToday(n,today)?1:0;
+      return rank(b)-rank(a);
+    });
+    const items=element('ul',null,'notice-list'),indefinite=element('ul',null,'notice-list');
+    for(const n of ranked){
       const item=element('li');const kind=element('strong',(usable?'':'Guardado · ')+labels[n.status],'notice-kind');
       const body=renderDetails(n,stamp);
-      const urgent=priority(operator,n,usable);
+      const urgent=priority(operator,n,usable,today),startsToday=operator==='red'&&redToday(n,today);
       item.className=urgent?'notice-priority':'notice-ordinary';
       const disclosure=element('details',null,'notice-disclosure');
       disclosure.dataset.noticeId=noticeId(operator,n);
@@ -100,19 +127,31 @@
       const summary=element('summary'),copy=element('span',null,'notice-summary-copy');
       copy.append(element('strong',n.title,'notice-summary-title'));
       if(urgent)copy.append(element('strong',usable?'Incidencia operativa':'Incidencia guardada','notice-priority-label'));
+      else if(startsToday)copy.append(element('strong',usable?'Inicio hoy según RED':'Inicio hoy · información guardada','notice-today-label'));
       copy.append(kind);
       summary.append(copy,...toggleLabels());
       const arrow=element('span',null,'notice-chevron');arrow.setAttribute('aria-hidden','true');
       summary.append(arrow);disclosure.append(summary,body);item.append(disclosure);
-      items.append(item);
+      (operator==='red'&&!urgent&&!startsToday&&redOpenEnded(n,today)?indefinite:items).append(item);
     }
-    list.append(items);return list;
+    if(items.children.length)list.append(items);
+    if(indefinite.children.length){
+      const group=element('details',null,'notice-group');
+      group.id='redOpenEndedNotices';group.dataset.noticeId='red:open-ended-group';
+      group.open=redOpenEndedExpanded;
+      const summary=element('summary'),copy=element('span',null,'notice-summary-copy');
+      copy.append(element('strong','Avisos sin fecha de término ('+indefinite.children.length+')','notice-summary-title'));
+      copy.append(element('span','Iniciados antes de hoy','notice-muted'));
+      summary.append(copy,...toggleLabels());
+      const arrow=element('span',null,'notice-chevron');arrow.setAttribute('aria-hidden','true');
+      summary.append(arrow);group.append(summary,indefinite);list.append(group);
+    }
+    return list;
   }
   // Mostrar solo incidencias Metro del día actual; las consultas futuras no
   // deben heredar un estado de operación que puede cambiar antes del viaje.
   function contextualTarget(){
-    const current=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
-    const today=current.year+'-'+current.month+'-'+current.day;
+    const today=santiagoDay();
     const visible=id=>!document.getElementById(id)?.hidden;
     const metroMode=id=>['metro','all'].includes(document.getElementById(id)?.value);
     const todaySelected=id=>document.getElementById(id)?.value===today;
@@ -164,11 +203,13 @@
   }
   function render(){
     const focus=document.activeElement?.closest('summary')?.parentElement?.dataset.noticeId;
+    const redGroup=results.querySelector('#redOpenEndedNotices');
+    if(redGroup)redOpenEndedExpanded=redGroup.open;
     results.querySelectorAll('details.notice-disclosure').forEach(d=>{
       expanded.set(d.dataset.disclosureKey,d.open);
     });
     results.replaceChildren(...Object.keys(names).filter(operator=>filter.value==='all'||filter.value===operator).map(section));
-    if(focus)Array.from(results.querySelectorAll('details.notice-disclosure')).find(d=>d.dataset.noticeId===focus)?.querySelector('summary')?.focus({preventScroll:true});
+    if(focus)Array.from(results.querySelectorAll('details[data-notice-id]')).find(d=>d.dataset.noticeId===focus)?.querySelector('summary')?.focus({preventScroll:true});
     renderMetroContext();
   }
   try{const cached=JSON.parse(localStorage.getItem(key));if(valid(cached)){snapshot=cached;saved=true;render();}}catch{/* Storage can be disabled. */}

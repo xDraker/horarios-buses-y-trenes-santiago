@@ -102,6 +102,8 @@ async function assertData(page) {
   assert.match(await page.locator('#tableWrap').innerText(),/Los Héroes/);
   await selectMode(page,'redts');
   await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
+  assert.equal(await page.locator('#redtsDaySelect').inputValue(),'auto');
+  assert.equal(await page.evaluate(()=>redtsSelectedDay===redtsAutomaticDay()),true);
   await page.locator('#redtsSearchInput').fill('211');
   assert.match(await page.locator('#redtsResultCount').innerText(),/\d+ de \d+ registros/);
   await selectMode(page,'arrivals');

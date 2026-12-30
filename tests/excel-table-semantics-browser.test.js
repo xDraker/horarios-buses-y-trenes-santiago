@@ -117,6 +117,7 @@ async function checkAssociations(page,wrap){
       }
       await selectMode(page,'redts');
       await page.locator('#redtsTableWrap table').waitFor({timeout:30000});
+      await page.locator('#redtsDaySelect').selectOption('todos'); // Verificar encabezados de todas las filas.
       const redRows=await rows(page,'#redtsTableWrap');
       assert.equal(redRows.length,red.rows.length);
       const header=redRows.find(r=>r.kind==='header');

@@ -1,3 +1,4 @@
+const {chooseTheme}=require('./helpers/theme.cjs');
 const {selectMode}=require('./helpers/navigation.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -58,8 +59,15 @@ const getTime=(date,hour)=>new Date(date+'T'+hour+':00-03:00');
         assert.equal(await warning.count(),1);
         assert.equal(await warning.getAttribute('aria-label'),'Advertencia de horario Metro');
         assert.equal(await warning.locator('svg.warning-icon[aria-hidden=true][focusable=false]').count(),1);
-        const boxId=await box.getAttribute('id');
-        await p.waitForFunction(id=>{const el=document.querySelector('#'+id+' .operational-warning');if(!el?.getClientRects().length)return false;const css=getComputedStyle(el);return css.backgroundColor==='rgb(255, 244, 206)'&&css.color==='rgb(104, 73, 0)';},boxId);
+        // La consulta nocturna usa el modo oscuro automático. Verificar los
+        // dos temas explícitamente, conservando los colores originales del test.
+        const preference=await p.locator('html').getAttribute('data-theme-preference');
+        const colours=()=>warning.evaluate(el=>{const css=getComputedStyle(el);return [css.backgroundColor,css.color];});
+        await chooseTheme(p,'light');
+        assert.deepEqual(await colours(),['rgb(255, 244, 206)','rgb(104, 73, 0)']);
+        await chooseTheme(p,'dark');
+        assert.deepEqual(await colours(),['rgb(58, 44, 19)','rgb(255, 227, 165)']);
+        await chooseTheme(p,preference);
         assert.equal(await warning.locator('a[href="https://www.red.cl/mapas-y-horarios/metro/"]').count(),1);
         const disclosure=warning.locator('details');
         if(await disclosure.evaluate(e=>e.open))await disclosure.locator('summary').click();

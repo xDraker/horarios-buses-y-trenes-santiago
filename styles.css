@@ -493,6 +493,8 @@ footer .creator-copyright{color:#5c6b7e}
 .notice-group{margin-top:12px;border-top:1px solid #cbd6e2;border-bottom:1px solid #cbd6e2}
 .notice-group>summary{min-height:45px}
 .notice-group>.notice-list{margin-top:0;padding-inline-start:8px}
+/* Ocultar realmente el listado cerrado, incluso en motores que conservan cajas de detalles anidados. */
+.notice-group:not([open])>.notice-list{display:none}
 .notice-today-label{color:#805000;font-size:13px}
 :root[data-theme="dark"] .notice-today-label{color:#ffd684}
 :root[data-theme="dark"] .notice-group{border-color:var(--theme-border)}

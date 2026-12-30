@@ -7,7 +7,7 @@ const {selectMode} = require('./helpers/navigation.cjs');
 
 const site = process.env.TEST_SITE_URL || 'http://127.0.0.1:4173/';
 const engine = process.env.TEST_ENGINE || 'chromium';
-const widths = [320,375,390,430,600,601,768,1024,1440];
+const widths = [320,375,376,390,412,430,600,601,768,1024,1280,1440];
 const modes = ['arrivals','daily','po','planner','last','bus','sheets','redts','avisos'];
 const workbook = JSON.parse(zlib.gunzipSync(Buffer.from(
   fs.readFileSync('redts-data.json.gz.b64','utf8').trim(),'base64')));
@@ -51,6 +51,24 @@ async function verifyRed(page) {
     assert.equal(await overflow(page),0);
   }
   await page.locator('#redtsSearchInput').fill('211');
+  // A03: inspect the same data and provenance before and after a theme change.
+  const source=page.locator('#redtsSourceDisclosure'),summary=page.locator('#redtsScheduleSummary');
+  assert.match(await summary.innerText(),/Horario ordinario/);
+  assert.equal(await source.evaluate(e=>e.open),false);
+  const rowsBefore=await page.locator('#redtsTableWrap tr:not([hidden])').allTextContents();
+  await source.locator('summary').focus();await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#redtsSourceDetails').isVisible());
+  assert.match(await page.locator('#redtsSourceDetails').innerText(),/tabla Excel de RED Movilidad.*no acredita la vigencia/s);
+  const theme=await page.locator('#themeToggle').getAttribute('aria-pressed');
+  await page.locator('#themeToggle').click();
+  assert.notEqual(await page.locator('#themeToggle').getAttribute('aria-pressed'),theme);
+  assert.equal(await source.evaluate(e=>e.open),true);
+  assert.deepEqual(await page.locator('#redtsTableWrap tr:not([hidden])').allTextContents(),rowsBefore);
+  assert.equal(await overflow(page),0);
+  await page.locator('#themeToggle').click();
+  assert.equal(await page.locator('#themeToggle').getAttribute('aria-pressed'),theme);
+  await source.locator('summary').click();
+  assert.equal(await page.locator('#redtsSourceDetails').isVisible(),false);
 }
 
 async function verifyMetro(page) {
@@ -90,6 +108,13 @@ async function runMatrix(browser) {
       });
       assert.ok(home.ctaBottom<=home.viewport,JSON.stringify(home));
       assert.ok(home.tap>=44,JSON.stringify(home));
+      const labels=await page.locator('.category-row > button > span').evaluateAll(nodes=>nodes.map(el=>{
+        const range=document.createRange();range.selectNodeContents(el);
+        const text=range.getBoundingClientRect(),button=el.closest('button').getBoundingClientRect();
+        return {label:el.textContent,size:parseFloat(getComputedStyle(el).fontSize),fits:text.left>=button.left-1&&text.right<=button.right+1};
+      }));
+      assert.equal(labels.length,5);
+      assert.ok(labels.every(label=>label.size>=12&&label.fits),JSON.stringify(labels));
       if([390,1440].includes(width))await screenshot(page,'home-'+width);
       for(const mode of modes) {
         await selectMode(page,mode);

@@ -7,8 +7,9 @@ function extract(name){
  return source.slice(start,source.indexOf('\n}',start)+2);
 }
 const helpers=['poIdentity','poSpecialGroups','poSpecialDayRoutes','mergeSpecialPoRoutes','poDisplayTime','findPoRoutes','poOrdinaryLineage','poOrdinaryForDate','poRoutesForDate'];
-const data=JSON.parse(zlib.gunzipSync(fs.readFileSync('po-special-data.json.gz')));
-const po=JSON.parse(fs.readFileSync('po-data.json'));
+// Casos históricos congelados desde la publicación 30/12/2026, incluidos
+// Compras Navideñas y Año Nuevo. Un PO nuevo no debe alterar sus expectativas.
+const {ordinary:po,special:data}=JSON.parse(zlib.gunzipSync(fs.readFileSync('tests/fixtures/po-special-20261230.json.gz')));
 const setup=`const poRoutes=sourcePo.routes,poHistory=sourcePo.history;
 const poSpecialData=special;const poDayInfo=date=>({day:date==='2027-01-01'?'Domingo y Festivos':['2026-12-27','2027-01-03','2027-01-09'].includes(date)?(date==='2027-01-09'?'Sábado':'Domingo y Festivos'):'Laboral'});
 const busNorm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');`;
@@ -22,7 +23,14 @@ assert.equal(active[0].ts,'295');
 assert.equal(active[0].unit,'2');
 assert.equal(active[0].special.previous[0].ts,'925');
 assert.equal(f.findPoRoutes(f.poRoutesForDate('2026-12-29'),'TS 925')[0].ts,'295');
-assert.equal(byCode('2026-12-23','F05')[0].ts,'925');
+assert.equal(byCode('2026-12-18','F05')[0].ts,'925');
+for(const date of ['2026-12-19','2026-12-23']){
+  const route=byCode(date,'F05')[0];
+  assert.equal(route.ts,'295');
+  assert.equal(route.unit,'2');
+  assert.equal(route.special.previous[0].ts,'925');
+  assert.match(route.special.label,/Compras Navideñas/);
+}
 assert.equal(byCode('2027-01-09','F05')[0].ts,'925');
 assert.deepEqual(byCode('2026-12-29','410').map(r=>r.ts).sort(),['590','594']);
 const b07=byCode('2026-12-29','B07');
@@ -39,7 +47,7 @@ assert.deepEqual(merged[0].groups[night],[[null,'02:00']]);
 assert.equal(merged[1],base[1]);
 assert.deepEqual(f.mergeSpecialPoRoutes(base,fixture,'2027-02-15',day),base);
 assert.deepEqual(base[0].groups[night],[['01:00','02:00']]);
-console.log('PO especial: 15 cambios TS temporales, variantes, coincidencia parcial, vuelta ordinaria y horas 24+.');
+console.log('PO especial histórico: Compras Navideñas y Estival, variantes, coincidencia parcial, vuelta ordinaria y horas 24+.');
 const busData=JSON.parse(zlib.gunzipSync(fs.readFileSync('bus-data.json.gz')));
 function extractLine(name){
  const i=source.indexOf('function '+name+'('),line=source.slice(i).split('\n')[0];
@@ -88,3 +96,21 @@ assert.equal(f.poOrdinaryForDate(dynamic,'2027-01-08')[0].ts,'925');
 assert.equal(f.poOrdinaryForDate(dynamic,'2027-01-09')[0].ts,'295');
 assert.deepEqual(f.poOrdinaryForDate(dynamic,'2027-02-01'),[]);
 console.log('PO ordinario: reasignaciones fechadas, confirmación oficial, caducidad y recuperación sin colores anticipados.');
+
+// Validar también el dataset publicado, sin supeditar futuros PO ordinarios
+// válidos a la restitución histórica de un TS específico.
+const liveSpecial=JSON.parse(zlib.gunzipSync(fs.readFileSync('po-special-data.json.gz')));
+const liveOrdinary=JSON.parse(fs.readFileSync('po-data.json'));
+for(const pack of liveSpecial.packages){
+  for(const group of pack.groups){
+    assert.ok(group.dates.every(d=>pack.dates.includes(d)));
+    for (const mapping of group.reassignments||[]){
+      assert.ok(group.routes.some(r=>f.poIdentity(r)===f.poIdentity(mapping.to)));
+    }
+  }
+}
+const lastPublished=liveSpecial.packages.flatMap(p=>p.dates).sort().at(-1)||'2026-12-30';
+const controlDate=new Date(Date.parse(lastPublished+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+const control=f.poOrdinaryForDate(liveOrdinary,controlDate);
+assert.deepEqual(f.mergeSpecialPoRoutes(control,liveSpecial,controlDate,'Laboral'),control);
+console.log('PO publicado: alcance por fecha, destinos TS existentes y restauración ordinaria fuera del período.');

@@ -30,6 +30,7 @@ ROOT = ordinary.ROOT
 OUTPUT = 'po-special-data.json.gz'
 PIPELINE_VERSION = 1
 PAGE = 'https://www.dtpm.cl/index.php/programas-de-operaciones/dias-especiales-programados-'
+EVENT_PAGE = 'https://www.dtpm.cl/index.php/programas-de-operaciones/programas-de-operacion-especiales-'
 MONTHS = dict(zip(('ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'),range(1,13)))
 DATE_RE = re.compile(r'(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})(?!\d)')
 MEMBER = re.compile(r'\(([^)]+)\).*?\bU\s*0*(\d{1,2})\s*-\s*Anexo\s*(\d+)\b', re.I)
@@ -77,14 +78,59 @@ class Links(HTMLParser):
             self.href=None
 
 
-def discover(html,page):
+def discover(html,page,today=None):
     parser=Links(page);parser.feed(html)
     entries={}
     for url,label,days in parser.entries:
+        # Historical event indices may reuse URLs; only validate the active import window.
+        if today and (max(days)<today-timedelta(days=7) or min(days)>today+timedelta(days=31)):continue
         if url in entries and entries[url]!=(label,days):
             raise ValueError('ZIP especial con dos alcances discrepantes: '+url)
         entries[url]=(label,days)
     return [(url,label,days) for url,(label,days) in entries.items()]
+
+
+def discover_years(today):
+    """Read both official index formats; only a 404 means an absent index."""
+    entries=[]
+    years=(today.year-1,today.year,today.year+1) if today.month==1 else (today.year,today.year+1)
+    for year in years:
+        found=False
+        for prefix in (PAGE,EVENT_PAGE):
+            page=prefix+str(year)
+            try:
+                with ordinary.request(page) as response:
+                    entries.extend(discover(response.read(2*1024*1024).decode('utf-8',errors='replace'),page,today))
+                found=True
+            except urllib.error.HTTPError as exc:
+                if exc.code!=404:raise
+        if not found and year==today.year and not (today.month==1 and entries):
+            raise ValueError(f'No existe índice oficial de PO especiales para {year}')
+    unique={}
+    for url,label,days in entries:
+        if url in unique and unique[url]!=(url,label,days):raise ValueError('Índices oficiales con alcance discrepante: '+url)
+        unique[url]=(url,label,days)
+    return list(unique.values())
+
+
+class RoutePlanOnly(ValueError):
+    """A documented route plan (Annex 2) is not a departure timetable."""
+
+
+def route_plan_workbook(content):
+    book=load_workbook(io.BytesIO(content),read_only=True,data_only=True)
+    try:
+        routes=0
+        for sheet in book:
+            first=next(sheet.iter_rows(min_row=1,max_row=1,max_col=6,values_only=True),())
+            header=str(first[0] or '').strip() if first else ''
+            if re.fullmatch(r'ANEXO[-– ]*PO\s+N[°º.]?\s*2\s*:\s*TRAZADOS',header,re.I):
+                routes+=1
+            elif not (sheet.title.casefold()=='distancias' and
+                      tuple(str(v or '').strip().casefold() for v in first[:3])==('unidad','servicio','descripción servicio')):
+                return False
+        return routes>0
+    finally:book.close()
 
 
 def member_days(spec, declared):
@@ -131,6 +177,8 @@ def collect(archive,declared):
     Ignore unrelated annex forms and never infer an unlisted date.
     """
     records=[]
+    route_plans=[]
+    unrecognized=[]
     budget=[512*1024*1024]
     def walk(z,depth=0,prefix=''):
         if depth>3:raise ValueError('Demasiados ZIP anidados')
@@ -143,12 +191,22 @@ def collect(archive,declared):
             if name.lower().endswith('.zip'):
                 with zipfile.ZipFile(io.BytesIO(z.read(item))) as nested:walk(nested,depth+1,prefix+name+'/')
                 continue
-            if not name.lower().endswith('.xlsx'):continue
+            if not name.lower().endswith('.xlsx'):
+                if name.lower().endswith(('.xls','.xlsm','.xlsb')):unrecognized.append(prefix+name)
+                continue
             m=MEMBER.search(name)
             if not m:
                 if re.search(r'Anexo\s*(1|3|4|8)\b',name,re.I):raise ValueError('Anexo de horario sin fecha o unidad: '+name)
+                # A POE can carry a verified Annex 2 route plan, not times.
+                if 'trazados' in name.casefold() and route_plan_workbook(z.read(item)):
+                    route_plans.append(prefix+name)
+                else:unrecognized.append(prefix+name)
                 continue
             spec,unit,annex=m.groups();unit=str(int(unit));annex=int(annex)
+            if annex==2:
+                if route_plan_workbook(z.read(item)):route_plans.append(prefix+name)
+                else:unrecognized.append(prefix+name)
+                continue
             if annex not in (1,3,4,8):continue
             if annex in (4,8) and annex!=(8 if 2<=int(unit)<=5 else 4):continue
             days=member_days(spec,declared)
@@ -156,7 +214,10 @@ def collect(archive,declared):
             meta=workbook_metadata(content,annex)
             records.append((unit,annex,days,prefix+name,content,meta))
     with zipfile.ZipFile(archive) as z:walk(z)
-    if not records:raise ValueError('ZIP especial sin anexos fechados compatibles')
+    if not records:
+        if route_plans and not unrecognized:
+            raise RoutePlanOnly('POE de trazados sin Anexos 1/4/8 de horario: '+', '.join(route_plans))
+        raise ValueError('ZIP especial sin anexos fechados compatibles')
     return records
 
 
@@ -297,21 +358,7 @@ def validate_payload(data):
 def run(engine,artifact,today=None,dry_run=False,force=False):
     today=today or datetime.now(ZoneInfo('America/Santiago')).date()
     data=read_payload(ROOT);previous={p['source']:p for p in data['packages']}
-    entries=[]
-    years=(today.year-1,today.year,today.year+1) if today.month==1 else (today.year,today.year+1)
-    for year in years:
-        try:
-            with ordinary.request(PAGE+str(year)) as response:
-                entries.extend(discover(response.read(2*1024*1024).decode('utf-8',errors='replace'),PAGE+str(year)))
-        except urllib.error.HTTPError as exc:
-            if exc.code==404 and year!=today.year:continue
-            if exc.code==404 and today.month==1 and entries:continue
-            raise
-    unique={}
-    for url,label,days in entries:
-        if url in unique and unique[url]!=(url,label,days):raise ValueError('Índices oficiales con alcance discrepante: '+url)
-        unique[url]=(url,label,days)
-    entries=list(unique.values())
+    entries=discover_years(today)
     next_packages=dict(previous)
     ordinary_data=json.loads((ROOT/'po-data.json').read_text())
     artifact.mkdir(parents=True,exist_ok=True)
@@ -330,7 +377,12 @@ def run(engine,artifact,today=None,dry_run=False,force=False):
                 continue
             downloaded=datetime.now(ZoneInfo('America/Santiago')).isoformat()
             folder=artifact/sha[:12]
-            groups=process_archive(archive,days,engine,folder)
+            try:
+                groups=process_archive(archive,days,engine,folder)
+            except RoutePlanOnly as exc:
+                if prior.get('groups'):raise ValueError('El ZIP ya publicado perdió sus horarios: '+url) from exc
+                print(label, str(exc), '— no se modifican horarios')
+                continue
             for group in groups:
                 group['reassignments'],group['unmappedVariants']=temporary_reassignments(label,group,ordinary_data)
             next_packages[url]={'source':url,'label':label,'dates':sorted(d.isoformat() for d in days),'sha256':sha,'http':meta,

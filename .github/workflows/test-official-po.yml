@@ -56,7 +56,7 @@ jobs:
           git add po-data.json redts-data.json.gz.b64 bus-data.json.gz po-official-source.json
           if git diff --cached --quiet; then echo 'No se generó una actualización de prueba'; exit 1; fi
           python tools/bump_version.py
-          git add index.html manifest.json README.md service-worker.js
+          git add index.html aviso-legal.html manifest.json README.md service-worker.js
           git config user.name 'PO integration test'
           git config user.email 'po-integration@example.invalid'
           git commit -m 'Prueba aislada de publicación PO'

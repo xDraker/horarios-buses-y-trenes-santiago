@@ -74,7 +74,7 @@ jobs:
           git add po-special-data.json.gz po-special-source.json
           if git diff --cached --quiet; then exit 0; fi
           python tools/bump_version.py
-          git add index.html manifest.json README.md service-worker.js
+          git add index.html aviso-legal.html manifest.json README.md service-worker.js
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Actualizar PO especial oficial por fecha'

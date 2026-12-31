@@ -15,7 +15,7 @@ const assets=['gtfs-source.json','gtfs-data.json','bus-data.json.gz','po-data.js
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.gz':'application/gzip','.b64':'text/plain'};
 const version=fs.readFileSync(path.join(root,'service-worker.js'),'utf8').match(/APP_ASSET_VERSION = '([^']+)'/)[1];
 const requests=[],served=[];
-let fail=null, badBody=null, originUnavailable=false, markerFlip=false, markerReads=0;
+let fail=null, badBody=null, staleLegal=false, originUnavailable=false, markerFlip=false, markerReads=0;
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost');
   requests.push(u.pathname);
@@ -23,6 +23,10 @@ const server=http.createServer((req,res)=>{
   const rel=u.pathname==='/'?'index.html':u.pathname.slice(1);
   if (rel===fail){res.writeHead(503);return res.end('Unavailable');}
   if (rel===badBody){res.writeHead(200,{'Content-Type':'text/html'});return res.end('<html>missing</html>');}
+  if(staleLegal&&rel==='aviso-legal.html'){
+    res.writeHead(200,{'Content-Type':'text/html'});
+    return res.end(fs.readFileSync(path.join(root,rel),'utf8').replace('theme.js?v='+version,'theme.js?v=stale'));
+  }
   if(markerFlip&&rel==='gtfs-source.json'&&++markerReads>1){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({...marker,version:marker.version+'-changed'}));}
   const file=path.resolve(root,rel);
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end('missing');}
@@ -197,6 +201,13 @@ async function assertData(page) {
     const after=await metadata(page);
     assert.equal(after.savedAt,pack.savedAt);assert.equal(after.cacheName,pack.cacheName);
     badBody=null;
+    // Una portada nueva con aviso legal de otra versión rompería el tema
+    // sin conexión; rechazar la actualización y conservar la descarga válida.
+    staleLegal=true;
+    await clickAndWait(page,/Se conserva la descarga anterior/);
+    assert.equal((await metadata(page)).savedAt,pack.savedAt);
+    assert.equal((await metadata(page)).cacheName,pack.cacheName);
+    staleLegal=false;
     markerReads=0;markerFlip=true;
     await clickAndWait(page,/Se conserva la descarga anterior/);
     assert.ok(markerReads>=2,'Debe comprobarse de nuevo el marcador GTFS');

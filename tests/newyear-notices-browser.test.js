@@ -34,7 +34,11 @@ const site='http://127.0.0.1:4173/';
   assert.match(await notice.innerText(),/104, 107, 201.*B30n/s);
   assert.match(await notice.innerText(),/119, 207, 405.*B31n/s);
   assert.match(await notice.innerText(),/Santa Clara con Los Jardines/);
-  assert.equal(await notice.locator('a').count(),2);
+  assert.match(await notice.innerText(),/116x \(U10, TS 1016x\)/);
+  assert.match(await notice.innerText(),/cuatro salidas entre las 07:00 y 07:59/);
+  assert.match(await notice.innerText(),/sin minutos exactos publicados/);
+  assert.equal(await notice.locator('a').count(),3);
+  assert.equal(await notice.locator('a[href*="programas-de-operacion-especiales-2027"]').count(),1);
   assert.equal(await notice.locator('svg').getAttribute('aria-hidden'),'true');
   assert.equal(await notice.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 244, 206)');
   for(const w of [320,390,1280]){

@@ -33,7 +33,7 @@ jobs:
           git add po-data.json
           if ! git diff --cached --quiet; then
             python tools/bump_version.py
-            git add index.html manifest.json README.md service-worker.js
+            git add index.html aviso-legal.html manifest.json README.md service-worker.js
           fi
           git ls-files --deleted -z -- ':(glob,icase)*po*.xlsx' ':(glob,icase)*anexo 8*.xlsx' ':(glob,icase)*anexos 8*.xlsx' | xargs -0 -r git --literal-pathspecs add -u --
           if git diff --cached --quiet; then exit 0; fi

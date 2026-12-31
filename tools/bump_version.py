@@ -25,7 +25,7 @@ def main():
     if not re.fullmatch(r"[A-Za-z0-9._-]+", version):
         raise SystemExit("La versión solo puede contener letras, números, punto, guion y guion bajo.")
 
-    for filename in ("index.html", "manifest.json", "README.md"):
+    for filename in ("index.html", "aviso-legal.html", "manifest.json", "README.md"):
         path = ROOT / filename
         original = path.read_text(encoding="utf-8")
         updated, count = VERSION_QUERY.subn(r"\g<1>" + version, original)

@@ -3,7 +3,7 @@
 //   así se ve el horario más reciente con conexión y sigue funcionando sin ella.
 // - Archivos versionados (?v=...): caché primero, porque su URL cambia al publicar.
 // Sube APP_ASSET_VERSION en cada publicación para renovar la caché.
-const APP_ASSET_VERSION = '20261230-2017';
+const APP_ASSET_VERSION = '20261231-po2027';
 const CACHE = 'horarios-' + APP_ASSET_VERSION;
 const NETWORK_TIMEOUT_MS = 3500;
 
@@ -206,6 +206,7 @@ async function checkOfflineAsset(file, bytes, details) {
     details.home = text;
   } else if (name === 'aviso-legal.html') {
     if (!text.includes('Aviso legal')) throw new Error('Aviso legal inválido');
+    if (!text.includes('theme.js?v=' + APP_ASSET_VERSION)) throw new Error('Versión del aviso legal modificada');
   } else if (name.endsWith('.b64')) {
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(text.trim())) throw new Error('Datos comprimidos inválidos');
   } else if (name.endsWith('.json')) {

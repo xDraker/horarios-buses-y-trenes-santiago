@@ -44,7 +44,7 @@ jobs:
           go mod tidy
           go mod verify
           go build -o "$RUNNER_TEMP/redts-headless" .
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install openpyxl==3.1.5

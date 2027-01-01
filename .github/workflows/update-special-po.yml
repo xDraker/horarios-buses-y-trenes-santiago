@@ -36,7 +36,7 @@ jobs:
           ref: c5faafb4ff01612da2293394b479135a40735774
           path: .redts-engine
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.23.2'
           cache: false

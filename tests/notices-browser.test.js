@@ -354,6 +354,10 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   responseFixture.metro.notices.push(metroRow('metro:l2','Línea 2','L2 disponible desde Vespucio Norte a Franklin y La Cisterna a Hospital el Pino'));
   closed.forEach((station,i)=>responseFixture.metro.notices.push(metroRow('metro:l2:'+i,'Línea 2 · '+station,'Cierre temporal')));
   responseFixture.metro.notices.push(metroRow('metro:l2:different','Línea 2 · Franklin','Sin detención','2026-12-29T18:01:00Z'));
+  responseFixture.metro.notices.push(metroRow('metro:l2:duplicate','Línea 2 · El Llano','Cierre temporal'));
+  responseFixture.metro.notices.push(metroRow('metro:l2:distinct','Línea 2 · El Llano','Sin detención','2026-12-29T18:01:00Z'));
+  responseFixture.metro.notices.push(metroRow('metro:l4:one','Línea 4','Primera incidencia de línea'));
+  responseFixture.metro.notices.push(metroRow('metro:l4:two','Línea 4','Segunda incidencia de línea'));
   // Returning to Avisos must retry automatically after a prior failed request.
   await page.locator('[data-mode=arrivals]').click();
   await page.locator('#arrivalMode').selectOption('bus');
@@ -368,6 +372,12 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   for(const station of closed)assert.ok((await metroGroup.innerText()).includes(station));
   assert.match(await metroGroup.innerText(),/Franklin.*Sin detención|Sin detención.*Franklin/s);
   assert.equal(await metroGroup.locator('.metro-station-list > li').count(),2);
+  const stateRows=await metroGroup.locator('.metro-station-list > li').allTextContents();
+  assert.equal((stateRows[0].match(/El Llano/g)||[]).length,1);
+  assert.match(stateRows[1],/El Llano/);
+  const lineOnly=page.locator('details[data-notice-id="metro:group:Línea 4"]');
+  assert.match(await lineOnly.innerText(),/Primera incidencia de línea.*Segunda incidencia de línea/s);
+  assert.doesNotMatch(await lineOnly.locator('summary').innerText(),/0 estaciones/);
   assert.equal(await metroGroup.getByRole('link',{name:'Consultar estado en Metro'}).getAttribute('href'),'https://www.metro.cl/');
   assert.equal(await metroGroup.locator('a[href*="/api/"]').count(),0);
   assert.equal(await metroGroup.locator('[data-line="2"]').count(),1);
@@ -390,7 +400,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await page.locator('[data-mode=arrivals]').click();
   await page.locator('#arrivalMode').selectOption('metro');
   assert.match(await contextual.innerText(),/8 estaciones afectadas/);
-  assert.equal(await contextual.locator('.metro-context-list > li').count(),2);
+  assert.equal(await contextual.locator('.metro-context-list > li').count(),3);
   assert.equal(await contextual.locator('[data-line="2"]').count(),1);
   for(const station of closed)assert.ok((await contextual.innerText()).includes(station));
   await contextual.getByRole('button',{name:'Ver todos los avisos'}).click();

@@ -97,8 +97,9 @@
       if(!rows||rows.length<2)return [n];
       if(emitted.has(match[1]))return [];
       emitted.add(match[1]);
-      const stations=rows.filter(r=>r.station);
-      return [{...n,id:'group:'+match[1],title:match[1]+' · '+stations.length+' '+(stations.length===1?'estación afectada':'estaciones afectadas'),members:rows}];
+      const stationCount=new Set(rows.filter(r=>r.station).map(r=>r.station)).size;
+      const title=stationCount?match[1]+' · '+stationCount+' '+(stationCount===1?'estación afectada':'estaciones afectadas'):match[1];
+      return [{...n,id:'group:'+match[1],title,members:rows}];
     });
   }
   function metroRows(n,stamp){
@@ -112,7 +113,7 @@
       }
       const key=JSON.stringify([notice.detail,notice.observedAt||stamp]);
       if(!grouped.has(key))grouped.set(key,{detail:notice.detail,at:notice.observedAt||stamp,stations:[]});
-      grouped.get(key).stations.push(station);
+      if(!grouped.get(key).stations.includes(station))grouped.get(key).stations.push(station);
     }
     const list=element('ul',null,'metro-station-list');
     for(const row of grouped.values()){

@@ -1,0 +1,185 @@
+[
+  {
+    "version": "12.6.0",
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36",
+    "formFactor": "mobile",
+    "throttling": "simulate",
+    "excluded": [
+      "*goatcounter.com/*",
+      "*zgo.at/*",
+      "*red-transporte-backend.onrender.com/*"
+    ],
+    "url": "https://horariosbustrenmetrostgo.runs-on.dev/",
+    "scores": {
+      "performance": 95,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 1179.4010000000003,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 0
+    },
+    "resources": [
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/styles.css?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/icon-192.png?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/ai-label-symbol-assisted.svg",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/visitor-counter.js?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/transit-clock.js?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/app.js?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/gtfs-source.json",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/po-data.json",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "version": "12.6.0",
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36",
+    "formFactor": "mobile",
+    "throttling": "simulate",
+    "excluded": [
+      "*goatcounter.com/*",
+      "*zgo.at/*",
+      "*red-transporte-backend.onrender.com/*"
+    ],
+    "url": "https://horariosbustrenmetrostgo.runs-on.dev/",
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 1291.6480000000001,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 3
+    },
+    "resources": [
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/styles.css?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/icon-192.png?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/ai-label-symbol-assisted.svg",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/visitor-counter.js?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/transit-clock.js?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/app.js?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/gtfs-source.json",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/po-data.json",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "version": "12.6.0",
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36",
+    "formFactor": "mobile",
+    "throttling": "simulate",
+    "excluded": [
+      "*goatcounter.com/*",
+      "*zgo.at/*",
+      "*red-transporte-backend.onrender.com/*"
+    ],
+    "url": "https://horariosbustrenmetrostgo.runs-on.dev/",
+    "scores": {
+      "performance": 93,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 2458.6310000000003,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 19
+    },
+    "resources": [
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/styles.css?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/icon-192.png?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/ai-label-symbol-assisted.svg",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/visitor-counter.js?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/transit-clock.js?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/app.js?v=20261224-counter-fallback",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/gtfs-source.json",
+        "status": 200
+      },
+      {
+        "url": "https://horariosbustrenmetrostgo.runs-on.dev/po-data.json",
+        "status": 200
+      }
+    ]
+  }
+]

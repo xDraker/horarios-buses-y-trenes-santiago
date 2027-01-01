@@ -1,0 +1,228 @@
+{
+  "cutoff": "29/12/2026–30/12/2026",
+  "main": "47d87c1f9ca886a8ed89f44477bffa0baa975818",
+  "mainCI": {
+    "url": "https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/52664842530",
+    "status": "success",
+    "passed": 24,
+    "skipped": 1
+  },
+  "pr148CI": {
+    "url": "https://github.com/xDraker/horarios-buses-y-trenes-santiago/actions/runs/52662747260",
+    "status": "success",
+    "passed": 25
+  },
+  "productionMatchingFiles": [
+    "index.html",
+    "app.js",
+    "styles.css",
+    "service-worker.js",
+    "manifest.json",
+    "avisos.js",
+    "po-data.json",
+    "po-special-data.json.gz",
+    "gtfs-source.json",
+    "efe-trips.json"
+  ],
+  "backendHealth": {
+    "url": "https://red-transporte-backend.onrender.com/health",
+    "http": 200,
+    "status": "ok"
+  },
+  "gtfs": {
+    "source": "https://www.dtpm.cl/descargas/gtfs/GTFS_20261226.zip",
+    "sha256": "2f048eb316028264232afb4f7caef5b9585907b472ebd9181736d03726b7ecae",
+    "filename": "GTFS_20261226.zip",
+    "version": "V173.20261226",
+    "feedStart": "2026-12-26",
+    "feedEnd": "2027-01-31",
+    "agencies": [
+      "BAA",
+      "M",
+      "MT",
+      "RM"
+    ],
+    "metroRoutes": 9,
+    "busRoutes": 416,
+    "trips": 26137,
+    "stops": 18486
+  },
+  "poMarker": {
+    "source": "https://www.dtpm.cl/descargas/poss26/PO-vigente_12Dic2026.zip",
+    "sha256": "f79e4f8d8ffc588248a1cee5c491c5bb7e5725bd1ec9e6e89284eb3ca203d94b",
+    "http": {
+      "etag": "\"4a87426-6625d9b3bb0e8\"",
+      "lastModified": "Fri, 11 Dec 2026 15:47:16 GMT",
+      "length": "78148646"
+    },
+    "engine": "c5faafb4ff01612da2293394b479135a40735774",
+    "units": [
+      "2",
+      "3",
+      "4",
+      "5",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "18",
+      "19"
+    ],
+    "routes": 436,
+    "downloadedAt": "2026-12-29"
+  },
+  "specialMarker": {
+    "schema": 1,
+    "downloadedAt": "2026-12-29",
+    "badgeDate": "2026-12-29",
+    "packageCount": 2,
+    "dataSha256": "e84a9d4ce6b78ad9affa310530fa5874ec4d66c71aa8e7cca232a26621b46627"
+  },
+  "efe": {
+    "schemaVersion": 1,
+    "date": "2026-12-29",
+    "fetchedAt": "2026-12-29T00:30:56.578686-03:00",
+    "tripCount": 63
+  },
+  "officialIndex": {
+    "url": "https://www.dtpm.cl/index.php/programas-de-operaciones",
+    "http": 200,
+    "consolidatedLink": "https://www.dtpm.cl/descargas/poss26/PO-vigente_12Dic2026.zip",
+    "special2026": "https://dtpm.cl/index.php/programas-de-operaciones/dias-especiales-programados-2026",
+    "special2026http": 200,
+    "newYear2027Listed": false,
+    "special2027CheckedURL": "https://www.dtpm.cl/index.php/programas-de-operaciones/dias-especiales-programados-2027",
+    "special2027http": 404
+  },
+  "poSelector": {
+    "ordinaryRecords": 436,
+    "ordinaryMissingIdentities": 146,
+    "ordinaryMissingCodes": 144,
+    "byUnit": {
+      "2": 9,
+      "3": 56,
+      "4": 31,
+      "5": 50
+    },
+    "dates": {
+      "2026-12-29": {
+        "day": "Laboral",
+        "ordinary": 436,
+        "withSpecial": 436,
+        "specialRows": 386,
+        "groups": [
+          "Apoyo U8 – U9, Temporada Estival 1, 26/12/26 al 08/01/27"
+        ],
+        "missingOrdinaryCodesRepresentedByTemporary": 143
+      },
+      "2026-12-31": {
+        "day": "Laboral",
+        "ordinary": 436,
+        "withSpecial": 436,
+        "specialRows": 386,
+        "groups": [
+          "Apoyo U8 – U9, Temporada Estival 1, 26/12/26 al 08/01/27"
+        ],
+        "missingOrdinaryCodesRepresentedByTemporary": 143
+      },
+      "2027-01-01": {
+        "day": "Domingo y Festivos",
+        "ordinary": 290,
+        "withSpecial": 407,
+        "specialRows": 307,
+        "groups": [
+          "Apoyo U8 – U9, Temporada Estival 1, 26/12/26 al 08/01/27"
+        ],
+        "missingOrdinaryCodesRepresentedByTemporary": 119
+      },
+      "2027-01-03": {
+        "day": "Domingo y Festivos",
+        "ordinary": 290,
+        "withSpecial": 407,
+        "specialRows": 307,
+        "groups": [
+          "Apoyo U8 – U9, Temporada Estival 1, 26/12/26 al 08/01/27"
+        ],
+        "missingOrdinaryCodesRepresentedByTemporary": 119
+      },
+      "2027-01-08": {
+        "day": "Laboral",
+        "ordinary": 290,
+        "withSpecial": 432,
+        "specialRows": 386,
+        "groups": [
+          "Apoyo U8 – U9, Temporada Estival 1, 26/12/26 al 08/01/27"
+        ],
+        "missingOrdinaryCodesRepresentedByTemporary": 143
+      },
+      "2027-01-09": {
+        "day": "Sábado",
+        "ordinary": 290,
+        "withSpecial": 290,
+        "specialRows": 0,
+        "groups": [],
+        "missingOrdinaryCodesRepresentedByTemporary": 0
+      },
+      "2027-01-31": {
+        "day": "Domingo y Festivos",
+        "ordinary": 290,
+        "withSpecial": 290,
+        "specialRows": 0,
+        "groups": [],
+        "missingOrdinaryCodesRepresentedByTemporary": 0
+      }
+    }
+  },
+  "newYearSample": {
+    "date": "2027-01-01",
+    "profile": "Domingo y Festivos",
+    "ordinaryAbsentCodes": [
+      "303",
+      "426",
+      "506",
+      "119",
+      "508",
+      "516"
+    ],
+    "temporarilyRepresented": [
+      {
+        "code": "303",
+        "unit": "3",
+        "ts": "303"
+      },
+      {
+        "code": "426",
+        "unit": "5",
+        "ts": "576"
+      },
+      {
+        "code": "506",
+        "unit": "5",
+        "ts": "506"
+      },
+      {
+        "code": "119",
+        "unit": "3",
+        "ts": "319"
+      },
+      {
+        "code": "508",
+        "unit": "5",
+        "ts": "508"
+      },
+      {
+        "code": "516",
+        "unit": "5",
+        "ts": "516"
+      }
+    ],
+    "control": "513: ordinario U15/1513, también especial estival",
+    "limitation": "No confirma refuerzos de Año Nuevo ni cobertura completa de sentidos/horarios."
+  },
+  "releaseGate": "blocked: ordinary coverage January not verified; authorization pending"
+}

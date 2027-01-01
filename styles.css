@@ -509,3 +509,23 @@ footer .creator-copyright{color:#5c6b7e}
 .notice-today-label{color:#805000;font-size:13px}
 :root[data-theme="dark"] .notice-today-label{color:#ffd684}
 :root[data-theme="dark"] .notice-group{border-color:var(--theme-border)}
+
+/* Las incidencias permanecen visibles; compartir una tarjeta por línea evita
+   repetir el encabezado, tiempo y enlace oficial por cada estación cerrada. */
+.notice-list li.notice-priority{padding:4px 8px}
+.notice-priority-label{display:flex;align-items:center;gap:5px;margin:0}
+.notice-alert-symbol{display:inline-grid;place-items:center;border:1.5px solid currentColor;border-radius:50%;width:16px;height:16px;font-size:12px;line-height:1;flex:none}
+.metro-group-rows .metro-line-detail{font-weight:600}
+.metro-station-list{list-style:none;margin:6px 0;padding:0}
+.notice-list .metro-station-list li,.metro-station-list li{margin:0;padding:6px 0;border-top:1px solid currentColor;overflow-wrap:anywhere}
+.metro-station-list p{margin:3px 0}
+.notice-priority .notice-detail{padding-bottom:6px}
+
+.notice-metro-line{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 3px;margin-right:6px;border-radius:50%;font-size:13px;line-height:1;font-weight:700;color:#fff;background:#52647a;vertical-align:middle}
+.notice-metro-line[data-line="1"]{background:#c8102e}
+.notice-metro-line[data-line="2"]{background:#f2a900;color:#25200f}
+.notice-metro-line[data-line="3"]{background:#703f2a}
+.notice-metro-line[data-line="4"]{background:#151f6d}
+.notice-metro-line[data-line="4A"]{background:#0072ce}
+.notice-metro-line[data-line="5"]{background:#00965e;color:#11291e}
+.notice-metro-line[data-line="6"]{background:#8e3a80}

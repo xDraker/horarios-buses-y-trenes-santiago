@@ -7,6 +7,7 @@
   const refresh=document.getElementById('noticeRefresh');
   const key='horarios-notices-v1';
   const endpoint='https://red-transporte-backend.onrender.com/api/notices';
+  const metroPage='https://www.metro.cl/';
   const names={metro:'Metro',efe:'EFE',red:'RED Movilidad'};
   const labels={active:'Vigente según fuente',published:'Publicado, sin fecha de término',upcoming:'Programado',resolved:'Normalización observada','scheduled-ended':'Fecha de término cumplida',unconfirmed:'Vigencia no confirmada'};
   let snapshot=null, saved=false, pending=false, lastAttempt=0;
@@ -78,12 +79,57 @@
     // El backend sólo marca published cuando reconoce un fin indefinido.
     return n.status==='published'&&Boolean(start)&&start<today;
   }
-  function renderDetails(n,stamp){
+  // El API de Metro es la fuente técnica, no una página para pasajeros.
+  // Agrupar solamente incidencias activas de una misma línea; conservar cada
+  // estado y hora original al presentar las estaciones afectadas.
+  function metroDisplayNotices(notices){
+    const groups=new Map();
+    for(const n of notices){
+      const match=n.title.match(/^(Línea [1-6]A?)(?: · (.+))?$/i);
+      if(n.status!=='active'||!match)continue;
+      if(!groups.has(match[1]))groups.set(match[1],[]);
+      groups.get(match[1]).push({notice:n,station:match[2]||''});
+    }
+    const emitted=new Set();
+    return notices.flatMap(n=>{
+      const match=n.title.match(/^(Línea [1-6]A?)(?: · (.+))?$/i);
+      const rows=match&&n.status==='active'?groups.get(match[1]):null;
+      if(!rows||rows.length<2)return [n];
+      if(emitted.has(match[1]))return [];
+      emitted.add(match[1]);
+      const stations=rows.filter(r=>r.station);
+      return [{...n,id:'group:'+match[1],title:match[1]+' · '+stations.length+' '+(stations.length===1?'estación afectada':'estaciones afectadas'),members:rows}];
+    });
+  }
+  function metroRows(n,stamp){
+    const body=element('div',null,'metro-group-rows');
+    const grouped=new Map();
+    for(const {notice,station} of n.members){
+      if(!station){
+        body.append(element('p',notice.detail,'metro-line-detail'));
+        body.append(element('p','Detectado/consultado: '+format(notice.observedAt||stamp)+' h','notice-muted'));
+        continue;
+      }
+      const key=JSON.stringify([notice.detail,notice.observedAt||stamp]);
+      if(!grouped.has(key))grouped.set(key,{detail:notice.detail,at:notice.observedAt||stamp,stations:[]});
+      grouped.get(key).stations.push(station);
+    }
+    const list=element('ul',null,'metro-station-list');
+    for(const row of grouped.values()){
+      const item=element('li');item.append(element('strong',row.detail),element('p',row.stations.join(' · ')),element('p','Detectado/consultado: '+format(row.at)+' h','notice-muted'));list.append(item);
+    }
+    if(list.children.length)body.append(list);
+    return body;
+  }
+  function renderDetails(operator,n,stamp){
     const body=element('div',null,'notice-detail');
-    body.append(element('p',n.detail));
-    if(n.period)body.append(element('p',n.period,'notice-muted'));
-    body.append(element('p','Detectado/consultado: '+format(n.observedAt||stamp)+' h','notice-muted'));
-    body.append(safeLink(n.url,'Ver aviso oficial'));return body;
+    if(n.members)body.append(metroRows(n,stamp));
+    else{
+      body.append(element('p',n.detail));
+      if(n.period)body.append(element('p',n.period,'notice-muted'));
+      body.append(element('p','Detectado/consultado: '+format(n.observedAt||stamp)+' h','notice-muted'));
+    }
+    body.append(operator==='metro'?safeLink(metroPage,'Consultar estado en Metro'):safeLink(n.url,'Ver aviso oficial'));return body;
   }
   function toggleLabels(){
     const show=element('span','Mostrar','notice-toggle-show'),hide=element('span','Ocultar','notice-toggle-hide');
@@ -107,7 +153,7 @@
     }
     note.textContent=usable?'Consulta a la fuente: '+format(stamp)+' h':stamp?'Información guardada, puede estar desactualizada · '+format(stamp)+' h':'Fuente sin datos disponibles.';
     list.append(note);
-    const link=safeLink(operator==='metro'?'https://www.metro.cl/':'https://www.red.cl/estado-del-servicio/','Fuente oficial');list.append(link);
+    const link=safeLink(operator==='metro'?metroPage:'https://www.red.cl/estado-del-servicio/','Fuente oficial');list.append(link);
     const all=source?.notices||[];
     const today=santiagoDay();
     const selected=all.filter(n=>visibleNotice(operator,n,today));
@@ -115,23 +161,34 @@
       list.append(element('p',usable?(operator==='metro'?'Sin incidencias informadas en la última consulta.':'No hay avisos vigentes o publicados en la última consulta.'):'No se puede confirmar el estado actual.','notice-muted'));
       return list;
     }
-    const ranked=[...selected].sort((a,b)=>{
+    const ranked=(operator==='metro'?metroDisplayNotices(selected):[...selected]).sort((a,b)=>{
       const rank=n=>priority(operator,n,usable,today)?2:operator==='red'&&redToday(n,today)?1:0;
       return rank(b)-rank(a);
     });
     const items=element('ul',null,'notice-list'),indefinite=element('ul',null,'notice-list');
     for(const n of ranked){
       const item=element('li');const kind=element('strong',(usable?'':'Guardado · ')+labels[n.status],'notice-kind');
-      const body=renderDetails(n,stamp);
+      const body=renderDetails(operator,n,stamp);
       const urgent=priority(operator,n,usable,today),startsToday=operator==='red'&&redToday(n,today);
       item.className=urgent?'notice-priority':'notice-ordinary';
       const disclosure=element('details',null,'notice-disclosure');
       disclosure.dataset.noticeId=noticeId(operator,n);
-      disclosure.dataset.disclosureKey=disclosure.dataset.noticeId+':'+urgent;
+      disclosure.dataset.disclosureKey=disclosure.dataset.noticeId+':'+urgent+(n.members?':'+JSON.stringify(n.members.map(r=>noticeId(operator,r.notice)).sort()):'');
       disclosure.open=expanded.get(disclosure.dataset.disclosureKey)??urgent;
       const summary=element('summary'),copy=element('span',null,'notice-summary-copy');
-      copy.append(element('strong',n.title,'notice-summary-title'));
-      if(urgent)copy.append(element('strong',usable?'Incidencia operativa':'Incidencia guardada','notice-priority-label'));
+      const title=element('strong',n.title,'notice-summary-title');
+      if(operator==='metro'){
+        const line=n.title.match(/^Línea ([1-6]A?)(?: · |$)/i)?.[1];
+        if(line){
+          const badge=element('span',line,'notice-metro-line');badge.dataset.line=line.toUpperCase();badge.setAttribute('aria-hidden','true');title.prepend(badge);
+        }
+      }
+      copy.append(title);
+      if(urgent){
+        const label=element('strong',usable?'Incidencia operativa':'Incidencia guardada','notice-priority-label');
+        const symbol=element('span',operator==='metro'&&(/cierre temporal/i.test(n.detail)||n.members?.some(r=>/cierre temporal/i.test(r.notice.detail)))?'×':'!','notice-alert-symbol');symbol.setAttribute('aria-hidden','true');
+        label.prepend(symbol);copy.append(label);
+      }
       else if(startsToday)copy.append(element('strong',usable?'Inicio hoy según RED':'Inicio hoy · información guardada','notice-today-label'));
       copy.append(kind);
       summary.append(copy,...toggleLabels());
@@ -239,16 +296,30 @@
       const open=contextIncidentKey!==identities||contextNotice.querySelector('details')?.open!==false;
       contextIncidentKey=identities;
       const details=element('details',null,'operational-disclosure');details.open=open;
-      const summary=element('summary'),title=element('strong',label+' ('+incidents.length+')');
+      const display=metroDisplayNotices(incidents);
+      const knownLines=incidents.map(n=>n.title.match(/^(Línea [1-6]A?)(?: · |$)/i)?.[1]);
+      const lineCount=new Set(knownLines).size;
+      const count=knownLines.every(Boolean)?lineCount+' '+(lineCount===1?'línea afectada':'líneas afectadas'):incidents.length+' avisos';
+      const summary=element('summary'),title=element('strong',label+' ('+count+')');
       summary.append(title,...toggleLabels());
       const content=element('div',null,'operational-details');
       const list=element('ul',null,'metro-context-list');
-      for(const n of incidents){
-        const li=element('li');li.append(element('b',n.title),document.createTextNode(': '+n.detail));list.append(li);
+      for(const n of display){
+        const li=element('li'),title=element('b',n.title);
+        const line=n.title.match(/^Línea ([1-6]A?)(?: · |$)/i)?.[1];
+        if(line){
+          const badge=element('span',line,'notice-metro-line');badge.dataset.line=line.toUpperCase();badge.setAttribute('aria-hidden','true');title.prepend(badge);
+        }
+        const symbol=element('span',/cierre temporal/i.test(n.detail)||n.members?.some(r=>/cierre temporal/i.test(r.notice.detail))?'×':'!','notice-alert-symbol');
+        symbol.setAttribute('aria-hidden','true');
+        li.append(title,document.createTextNode(' '),symbol);
+        if(n.members)li.append(metroRows(n,source.observedAt));
+        else li.append(document.createTextNode(': '+n.detail));
+        list.append(li);
       }
       const time=element('p',(usable?'Consulta a la fuente: ':'Última consulta guardada: ')+format(source.observedAt)+' h'+(usable?'':' · Estado actual no confirmado.'));
       const foot=element('p','Los horarios y el planificador no se recalculan con estas incidencias.');
-      const link=safeLink('https://www.metro.cl/','Fuente oficial Metro');
+      const link=safeLink(metroPage,'Fuente oficial Metro');
       const all=element('button','Ver todos los avisos','metro-notices-link');
       all.type='button';all.addEventListener('click',()=>document.querySelector('[data-mode="avisos"]')?.click());
       content.append(list,time,foot,link,all);details.append(summary,content);contextNotice.replaceChildren(details);contextNotice.dataset.key=key;
@@ -285,7 +356,7 @@
     if((panel.hidden&&!contextualTarget())||pending||(!force&&Date.now()-lastAttempt<120000))return;
     if(!navigator.onLine){saved=true;setStatus('Sin conexión. Los avisos guardados no confirman el estado actual.');render();return;}
     pending=true;lastAttempt=Date.now();refresh.setAttribute('aria-disabled','true');setStatus('Consultando avisos oficiales…');
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),35000);
     try{
       // Una PWA recuperada de caché puede seguir indicando onLine=true
       // (por ejemplo, cuando el origen no responde). HEAD no pasa por la
@@ -311,7 +382,19 @@
   }
   filter.addEventListener('change',render);
   refresh.addEventListener('click',()=>load(true));
-  const onViewChange=()=>{render();if(!panel.hidden||contextualTarget())load();};
+  let noticesVisible=!panel.hidden;
+  const onViewChange=()=>{
+    const entered=!panel.hidden&&!noticesVisible;
+    noticesVisible=!panel.hidden;
+    render();
+    // Una consulta fallida de la vista contextual no debe impedir reintentar
+    // al entrar en Avisos. Evitar duplicados durante la misma petición.
+    const stale=saved||!snapshot||snapshot.metro.status!=='ok'||snapshot.red.status!=='ok';
+    if(!panel.hidden||contextualTarget())load(entered&&(stale||Date.now()-lastAttempt>=3000));
+  };
+  document.querySelector('[data-mode="avisos"]')?.addEventListener('click',()=>{
+    if(noticesVisible&&!pending&&Date.now()-lastAttempt>=3000)load(true);
+  });
   const observer=new MutationObserver(onViewChange);
   for(const id of ['avisosPanel','arrivalsPanel','dailyPanel','plannerPanel','lastPanel','sheetsPanel','poPanel','busPanel','redtsPanel']){
     const view=document.getElementById(id);if(view)observer.observe(view,{attributes:true,attributeFilter:['hidden']});

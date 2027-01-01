@@ -59,6 +59,9 @@ async function readPage(browser, origin, version, width) {
     await page.waitForFunction(() => !document.querySelector('#searchRoute').disabled);
     await selectMode(page,'bus');
     await page.waitForFunction(() => typeof busData !== 'undefined' && Boolean(busData));
+    // El fixture V171 caduca el 31/12/2026; fijar una fecha de su rango
+    // antes de buscar el servicio para que el filtro de paradero sea visible.
+    await field('busDate').fill(dates[0]);
     await field('busSearchMode').selectOption('service');
     await field('busSearchInput').fill('G37');
     await field('busStopFilterInput').fill('PG741');

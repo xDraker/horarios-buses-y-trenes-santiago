@@ -61,7 +61,7 @@ jobs:
           if [[ "$DRY_RUN" == 'true' ]]; then args+=(--dry-run); fi
           if [[ "$FORCE" == 'true' ]]; then args+=(--force); fi
           python tools/update_special_po.py --engine "$RUNNER_TEMP/redts-special" --artifact "$RUNNER_TEMP/po-special" "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: PO-especial-validado
           path: ${{ runner.temp }}/po-special/

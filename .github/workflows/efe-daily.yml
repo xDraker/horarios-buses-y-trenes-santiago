@@ -64,7 +64,7 @@ jobs:
           done
           python tools/reconstruct_efe.py --input "$RUNNER_TEMP/efe-data.json" --output "$RUNNER_TEMP/efe-trips.json"
           python tools/check_efe_reference.py "$RUNNER_TEMP/efe-trips.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.clock.outputs.run == 'true'
         with:
           name: efe-daily

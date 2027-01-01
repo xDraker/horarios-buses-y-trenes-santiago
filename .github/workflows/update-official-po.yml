@@ -59,7 +59,7 @@ jobs:
           if [[ "$DRY_RUN" == 'true' || "$GITHUB_REF" != 'refs/heads/main' ]]; then args+=(--dry-run); fi
           if [[ "$FORCE" == 'true' ]]; then args+=(--force); fi
           python tools/update_official_po.py --engine "$RUNNER_TEMP/redts-headless" --archive-output "$RUNNER_TEMP/PO-consolidado.zip" "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: PO-consolidado-validado
           path: ${{ runner.temp }}/PO-consolidado.zip

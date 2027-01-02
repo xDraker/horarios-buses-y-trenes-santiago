@@ -13,7 +13,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
 {id:'red:old2',operator:'red',title:'106 · Ñuñoa',detail:'Desvío por obras',status:'published',period:'03 Dic 2026 - Se mantiene de manera indefinida hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:unknown',operator:'red',title:'107 · Ñuñoa',detail:'Fecha no verificable',status:'unconfirmed',period:'Sin fecha precisa',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:invalid',operator:'red',title:'108 · Ñuñoa',detail:'Fecha inválida',status:'published',period:'31 Feb 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
-{id:'red:future',operator:'red',title:'109 · Ñuñoa',detail:'Desvío próximo',status:'upcoming',period:'30 Dic 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
+{id:'red:future',operator:'red',title:'109 · Ñuñoa, Santiago y otros sectores con desvíos temporales de itinerario por trabajos programados',detail:'Desvío próximo',status:'upcoming',period:'30 Dic 2026 - Hasta nuevo aviso',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:ended',operator:'red',title:'105 · Santiago',detail:'Desvío anterior',status:'scheduled-ended',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp},
 {id:'red:work',operator:'red',title:'104 · Santiago',detail:'Desvío por trabajos programados',status:'active',period:'29 Dic 2026 - 30 Dic 2026',url:'https://www.red.cl/estado-del-servicio/',observedAt:stamp}
 
@@ -22,7 +22,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
  const names=process.env.TEST_ENGINE?[process.env.TEST_ENGINE]:['chromium'];
  const browser=await ({chromium,firefox,webkit}[names[0]]).launch(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{});
  try{
- for(const width of [320,360,375,390,412,430,640,768,1440]){
+ for(const width of [320,360,375,390,412,430,640,768,1257,1280,1440]){
   const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',timezoneId:'Pacific/Honolulu'});
   let failed=false,requests=0,responseFixture=structuredClone(fixture);
   await ctx.route('**/*',r=>{if(r.request().url().endsWith('/api/notices')){requests++;return failed?r.abort():r.fulfill({json:responseFixture,headers:{'Access-Control-Allow-Origin':'*'}});}
@@ -96,6 +96,22 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   const redOld=page.locator('details[data-notice-id="red:red:old"]');
   const group=page.locator('#redOpenEndedNotices'),groupSummary=group.locator(':scope > summary');
   const redOld2=page.locator('details[data-notice-id="red:red:old2"]');
+  const assertDisclosureAlignment=async()=>{
+    const rows=await page.locator('#noticeResults :is(.notice-disclosure,.notice-group)>summary').evaluateAll(summaries=>summaries.filter(s=>s.getBoundingClientRect().width>0).map(s=>{
+      const copy=s.querySelector('.notice-summary-copy'),show=s.querySelector('.notice-toggle-show'),hide=s.querySelector('.notice-toggle-hide'),arrow=s.querySelector('.notice-chevron');
+      const label=s.parentElement.open?hide:show,other=s.parentElement.open?show:hide;
+      const bounds=s.getBoundingClientRect(),left=copy.getBoundingClientRect(),action=label.getBoundingClientRect(),icon=arrow.getBoundingClientRect();
+      return {title:copy.innerText,visible:action.width>0,hidden:other.getBoundingClientRect().width===0,height:bounds.height,copyGap:action.left-left.right,iconGap:icon.left-action.right,rightGap:bounds.right-icon.right,fit:copy.scrollWidth<=copy.clientWidth+1};
+    }));
+    assert.ok(rows.length>=8);
+    for(const row of rows){
+      assert.ok(row.visible&&row.hidden&&row.fit,width+'px '+JSON.stringify(row));
+      assert.ok(row.height>=44&&row.copyGap>=0&&row.iconGap>=0&&row.iconGap<=14&&row.rightGap>=0&&row.rightGap<=15,width+'px '+JSON.stringify(row));
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
+  };
+  await assertDisclosureAlignment();
+
   assert.equal(await group.evaluate(e=>e.open),false);
   assert.match(await groupSummary.innerText(),/Avisos sin fecha de término \(2\).*Iniciados antes de hoy.*Mostrar/s);
   assert.ok((await groupSummary.boundingBox()).height>=44);
@@ -112,6 +128,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   await groupSummary.focus();await page.keyboard.press('Enter');
   assert.equal(await group.evaluate(e=>e.open),true);
   assert.match(await groupSummary.innerText(),/Ocultar/);
+  await assertDisclosureAlignment();
   assert.ok(await redOld.isVisible());
   await redOld.locator('summary').click();
   assert.ok(await redOld.locator('.notice-detail').isVisible());
@@ -227,6 +244,7 @@ const fixture={schema:1,metro:{status:'ok',observedAt:stamp,notices:[
   assert.equal(await metroUrgent.getByText('Incidencia guardada').isVisible(),true);
   assert.doesNotMatch(await page.locator('#noticeResults').innerText(),/Sin incidencias informadas/);
   await chooseTheme(page,'dark');
+  await assertDisclosureAlignment();
   for(const filter of [operatorFilter]){
     assert.deepEqual(await colours(filter),['rgb(22, 35, 51)','rgb(229, 237, 246)']);
     assert.equal(await filter.evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(82, 104, 129)');

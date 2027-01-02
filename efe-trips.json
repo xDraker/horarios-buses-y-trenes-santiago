@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "source": "EFE",
-  "date": "2027-01-01",
-  "fetchedAt": "2027-01-01T02:32:09.251580-03:00",
+  "date": "2027-01-02",
+  "fetchedAt": "2027-01-02T02:02:49.920974-03:00",
   "method": "inferred-from-pairwise-timetables",
-  "uniquePairRecords": 2036,
-  "duplicatePairRecords": 1806,
-  "tripCount": 52,
+  "uniquePairRecords": 1900,
+  "duplicatePairRecords": 1716,
+  "tripCount": 50,
   "trips": [
     {
       "origin": "Estación Central",
@@ -1336,82 +1336,6 @@
         {
           "station": "San Fernando",
           "arrival": null,
-          "departure": "08:20"
-        },
-        {
-          "station": "Rengo",
-          "arrival": "08:33",
-          "departure": "08:34"
-        },
-        {
-          "station": "Rosario",
-          "arrival": "08:40",
-          "departure": "08:41"
-        },
-        {
-          "station": "Requínoa",
-          "arrival": "08:46",
-          "departure": "08:47"
-        },
-        {
-          "station": "Rancagua",
-          "arrival": "08:58",
-          "departure": "09:00"
-        },
-        {
-          "station": "Graneros",
-          "arrival": "09:08",
-          "departure": "09:09"
-        },
-        {
-          "station": "San Francisco",
-          "arrival": "09:15",
-          "departure": "09:16"
-        },
-        {
-          "station": "Hospital",
-          "arrival": "09:26",
-          "departure": "09:27"
-        },
-        {
-          "station": "Paine",
-          "arrival": "09:32",
-          "departure": "09:33"
-        },
-        {
-          "station": "Linderos",
-          "arrival": "09:37",
-          "departure": "09:38"
-        },
-        {
-          "station": "Buin",
-          "arrival": "09:42",
-          "departure": "09:43"
-        },
-        {
-          "station": "BuinZoo",
-          "arrival": "09:45",
-          "departure": "09:46"
-        },
-        {
-          "station": "San Bernardo",
-          "arrival": "09:56",
-          "departure": "09:57"
-        },
-        {
-          "station": "Estación Central",
-          "arrival": "10:10",
-          "departure": null
-        }
-      ]
-    },
-    {
-      "origin": "San Fernando",
-      "destination": "Estación Central",
-      "stops": [
-        {
-          "station": "San Fernando",
-          "arrival": null,
           "departure": "16:20"
         },
         {
@@ -1488,118 +1412,6 @@
         {
           "station": "Rancagua",
           "arrival": null,
-          "departure": "07:30"
-        },
-        {
-          "station": "Graneros",
-          "arrival": "07:38",
-          "departure": "07:39"
-        },
-        {
-          "station": "San Francisco",
-          "arrival": "07:45",
-          "departure": "07:46"
-        },
-        {
-          "station": "Hospital",
-          "arrival": "07:56",
-          "departure": "07:57"
-        },
-        {
-          "station": "Paine",
-          "arrival": "08:02",
-          "departure": "08:03"
-        },
-        {
-          "station": "Linderos",
-          "arrival": "08:07",
-          "departure": "08:08"
-        },
-        {
-          "station": "Buin",
-          "arrival": "08:12",
-          "departure": "08:13"
-        },
-        {
-          "station": "BuinZoo",
-          "arrival": "08:15",
-          "departure": "08:16"
-        },
-        {
-          "station": "San Bernardo",
-          "arrival": "08:26",
-          "departure": "08:27"
-        },
-        {
-          "station": "Estación Central",
-          "arrival": "08:40",
-          "departure": null
-        }
-      ]
-    },
-    {
-      "origin": "Rancagua",
-      "destination": "Estación Central",
-      "stops": [
-        {
-          "station": "Rancagua",
-          "arrival": null,
-          "departure": "08:00"
-        },
-        {
-          "station": "Graneros",
-          "arrival": "08:08",
-          "departure": "08:09"
-        },
-        {
-          "station": "San Francisco",
-          "arrival": "08:15",
-          "departure": "08:16"
-        },
-        {
-          "station": "Hospital",
-          "arrival": "08:26",
-          "departure": "08:27"
-        },
-        {
-          "station": "Paine",
-          "arrival": "08:32",
-          "departure": "08:33"
-        },
-        {
-          "station": "Linderos",
-          "arrival": "08:37",
-          "departure": "08:38"
-        },
-        {
-          "station": "Buin",
-          "arrival": "08:42",
-          "departure": "08:43"
-        },
-        {
-          "station": "BuinZoo",
-          "arrival": "08:45",
-          "departure": "08:46"
-        },
-        {
-          "station": "San Bernardo",
-          "arrival": "08:56",
-          "departure": "08:57"
-        },
-        {
-          "station": "Estación Central",
-          "arrival": "09:10",
-          "departure": null
-        }
-      ]
-    },
-    {
-      "origin": "Rancagua",
-      "destination": "Estación Central",
-      "stops": [
-        {
-          "station": "Rancagua",
-          "arrival": null,
           "departure": "08:20"
         },
         {
@@ -1645,6 +1457,62 @@
         {
           "station": "Estación Central",
           "arrival": "09:30",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "origin": "Rancagua",
+      "destination": "Estación Central",
+      "stops": [
+        {
+          "station": "Rancagua",
+          "arrival": null,
+          "departure": "09:00"
+        },
+        {
+          "station": "Graneros",
+          "arrival": "09:08",
+          "departure": "09:09"
+        },
+        {
+          "station": "San Francisco",
+          "arrival": "09:15",
+          "departure": "09:16"
+        },
+        {
+          "station": "Hospital",
+          "arrival": "09:26",
+          "departure": "09:27"
+        },
+        {
+          "station": "Paine",
+          "arrival": "09:32",
+          "departure": "09:33"
+        },
+        {
+          "station": "Linderos",
+          "arrival": "09:37",
+          "departure": "09:38"
+        },
+        {
+          "station": "Buin",
+          "arrival": "09:42",
+          "departure": "09:43"
+        },
+        {
+          "station": "BuinZoo",
+          "arrival": "09:45",
+          "departure": "09:46"
+        },
+        {
+          "station": "San Bernardo",
+          "arrival": "09:56",
+          "departure": "09:57"
+        },
+        {
+          "station": "Estación Central",
+          "arrival": "10:10",
           "departure": null
         }
       ]

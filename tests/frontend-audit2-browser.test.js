@@ -76,7 +76,13 @@ const dateFmt=s=>{const x=String(s).replaceAll('-','');return x.slice(6)+'/'+x.s
       const rows=[...table.rows],title=rows[0].cells[0],rect=title.getBoundingClientRect();
       const words=title.textContent.trim().split(/\s+/);
       // CSS must not split the first word in the heading across lines.
-      const range=document.createRange();range.setStart(title.firstChild,0);range.setEnd(title.firstChild,words[0].length);
+      // Los símbolos decorativos no contienen texto: medir el nodo que contiene el título.
+      const walker=document.createTreeWalker(title,NodeFilter.SHOW_TEXT);let textNode;
+      while((textNode=walker.nextNode())&&!textNode.textContent.trim()){}
+      if(!textNode)throw Error('Título sin nodo textual');
+      const start=textNode.textContent.indexOf(words[0]);
+      if(start<0)throw Error('Primera palabra no encontrada');
+      const range=document.createRange();range.setStart(textNode,start);range.setEnd(textNode,start+words[0].length);
       return {title:title.textContent,colspan:title.colSpan,wordRects:range.getClientRects().length,
        titleWidth:rect.width,tableWidth:table.getBoundingClientRect().width,
        cellFonts:[...table.querySelectorAll('tbody td,tbody th')].map(c=>parseFloat(getComputedStyle(c).fontSize)),

@@ -361,12 +361,29 @@ function redRouteColor(label,mapping=redRouteUnits){
   const units=mapping.get(String(label??'').trim().toUpperCase());
   return units?.size===1?(RED_UNIT_COLORS[[...units][0]]||'#AF2B1E'):'#AF2B1E';
 }
+// Los símbolos de Metro conservan el nombre completo para lectores de pantalla
+// y exportación textual; los adornos de tablas no cambian el contenido importado.
+function metroLineNumber(label){
+  return String(label??'').trim().match(/^L[ií]nea ([1-6]A?)$/i)?.[1].toUpperCase()||'';
+}
+function metroLineBadge(line,label='',style=''){
+  const decorative=!label;
+  return '<span class="metro-line-badge'+(decorative?' metro-line-decoration':' transport-badge')+'" data-line="'+line+'"'+(decorative?' aria-hidden="true"':'')+(style?' style="'+style+'"':'')+'><span class="metro-line-number" data-number="'+line+'" aria-hidden="true"></span>'+(decorative?'':'<span class="metro-line-label">'+esc(label)+'</span>')+'</span>';
+}
+function metroLineDecorations(value,combination=false){
+  const source=String(value??'').trim();
+  const exact=metroLineNumber(source)||source.match(/^Combinaciones L([1-6]A?)$/i)?.[1].toUpperCase();
+  const numbers=exact?[exact]:combination?[...source.matchAll(/(?:\bL[ií]nea\s+|\bL)([1-6]A?)\b/gi)].map(m=>m[1].toUpperCase()):[];
+  return [...new Set(numbers)].map(n=>metroLineBadge(n)).join('');
+}
 function transportBadge(label,color){
   const red=color===undefined;
   if(red)color=redRouteColor(label);
   const safe=/^#[0-9a-f]{6}$/i.test(color)?color:'#52677d';
   const rgb=[1,3,5].map(i=>parseInt(safe.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+  const line=!red&&metroLineNumber(label);
+  if(line)return metroLineBadge(line,label,'--transport-bg:'+safe+';--transport-fg:'+(luminance>.179?'#111':'#fff'));
   return '<span class="transport-badge"'+(red?' data-red-route="'+esc(label)+'"':'')+' style="--transport-bg:'+safe+';--transport-fg:'+(red?redRouteForeground(safe):(luminance>.179?'#111':'#fff'))+'">'+esc(label)+'</span>';
 }
 function expressDirection(direction,express){
@@ -1061,7 +1078,7 @@ function excelCellStyle(sheet,cell,ci){
 }
 function excelHeaderId(prefix,row,col){return prefix+'-r'+row+'-c'+col;}
 function renderSheet(index){
-  const sheet=excelData.sheets[index];title.textContent=sheet.name;search.value='';
+  const sheet=excelData.sheets[index];title.innerHTML=metroLineDecorations(sheet.name)+esc(sheet.name);search.value='';
   const layout=metroSheetLayout(sheet),prefix='metro-excel';
   const combinations=/^Combinaciones\b/i.test(sheet.name)&&sheet.rows.every(row=>row.length===3);
   let html='<table class="excel'+(combinations?' excel-combinations':'')+'" aria-labelledby="sheetTitle">'+(combinations?'<colgroup><col><col><col></colgroup>':''),group=null;
@@ -1104,7 +1121,9 @@ function renderSheet(index){
       }else if(metaLabel&&ci>0&&present){
         attrs+=' headers="'+excelHeaderId(prefix,ri,0)+'"';
       }
-      html+='<'+tag+attrs+excelCellStyle(sheet,cell,ci)+'>'+esc(cell.v)+'</'+tag+'>';
+      const lineDecoration=ci===0&&(item.kind==='meta'||item.kind==='section')?metroLineDecorations(cell.v,combinations):'';
+      html+='<'+tag+attrs+excelCellStyle(sheet,cell,ci)+'>'+lineDecoration+esc(cell.v)+'</'+tag+'>';
+
     });html+='</tr>';
   });
   if(group!==null)html+='</tbody>';

@@ -181,7 +181,7 @@
       if(operator==='metro'){
         const line=n.title.match(/^Línea ([1-6]A?)(?: · |$)/i)?.[1];
         if(line){
-          const badge=element('span',line,'notice-metro-line');badge.dataset.line=line.toUpperCase();badge.setAttribute('aria-hidden','true');title.prepend(badge);
+          const badge=element('span',null,'metro-line-badge metro-line-decoration notice-metro-line');badge.dataset.line=line.toUpperCase();badge.setAttribute('aria-hidden','true');const numeral=element('span',null,'metro-line-number');numeral.dataset.number=line.toUpperCase();numeral.setAttribute('aria-hidden','true');badge.append(numeral);title.prepend(badge);
         }
       }
       copy.append(title);
@@ -309,7 +309,7 @@
         const li=element('li'),title=element('b',n.title);
         const line=n.title.match(/^Línea ([1-6]A?)(?: · |$)/i)?.[1];
         if(line){
-          const badge=element('span',line,'notice-metro-line');badge.dataset.line=line.toUpperCase();badge.setAttribute('aria-hidden','true');title.prepend(badge);
+          const badge=element('span',null,'metro-line-badge metro-line-decoration notice-metro-line');badge.dataset.line=line.toUpperCase();badge.setAttribute('aria-hidden','true');const numeral=element('span',null,'metro-line-number');numeral.dataset.number=line.toUpperCase();numeral.setAttribute('aria-hidden','true');badge.append(numeral);title.prepend(badge);
         }
         const symbol=element('span',/cierre temporal/i.test(n.detail)||n.members?.some(r=>/cierre temporal/i.test(r.notice.detail))?'×':'!','notice-alert-symbol');
         symbol.setAttribute('aria-hidden','true');

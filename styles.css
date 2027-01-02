@@ -521,11 +521,21 @@ footer .creator-copyright{color:#5c6b7e}
 .metro-station-list p{margin:3px 0}
 .notice-priority .notice-detail{padding-bottom:6px}
 
-.notice-metro-line{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 3px;margin-right:6px;border-radius:50%;font-size:13px;line-height:1;font-weight:700;color:#fff;background:#52647a;vertical-align:middle}
-.notice-metro-line[data-line="1"]{background:#c8102e}
-.notice-metro-line[data-line="2"]{background:#f2a900;color:#25200f}
-.notice-metro-line[data-line="3"]{background:#703f2a}
-.notice-metro-line[data-line="4"]{background:#151f6d}
-.notice-metro-line[data-line="4A"]{background:#0072ce}
-.notice-metro-line[data-line="5"]{background:#00965e;color:#11291e}
-.notice-metro-line[data-line="6"]{background:#8e3a80}
+/* Identidad circular de Metro: mismo símbolo en horarios, avisos y planificador.
+   Conservar el texto en el DOM; los adornos no agregan datos a la tabla Excel. */
+.metro-line-badge{--metro-bg:#52647a;--metro-fg:#fff;display:inline-grid;place-items:center;width:30px;height:30px;min-width:30px;max-width:30px;padding:0;border-radius:50%;font-size:15px;line-height:1;font-weight:700;color:var(--transport-fg,var(--metro-fg));background:var(--transport-bg,var(--metro-bg));vertical-align:middle;position:relative;flex:none;box-sizing:border-box}
+.metro-line-badge[data-line="1"]{--metro-bg:#c8102e}
+.metro-line-badge[data-line="2"]{--metro-bg:#f2a900;--metro-fg:#111}
+.metro-line-badge[data-line="3"]{--metro-bg:#703f2a}
+.metro-line-badge[data-line="4"]{--metro-bg:#151f6d}
+.metro-line-badge[data-line="4A"]{--metro-bg:#0072ce}
+.metro-line-badge[data-line="5"]{--metro-bg:#00965e;--metro-fg:#111}
+.metro-line-badge[data-line="6"]{--metro-bg:#8e3a80}
+.metro-line-number::before{content:attr(data-number)}
+.metro-line-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.metro-line-badge[data-line="4A"]{font-size:13px}
+.route-leg>.metro-line-badge,.last-table td .metro-line-badge{display:inline-grid;flex:0 0 30px;width:30px;height:30px;min-width:30px;max-width:30px;padding:0;border-radius:50%;font-size:15px;line-height:1}
+:is(.route-leg>.metro-line-badge,.last-table td .metro-line-badge)[data-line="4A"]{font-size:13px}
+.metro-line-decoration{width:23px;height:23px;min-width:23px;max-width:23px;margin-right:5px;font-size:13px}
+.metro-line-decoration[data-line="4A"]{font-size:11px}
+#sheetTitle .metro-line-decoration{width:28px;height:28px;min-width:28px;max-width:28px;font-size:14px}

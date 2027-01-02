@@ -33,7 +33,7 @@ jobs:
           ref: c5faafb4ff01612da2293394b479135a40735774
           path: .redts-engine
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.23.2'
           cache: false
@@ -44,7 +44,7 @@ jobs:
           go mod tidy
           go mod verify
           go build -o "$RUNNER_TEMP/redts-headless" .
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install openpyxl==3.1.5
@@ -73,7 +73,7 @@ jobs:
           cd "$RUNNER_TEMP/po-preview"
           sha256sum PO-consolidado.zip po-data.json redts-data.json.gz.b64 bus-data.json.gz po-official-source.json > SHA256SUMS
           cat po-official-source.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: PO-ordinario-publicacion-prueba
           path: ${{ runner.temp }}/po-preview/
@@ -100,7 +100,7 @@ jobs:
           assert any(row[0]=='24:10:00' or row[1]=='24:10:00' for r in groups[0]['routes'] for rows in r['groups'].values() for row in rows)
           assert groups[0]['annex1']
           PYTEST
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: PO-especial-fixture-ano-nuevo-2026
           path: ${{ runner.temp }}/special-preview/

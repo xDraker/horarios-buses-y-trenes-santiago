@@ -1,6 +1,18 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+
+// A package cannot be downloaded when the HTML, manifest and worker disagree.
+const path = require('node:path');
+const readSource = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+const version = readSource('service-worker.js').match(/APP_ASSET_VERSION = '([^']+)'/)?.[1];
+assert.ok(version, 'Service worker must declare its asset generation');
+for (const file of ['index.html', 'aviso-legal.html', 'manifest.json']) {
+  const tags = [...readSource(file).matchAll(/\?v=([^"'\s]+)/g)].map(match => match[1]);
+  assert.ok(tags.length, file + ' must list a versioned resource');
+  assert.ok(tags.every(tag => tag === version), file + ' has assets outside PWA generation ' + version);
+}
+
 const map = new Map();
 const handlers = {};
 const origin = 'https://example.org';

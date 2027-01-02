@@ -24,7 +24,9 @@ const baseline=process.env.TEST_BASELINE==='1';
       await list.getByRole('button').first().waitFor();
       await page.getByRole('status').filter({hasText:/Resultados dentro de 500 m/}).waitFor();
       const snapshot=await list.getByRole('button').evaluateAll(buttons=>buttons.map(b=>{
-        const [code,name,distance]=b.textContent.split(' · ');
+        const label=b.querySelector('.nearby-result-info strong')?.textContent;
+        const [code,name,legacyDistance]=(label||b.textContent).split(' · ');
+        const distance=b.querySelector('.nearby-result-distance')?.firstChild?.textContent||legacyDistance;
         return {code,name,distance,overflow:b.scrollWidth-b.clientWidth,nowrap:getComputedStyle(b).whiteSpace==='nowrap',height:b.getBoundingClientRect().height};
       }));
       assert.equal(snapshot[0].code,'PC7');

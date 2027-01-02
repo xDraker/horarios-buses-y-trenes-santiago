@@ -539,3 +539,19 @@ footer .creator-copyright{color:#5c6b7e}
 .metro-line-decoration{width:23px;height:23px;min-width:23px;max-width:23px;margin-right:5px;font-size:13px}
 .metro-line-decoration[data-line="4A"]{font-size:11px}
 #sheetTitle .metro-line-decoration{width:28px;height:28px;min-width:28px;max-width:28px;font-size:14px}
+
+/* Nearby location picks: the result stays a button, not a separate control per label. */
+.nearby-results:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;margin-block-start:8px}
+#arrivalNearby.nearby-results:not([hidden]),#locatePoNearby.nearby-results:not([hidden]){display:grid;gap:6px;margin-block-start:8px}
+.nearby-result-meta,#locateDailyStatus:not(:empty),#locatePoStatus:not(:empty){margin:10px 0 4px;color:var(--text-muted,#52647a);font-size:.8125rem;line-height:1.4;overflow-wrap:anywhere}
+#arrivalNearby .nearby-result-meta,.nearby-results .nearby-result-meta{margin:0 0 2px;color:var(--text-muted,#52647a)}
+.nearby-results .nearby-result.geo-button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 11px;text-align:start;white-space:normal;border-radius:8px;box-shadow:none}
+.nearby-result-info{display:flex;align-items:center;flex-wrap:wrap;min-width:0;gap:4px 7px}
+.nearby-result-info strong{font-size:.875rem;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+.nearby-result-lines{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
+.nearby-result-lines .transport-badge{margin:0;min-width:0;font-size:.725rem;padding:2px 5px}
+.nearby-result-lines .metro-line-badge{width:22px;height:22px;min-width:22px;max-width:22px;padding:0;font-size:.7rem}
+.nearby-result-distance{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums}
+.nearby-result-chevron{font-size:1rem;line-height:1;color:var(--text-muted,#52647a)}
+.nearby-results .nearby-result:focus-visible{outline:2px solid var(--theme-focus,#194e83);outline-offset:2px}
+@media(max-width:375px){.nearby-results .nearby-result.geo-button{gap:7px;padding-inline:8px}.nearby-result-distance{gap:4px}}

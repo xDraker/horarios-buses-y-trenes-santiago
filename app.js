@@ -276,10 +276,23 @@ function nearbyRailStations(latitude,longitude,mode){
   const initial=candidates.filter(x=>within(x,false));
   return (initial.length?initial:candidates.filter(x=>within(x,true))).slice(0,5);
 }
-function railGeoCard(st,distance,select){
-  const option=document.createElement('button');option.type='button';option.className='geo-button rail-geo-card';option.dataset.railStation=st.key;
-  option.innerHTML='<span class="rail-geo-info"><strong>'+esc(st.name)+'</strong><span class="rail-geo-lines">'+st.routes.map(id=>{const m=routeMeta(id);return transportBadge(m.name||id,m.color);}).join(' ')+'</span></span><span class="rail-geo-distance">'+Math.round(distance)+' m <span aria-hidden="true">›</span></span>';
+function geoDistanceLabel(distance){
+  const meters=Math.round(distance);
+  return meters<1000?meters+' m':(meters/1000).toLocaleString('es-CL',{maximumFractionDigits:2})+' km';
+}
+function geoAccuracyLabel(accuracy){
+  return 'precisión '+(Number.isFinite(accuracy)?'±'+geoDistanceLabel(accuracy):'desconocida');
+}
+function nearbyResultCard(label,distance,badges,select){
+  const option=document.createElement('button');option.type='button';option.className='geo-button nearby-result';
+  option.innerHTML='<span class="nearby-result-info"><strong>'+esc(label)+'</strong>'+(badges?'<span class="nearby-result-lines">'+badges+'</span>':'')+'</span><span class="nearby-result-distance">'+geoDistanceLabel(distance)+'<span class="nearby-result-chevron" aria-hidden="true">›</span></span>';
   option.addEventListener('click',select);return option;
+}
+function railGeoCard(st,distance,select){
+  const badges=st.routes.map(id=>{const m=routeMeta(id);return transportBadge(m.name||id,m.color);}).join('');
+  const option=nearbyResultCard(st.name,distance,badges,select);
+  option.className+=' rail-geo-card';option.dataset.railStation=st.key;
+  return option;
 }
 function focusedRailStation(box){
   return box.contains(document.activeElement)?document.activeElement.closest('.rail-geo-card')?.dataset.railStation:null;
@@ -297,7 +310,7 @@ async function useCurrentLocation(buttonId,mode,onStation){
   if(railGeoSessions.has(buttonId)){stopRailGeo(buttonId);return;}
   const button=$(buttonId);
   let box=$(buttonId==='locateArrival'?'arrivalNearby':buttonId+'Nearby');
-  if(!box){box=document.createElement('div');box.id=buttonId+'Nearby';button.insertAdjacentElement('afterend',box);}
+  if(!box){box=document.createElement('div');box.id=buttonId+'Nearby';box.className='nearby-results';button.insertAdjacentElement('afterend',box);}
   const status=$(buttonId==='locateArrival'?'arrivalStatus':buttonId==='locateLastTrains'?'lastStatus':'plannerStatus');
   box.replaceChildren();
   if(status.textContent===RAIL_GEO_DENIED)status.textContent='';
@@ -315,7 +328,7 @@ async function useCurrentLocation(buttonId,mode,onStation){
       const results=nearbyRailStations(coords.latitude,coords.longitude,mode);
       const focused=focusedRailStation(box);
       box.replaceChildren();
-      const heading=document.createElement('p');heading.textContent=(results.length?'Estaciones cercanas · distancia aproximada':'Sin estaciones dentro del radio de búsqueda')+' · precisión '+(Number.isFinite(coords.accuracy)?'±'+Math.round(coords.accuracy)+' m':'desconocida');box.appendChild(heading);
+      const heading=document.createElement('p');heading.className='nearby-result-meta';heading.textContent=(results.length?'Estaciones cercanas · distancia aproximada':'Sin estaciones dentro del radio de búsqueda')+' · '+geoAccuracyLabel(coords.accuracy);box.appendChild(heading);
       for(const x of results)box.appendChild(railGeoCard(x.station,x.distance,()=>{if(current())onStation(x.station,x.distance,coords.accuracy);}));
       restoreRailStationFocus(box,focused,button);
     }catch(error){
@@ -1731,10 +1744,9 @@ async function locateBusArrivals(){
     if(!stops.length||stops[0].distance>100000){status.textContent='No hay paraderos cercanos en la zona cubierta. Ingresa un código manualmente.';return;}
     if((!Number.isFinite(accuracy)||accuracy>3000)&&!window.confirm('Tu ubicación es aproximada. ¿Quieres utilizar el paradero sugerido '+stops[0].code+'?')){status.textContent='Ingresa un código de parada manualmente.';return;}
     nearby.replaceChildren();
-    const heading=document.createElement('p');heading.textContent='Paraderos cercanos · distancia aproximada'+(Number.isFinite(accuracy)?' · precisión ±'+Math.round(accuracy)+' m':'');nearby.appendChild(heading);
+    const heading=document.createElement('p');heading.className='nearby-result-meta';heading.textContent='Paraderos cercanos · distancia aproximada · '+geoAccuracyLabel(accuracy);nearby.appendChild(heading);
     for(const stop of stops){
-      const option=document.createElement('button');option.type='button';option.className='geo-button';option.textContent=stop.code+' · '+(String(stop.name||'Paradero').replace(new RegExp('^'+stop.code+'\\s*[-–·:]\\s*','i'),'')||'Paradero')+' · '+Math.round(stop.distance)+' m';
-      option.addEventListener('click',()=>{if($('arrivalMode').value!=='bus')return;$('arrivalQuery').value=stop.code;renderArrivals();});
+      const option=nearbyResultCard(poNearbyStopLabel(stop.code,stop.name),stop.distance,'',()=>{if($('arrivalMode').value!=='bus')return;$('arrivalQuery').value=stop.code;renderArrivals();});
       nearby.appendChild(option);
     }
     nearby.hidden=false;$('arrivalQuery').value=stops[0].code;renderArrivals();
@@ -2893,15 +2905,14 @@ async function refreshScheduledGeo(kind){
     results=results.filter(x=>x.distance<=radius);
     const focused=kind==='daily'?focusedRailStation(nearby):null;
     nearby.replaceChildren();nearby.hidden=!results.length;
-    status.textContent=(results.length?'Resultados dentro de '+radius+' m':'Sin resultados dentro de '+radius+' m. Usa la búsqueda manual.')+(Number.isFinite(accuracy)?' · precisión ±'+Math.round(accuracy)+' m':' · precisión desconocida');
+    status.textContent=(results.length?'Resultados dentro de '+geoDistanceLabel(radius):'Sin resultados dentro de '+geoDistanceLabel(radius)+'. Usa la búsqueda manual.')+' · '+geoAccuracyLabel(accuracy);
     for(const result of results){
-      const option=document.createElement('button');option.type='button';option.className='geo-button';option.textContent=result.label+' · '+Math.round(result.distance)+' m';
-      option.addEventListener('click',()=>{
+      const select=()=>{
         if(!current())return;
         if(kind==='po'){$('poStop').value=result.value;ensurePoData();}
         else{$('dailyStation').value=result.value;$('dailyLine').value='';$('dailyDirection').value='';renderDaily();}
-      });
-      nearby.appendChild(kind==='daily'?railGeoCard(result.station,result.distance,()=>option.click()):option);
+      };
+      nearby.appendChild(kind==='daily'?railGeoCard(result.station,result.distance,select):nearbyResultCard(result.label,result.distance,'',select));
     }
     if(kind==='daily')restoreRailStationFocus(nearby,focused,$(id));
   }catch(error){
@@ -3224,7 +3235,6 @@ const unifiedArrivalStyle=document.createElement('style');unifiedArrivalStyle.te
 
 const poFilterStyle=document.createElement('style');poFilterStyle.textContent='.express-filter[hidden]{display:none!important}';document.head.appendChild(poFilterStyle);
 
-const railGeoStyle=document.createElement('style');railGeoStyle.textContent='.rail-geo-card{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:8px 0;text-align:left}.rail-geo-info{display:flex;flex-direction:column;gap:6px;min-width:0}.rail-geo-lines{display:flex;flex-wrap:wrap;gap:4px}.rail-geo-lines .transport-badge{min-width:0;font-size:.75rem;padding:3px 7px}.rail-geo-distance{white-space:nowrap;font-size:.9rem}';document.head.appendChild(railGeoStyle);
 
 // Load the operator mapping independently of the PO panel and without loading bus GTFS.
 Promise.all([fetch('po-data.json').then(r=>{if(!r.ok)throw Error('PO unavailable');return r.json();}),ensureSpecialPoData()]).then(([d])=>{if(Array.isArray(d.routes)&&!poRoutes){poColorData=d;refreshPoOperatorColors(d);}}).catch(()=>{});

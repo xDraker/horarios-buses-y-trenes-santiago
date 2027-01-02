@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: xDraker/RED-TS-Updater-GO
-          ref: c5faafb4ff01612da2293394b479135a40735774
+          ref: 65f6cbe19479c8da780a77c4ea45c01f3f0ddde1
           path: .redts-engine
           persist-credentials: false
       - uses: actions/setup-go@v5

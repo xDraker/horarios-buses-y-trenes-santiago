@@ -25,10 +25,11 @@ from openpyxl import load_workbook
 import update_official_po as ordinary
 import update_po
 import update_excel
+from po_date_correction import correct
 
 ROOT = ordinary.ROOT
 OUTPUT = 'po-special-data.json.gz'
-PIPELINE_VERSION = 1
+PIPELINE_VERSION = 2
 PAGE = 'https://www.dtpm.cl/index.php/programas-de-operaciones/dias-especiales-programados-'
 EVENT_PAGE = 'https://www.dtpm.cl/index.php/programas-de-operaciones/programas-de-operacion-especiales-'
 MONTHS = dict(zip(('ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'),range(1,13)))
@@ -172,10 +173,12 @@ def workbook_metadata(content, annex):
     finally:book.close()
 
 
-def collect(archive,declared):
+def collect(archive,declared,source_url=None):
     """Select by exact indexed date; more specific dated workbook wins.
     Ignore unrelated annex forms and never infer an unlisted date.
     """
+    with archive.open('rb') as package:
+        package_sha=hashlib.file_digest(package,'sha256').hexdigest()
     records=[]
     route_plans=[]
     unrecognized=[]
@@ -212,7 +215,8 @@ def collect(archive,declared):
             days=member_days(spec,declared)
             content=z.read(item)
             meta=workbook_metadata(content,annex)
-            records.append((unit,annex,days,prefix+name,content,meta))
+            corrected,trace=correct(content,package_sha,source_url,prefix+name,unit,annex,days,declared)
+            records.append((unit,annex,days,prefix+name,corrected,meta,trace))
     with zipfile.ZipFile(archive) as z:walk(z)
     if not records:
         if route_plans and not unrecognized:
@@ -240,7 +244,8 @@ def engine_zip(engine,folder,selected,product):
     if not units:return None,[]
     src=folder/(product+'-input.zip');out=folder/(product+'-output.zip')
     with zipfile.ZipFile(src,'w',zipfile.ZIP_DEFLATED) as z:
-        for (u,a),(_,_,_,name,b,_) in selected.items():
+        for (u,a),entry in selected.items():
+            name,b=entry[3:5]
             if u in units and (a==1 if required else a in (1,3,4,8)):
                 z.writestr(Path(name).name,b)
     issues=folder/(product+'-issues.json')
@@ -262,8 +267,8 @@ def compact_annex1(path):
     return [[c.get('v') for c in row[:7]] for row in rows[2:] if len(row)>=7 and str(row[1].get('v') or '').strip()]
 
 
-def process_archive(archive, declared, engine, products):
-    records=collect(archive,declared)
+def process_archive(archive, declared, engine, products,source_url=None):
+    records=collect(archive,declared,source_url)
     groups={}
     # Avoid reprocessing the identical range workbook for every date.
     for day in sorted(declared):
@@ -281,7 +286,7 @@ def process_archive(archive, declared, engine, products):
             if not any(r['groups'].values()):raise ValueError('Servicio especial sin salidas: '+r['id'])
         annex1=compact_annex1(paths[1][0])
         issues=paths[0][1]+paths[1][1]
-        evidence=[{'unit':u,'annex':a,'file':e[3],'workbookDates':e[5]} for (u,a),e in sorted(chosen.items()) if a!=3]
+        evidence=[{'unit':u,'annex':a,'file':e[3],'workbookDates':e[5],**({'dateCorrection':e[6]} if e[6] else {})} for (u,a),e in sorted(chosen.items()) if a!=3]
         # Keep only converted products for audit artifacts, not temporary source ZIPs.
         for file in folder.glob('*-input.zip'):file.unlink()
         result.append({'dates':[d.isoformat() for d in dates],'routes':routes,'annex1':annex1,'evidence':evidence,'issues':issues})
@@ -378,7 +383,7 @@ def run(engine,artifact,today=None,dry_run=False,force=False):
             downloaded=datetime.now(ZoneInfo('America/Santiago')).isoformat()
             folder=artifact/sha[:12]
             try:
-                groups=process_archive(archive,days,engine,folder)
+                groups=process_archive(archive,days,engine,folder,url)
             except RoutePlanOnly as exc:
                 if prior.get('groups'):raise ValueError('El ZIP ya publicado perdió sus horarios: '+url) from exc
                 print(label, str(exc), '— no se modifican horarios')
@@ -403,11 +408,11 @@ def run(engine,artifact,today=None,dry_run=False,force=False):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--engine',required=True,type=Path);p.add_argument('--artifact',required=True,type=Path);p.add_argument('--dry-run',action='store_true');p.add_argument('--force',action='store_true');p.add_argument('--test-archive',type=Path);p.add_argument('--dates')
+    p=argparse.ArgumentParser();p.add_argument('--engine',required=True,type=Path);p.add_argument('--artifact',required=True,type=Path);p.add_argument('--dry-run',action='store_true');p.add_argument('--force',action='store_true');p.add_argument('--test-archive',type=Path);p.add_argument('--dates');p.add_argument('--source-url')
     a=p.parse_args()
     if a.test_archive:
         if not a.dates:raise ValueError('Se requieren fechas explícitas para el fixture')
-        groups=process_archive(a.test_archive,{date.fromisoformat(x) for x in a.dates.split(',')},a.engine.resolve(),a.artifact.resolve())
+        groups=process_archive(a.test_archive,{date.fromisoformat(x) for x in a.dates.split(',')},a.engine.resolve(),a.artifact.resolve(),a.source_url)
         validate_payload({'schema':1,'packages':[{'source':'fixture','groups':groups}]})
         (a.artifact/'fixture.json').write_text(json.dumps(groups,ensure_ascii=False,separators=(',',':')))
     else:run(a.engine.resolve(),a.artifact.resolve(),dry_run=a.dry_run,force=a.force)

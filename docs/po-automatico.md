@@ -2,7 +2,7 @@
 
 ## Consolidado ordinario
 
-`Actualizar PO oficial DTPM` localiza el enlace oficial **Consolidado PO vigente**, revisa ETag + SHA-256, y ejecuta el motor de RED-TS-Updater-GO en Linux sin interfaz. El motor está fijado al commit `c5faafb4ff01612da2293394b479135a40735774` de [RED-TS-Updater-GO](https://github.com/xDraker/RED-TS-Updater-GO/tree/c5faafb4ff01612da2293394b479135a40735774) (MIT). No se duplica la conversión de Anexo 4, recuperación de Código Usuario, exclusión de FS ni manejo de inyectados. Se generan dos Excel dentro de un ZIP: Anexos 1 consolidados y Anexos 8 (U2–U5 originales, restantes convertidos desde Anexo 4).
+`Actualizar PO oficial DTPM` localiza el enlace oficial **Consolidado PO vigente**, revisa ETag + SHA-256, y ejecuta el motor de RED-TS-Updater-GO en Linux sin interfaz. El motor está fijado al commit `65f6cbe19479c8da780a77c4ea45c01f3f0ddde1` de [RED-TS-Updater-GO](https://github.com/xDraker/RED-TS-Updater-GO/tree/65f6cbe19479c8da780a77c4ea45c01f3f0ddde1) (MIT). No se duplica la conversión de Anexo 4, recuperación de Código Usuario, exclusión de FS ni manejo de inyectados. Se generan dos Excel dentro de un ZIP: Anexos 1 consolidados y Anexos 8 (U2–U5 originales, restantes convertidos desde Anexo 4).
 
 El ZIP se conserva como artefacto de Actions durante 14 días; no se suben Excel brutos al repositorio. Los conversores de Horarios usan ambos libros para actualizar `po-data.json`, `redts-data.json.gz.b64` y `bus-data.json.gz` contra el GTFS vigente, sin sustituir el GTFS ferroviario. Un marcador guarda el SHA-256, URL, unidades y motor utilizados. Se valida una vez la nómina independiente de las 15 unidades y la vigencia de cada una; cambios de nómina necesitan revisión explícita. El histórico previo se conserva con sus fechas reales. La generación ocurre en staging y no se llega al commit ante errores. El grupo de concurrencia `excel-publish` se comparte con los importadores manuales y la actualización GTFS de main; un push concurrente se rechaza sin forzar.
 
@@ -47,3 +47,30 @@ La tabla RED mantiene visible la programación de referencia y los avisos sobre 
 ### Índices especiales desde 2027
 
 Se consultan ambos formatos oficiales de índice anual: `dias-especiales-programados-AAAA` y `programas-de-operacion-especiales-AAAA`. Los ZIP fechados dentro de la ventana de importación se deduplican y los alcances discrepantes bloquean la publicación. Los duplicados históricos fuera de esa ventana no impiden actualizar datos actuales. Un 404 de una ruta no impide consultar la alternativa; otros errores no se silencian. El POE de Anyma del 01/01/2027 contiene únicamente el Anexo 2 (trazados/distancias) y un PDF operativo, no tablas de horarios. Solo los libros de trazados reconocibles por su encabezado pueden clasificarse como no importables sin fallo: los anexos de horario inválidos y los archivos desconocidos siguen bloqueando la actualización. No se crean paquetes vacíos ni se sustituyen horarios publicados.
+
+
+### Corrección documental excepcional U11 y U13 (enero de 2027)
+
+El nuevo motor valida fechas invertidas. Cinco documentos U11/U13 del DTPM coinciden en archivo, índice oficial y cabecera anual, pero llevan el año anterior en **D5**:
+
+| Paquete oficial | Miembro | Hoja | D5 original → corregido |
+|---|---|---|---|
+| [Estival 26/12/26–08/01/27](https://www.dtpm.cl/descargas/especiales/DEP-Apoyo-Estival-26Dic26-al-08Ene27.zip) | PO 2026-2027(26Dic26 al 08Ene27) U11 - Anexo 4.xlsx | Tabla Horaria | 2026-01-08 → 2027-01-08 |
+| Estival (mismo ZIP) | PO 2026-2027(26Dic26 al 08Ene27) U11 - Anexo 1.xlsx | Horarios | 2026-01-08 → 2027-01-08 |
+| Estival (mismo ZIP) | PO 2026-2027(26Dic26 al 08Ene27) U13 - Anexo 1.xlsx | Horarios | 2026-01-08 → 2027-01-08 |
+| Estival (mismo ZIP) | PO 2026-2027(26Dic26 al 08ene27) U13 - Anexo 4.xlsx | Tabla Horaria | 2026-01-08 → 2027-01-08 |
+| [Año Nuevo 31/12/26–01/01/27](https://www.dtpm.cl/descargas/especiales/DEP%20Previo%20y%20A%C3%B1o%20Nuevo.zip) | PO 2026-2027(31Dic26 al 01Ene27) U11 - Anexo 1.xlsx | Horarios | 2026-01-01 → 2027-01-01 |
+
+El índice [Días Especiales Programados 2026](https://www.dtpm.cl/index.php/programas-de-operaciones/dias-especiales-programados-2026) confirma ambos alcances. `tools/po_date_correction.py` fija los hashes SHA-256 completos de ambos ZIP y los cinco miembros, verifica el nombre, unidad, anexo, URL, fecha del índice, D2/D3/D4/D5 y reemplaza únicamente el valor numérico XML de D5 en una copia del XLSX. No modifica los ZIP originales ni introduce una regla global para fechas invertidas. Toda discrepancia del caso original bloquea la corrección. Un archivo nuevo ya corregido pasa sin excepción por las validaciones normales. La copia corregida vuelve a verificarse mediante lectura Excel antes de entregarse al motor.
+
+El informe de Actions y `evidence[].dateCorrection` documentan el valor original/corregido, hoja/celda, encabezados, fechas del índice, hashes originales y hash corregido; `workbookDates` conserva los metadatos de origen. El resto de miembros queda byte a byte intacto. La versión de pipeline rola a 2 para revalidar paquetes con el nuevo motor. No se aplica esta excepción al PO ordinario. La adaptación de las horas especiales sigue utilizando segundos y formato `[h]:mm:ss`, ahora también en el escritor streaming.
+
+No se fuerza la vigencia del PO ordinario. Al 01/01/2027 ambos motores rechazan el ZIP oficial 12Dic2026 para U2–U5 ya vencidas. El contraste histórico se ejecutó con fecha de evaluación 29/12/2026 en laboratorio, no en el workflow de producción, y con el mismo GTFS V173: 436 recorridos, 142.030 salidas, 193.119 FS excluidos y 1.982 filas Anexo 1 coinciden. PO JSON idéntico; bus JSON descomprimido idéntico (la cabecera gzip incluye la hora de compresión); tabla operativa REDTS idéntica y +592 bytes de trazabilidad en `Control actualización`, no consumido por la web. No se cambia ninguna configuración de despliegue ni se publica desde el PR.
+
+#### Evidencia A/B local (mismos bytes de los ZIP)
+
+- **Estival:** 386 itinerarios, 1.414 filas Anexo 1, una cuarentena, 15 reasignaciones y una variante no vinculada. Igualdad operacional exacta. Cambia solamente la vigencia de 33 itinerarios U11 y 23 U13 (26/12/26–08/01/26 → 26/12/26–08/01/27), más cuatro trazas diagnósticas. SHA-256 del fixture anterior `81c6fcd06062dd3fac75c88ef9ac726d92a3e829cd76d6c0f3c85847b237f211`; corregido `307e3cb45fad32d3e733ad6496e6296f7f8f88daa7723fb70724db13fc668458`.
+- **Año Nuevo:** 386 itinerarios, 1.423 filas Anexo 1, una cuarentena; alcance, horarios, unidades, TS, códigos, metadatos originales y reasignaciones idénticos. Solo se agrega una traza diagnóstica (fixture anterior `c3ad6a371f6a9395e9030e4ba56d6287ca0790b1b0e54d715092bd15bf2d9c19`; nuevo `a2d9fc85a43a262b699871eb692ea0d3509a0511a9707f47d2dcc9e0a445a952`).
+- **Navidad:** ambos grupos completamente idénticos, incluso evidencia y cuarentenas, sin corrección (fixture SHA-256 `352e1b309ab9b27647332879acdcc94c420b565c2d84ba7b8cbd2cce5f3fe5f1`).
+- El validador Go examinó los 93 miembros aplicables de los tres paquetes: 22 Estival, 26 Año Nuevo, 45 Navidad. Detectó exclusivamente las cinco inversiones indicadas; otros 14 miembros carecen de campos de fecha identificables (advertencia existente, sin inventar fechas). Se mantiene la validación estricta para toda fecha no autorizada.
+- Prueba sintética real Go independiente: `25:12:34` se conserva como valor Excel de 90.754 segundos y horario nocturno de ida. El job `special-unit` verifica corrección y horas extendidas aun si el PO ordinario vigente bloquea la integración real. Los tests de sustitución/restauración, fechas, códigos TS y colores de la aplicación siguen aprobados.

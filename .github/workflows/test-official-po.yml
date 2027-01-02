@@ -11,7 +11,10 @@ on:
       - 'tools/update_gtfs.py'
       - 'tools/redts_headless.go'
       - 'tools/update_special_po.py'
+      - 'tools/po_date_correction.py'
+      - 'tools/test_po_date_correction.py'
       - 'tools/patch_special_engine.py'
+      - 'tools/redts_special_clock_test.go'
       - '.github/workflows/update-special-po.yml'
       - 'tools/build_bus_data.py'
 permissions:
@@ -30,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: xDraker/RED-TS-Updater-GO
-          ref: c5faafb4ff01612da2293394b479135a40735774
+          ref: 65f6cbe19479c8da780a77c4ea45c01f3f0ddde1
           path: .redts-engine
           persist-credentials: false
       - uses: actions/setup-go@v5
@@ -106,3 +109,33 @@ jobs:
           path: ${{ runner.temp }}/special-preview/
           if-no-files-found: error
           retention-days: 14
+
+  special-unit:
+    # Independent of ordinary PO validity and network availability of DTPM.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: xDraker/RED-TS-Updater-GO
+          ref: 65f6cbe19479c8da780a77c4ea45c01f3f0ddde1
+          path: .redts-engine
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl==3.1.5
+      - run: python -m unittest discover -s tools -p 'test_po_date_correction.py' -v
+      - name: Validar formato nocturno extendido sin proveedor
+        run: |
+          python tools/patch_special_engine.py .redts-engine
+          cp tools/redts_headless.go .redts-engine/headless_cli.go
+          cp tools/redts_special_clock_test.go .redts-engine/horarios_special_clock_test.go
+          (cd .redts-engine && go mod tidy && go mod verify && go test -run '^TestHorariosSpecialClock$' -count=1 -v)

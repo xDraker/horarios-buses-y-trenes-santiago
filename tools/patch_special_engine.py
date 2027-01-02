@@ -24,7 +24,9 @@ replace('engine.go','v = strings.TrimSpace(v)\n\tif n, e := strconv.ParseFloat(v
 replace('anexo8.go','if d[5]<"05:30:00"{i+=2}', 'if d[5]<"05:30:00" || (specialTimes && d[5]>="24:00:00"){i+=2}')
 replace('anexo8.go','fmtTime:="hh:mm:ss";ts,e:=','fmtTime:="hh:mm:ss";if specialTimes{fmtTime="[h]:mm:ss"};ts,e:=')
 replace('anexo8.go','t,e:=time.Parse("15:04:05",d[5]);if e!=nil{return e};values[5]=excelize.Cell{StyleID:ts,Value:float64(t.Hour()*3600+t.Minute()*60+t.Second())/86400}', 't,e:=parseClock(d[5]);if e!=nil{return e};values[5]=excelize.Cell{StyleID:ts,Value:float64(t)/86400}')
-replace('anexo8.go','t,_:=time.Parse("15:04:05",d[5]);put(s,c,i+10,float64(t.Hour()*3600+t.Minute()*60+t.Second())/86400)', 't,e:=parseClock(d[5]);if e!=nil{return e};put(s,c,i+10,float64(t)/86400)')
+replace('itinerary_stream.go','clock, err := time.Parse("15:04:05", d[5])','clock, err := parseClock(d[5])')
+replace('itinerary_stream.go','float64(clock.Hour()*3600+clock.Minute()*60+clock.Second())','float64(clock)')
+replace('itinerary_stream.go','\t"time"\n','')
 # No time usage remains in anexo8.go if the pinned version contains these two calls only.
 p=root/'anexo8.go';s=p.read_text()
 if 'time.' not in s:p.write_text(s.replace(' "time"\n',''))
